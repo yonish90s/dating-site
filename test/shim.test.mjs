@@ -73,6 +73,17 @@ let err = null;
 try { await D.set(D.ref(db, 'website/pages'), []); } catch (e) { err = e; }
 ok(err && err.code === 'PERMISSION_DENIED', 'permission denied error code', err && err.code);
 
+// כתיבה שנדחתה: המאזין חוזר לערך שבשרת (לא נשארת תצוגה מקומית של משהו שלא נשמר)
+const pgRef = D.ref(db, 'website/pages');
+const pgSeen = [];
+const unPg = D.onValue(pgRef, s => pgSeen.push(JSON.stringify(s.val())));
+await sleep(400);
+const orig = pgSeen[pgSeen.length - 1];
+try { await D.set(pgRef, [{ id: 'hack' }]); } catch (e) {}
+await sleep(200);
+ok(pgSeen.some(v => v.includes('hack')) && pgSeen[pgSeen.length - 1] === orig, 'rejected write is reverted for listeners', pgSeen.slice(-3));
+unPg();
+
 // auth switch: sign out → private read denied
 await A.signOut(auth);
 await sleep(300);

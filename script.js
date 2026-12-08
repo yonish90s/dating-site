@@ -8614,6 +8614,12 @@ async function qpPublish() {
     } else {
       // תמונות או מוצרי יד שניה — מתפרסם לעמוד הנוכחי לפי הסקשן
       const sec = (qpData.pageSection === 'secondhand') ? 'secondhand' : 'photos';
+      // מודעה (יד 2 / מוצר) דורשת משתמש מחובר — אורח לא יכול לפרסם (חוקי האבטחה דוחים), אז מבקשים להתחבר במקום להציג מודעה שלא נשמרה
+      if ((sec === 'secondhand' || qpData.isProduct) && (!auth.currentUser || auth.currentUser.isAnonymous)) {
+        qpBubble('bot', '🔒 כדי לפרסם מודעה צריך להתחבר (עם Google או אימייל). המודעה עוד לא פורסמה — התחברו ושלחו שוב.');
+        if (typeof openLiveChatLogin === 'function') setTimeout(openLiveChatLogin, 900);
+        return;
+      }
       // שמירה מקומית מיידית (ל-7 ימים) כדי שהמודעה לא תיעלם ברענון, ובמקביל שמירה ל-Firebase
       try {
         const loc = JSON.parse(localStorage.getItem('bw_local_listings') || '[]') || [];

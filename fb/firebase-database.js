@@ -150,11 +150,24 @@ export async function get(r) {
   const res = await call({ op: 'get', path: r._path });
   return new DataSnapshot(r, res.val);
 }
-export async function set(r, value) { noUndef(value); applyLocal(r._path, stripUndef(value)); await call({ op: 'set', path: r._path, value: stripUndef(value) }); }
+export async function set(r, value) {
+  noUndef(value); applyLocal(r._path, stripUndef(value));
+  try { await call({ op: 'set', path: r._path, value: stripUndef(value) }); }
+  catch (e) { revertLocal([r._path]); throw e; }
+}
 export async function update(r, values) {
   const v = stripUndef(values || {});
-  for (const [k, x] of Object.entries(v)) applyLocal(r._path ? r._path + '/' + split(k).join('/') : split(k).join('/'), x);
-  await call({ op: 'update', path: r._path, values: v });
+  const paths = Object.keys(v).map(k => (r._path ? r._path + '/' + split(k).join('/') : split(k).join('/')));
+  Object.values(v).forEach((x, i) => applyLocal(paths[i], x));
+  try { await call({ op: 'update', path: r._path, values: v }); }
+  catch (e) { revertLocal(paths); throw e; }
+}
+// כתיבה שנדחתה בשרת: מחזירים למאזינים את הערך האחרון שהגיע מהשרת (כמו Firebase)
+function revertLocal(paths) {
+  for (const [sp, s] of subs) {
+    if (!s.has || !('srv' in s)) continue;
+    if (paths.some(p => p === sp || p.startsWith(sp ? sp + '/' : '') || sp.startsWith(p ? p + '/' : ''))) deliver(sp, clone(s.srv));
+  }
 }
 export async function remove(r) { return set(r, null); }
 export async function setWithPriority(r, value) { return set(r, value); }
@@ -197,6 +210,7 @@ function setRel(base, rel, value) {
 // ---------- מאזינים ----------
 function deliver(path, val, local) {
   const s = subs.get(path); if (!s) return;
+  if (!local) s.srv = clone(val); // הערך האמיתי מהשרת — לביטול תצוגה מקומית אם כתיבה נדחית
   if (s.has && JSON.stringify(s.val) === JSON.stringify(val)) return;
   s.val = val; s.has = true;
   const snap = new DataSnapshot(new DatabaseReference(path), val);
