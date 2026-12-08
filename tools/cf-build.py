@@ -8,9 +8,9 @@ import fnmatch, os, shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'dist')
 # לא מוגשים לגולשים
-SKIP_DIRS = {'.git', '.github', '.claude', '.firebase', '.vercel', 'tools', 'api', 'functions', 'dist', 'node_modules'}
+SKIP_DIRS = {'.git', '.github', '.claude', '.firebase', '.vercel', '.wrangler', 'tools', 'api', 'functions', 'server', 'test', 'dist', 'node_modules'}
 SKIP_FILES = ['.firebaserc', '.gitignore', '.vercelignore', 'vercel.json', 'firebase.json', 'database.rules.json',
-              'wrangler.toml', '*.md', 'VeniceAI_*.png', '.DS_Store']
+              'wrangler.toml', 'wrangler.jsonc', 'package.json', 'package-lock.json', '.dev.vars', '*.md', 'VeniceAI_*.png', '.DS_Store']
 
 SECURITY = '''/*
   X-Content-Type-Options: nosniff

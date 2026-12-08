@@ -24,6 +24,13 @@ async function verifyUser(request, env) {
   const h = String(request.headers.get('authorization') || '');
   const idToken = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
   if (!idToken || idToken.length > 4000) return null;
+  if (env.SITE_DB) { // התחברות של האתר עצמו (Cloudflare) — לא Firebase
+    try {
+      const r = await env.SITE_DB.get(env.SITE_DB.idFromName('main')).fetch('https://db/auth/verify', { method: 'POST', headers: { authorization: 'Bearer ' + idToken } });
+      const u = (await r.json()).user;
+      return u && !u.isAnonymous ? u.uid : null;
+    } catch (e) { return null; }
+  }
   try {
     const key = env.FIREBASE_WEB_KEY || DEFAULT_FIREBASE_WEB_KEY;
     const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${key}`, {
