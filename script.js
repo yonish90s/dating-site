@@ -29391,7 +29391,7 @@ const SITE_LEGAL = {
   a11yName: '',     // רכז/ת הנגישות
   a11yPhone: '',
   a11yEmail: '',
-  updated: '13.10.2026'
+  updated: '8.12.2026'
 };
 function legalContactHTML(name, phone, email) {
   const rows = [name && `<li>שם: ${escHtml(name)}</li>`, phone && `<li>טלפון: <a href="tel:${escHtml(phone)}">${escHtml(phone)}</a></li>`,
@@ -29433,7 +29433,7 @@ const LEGAL_DOCS = {
     </ul>
     <h3>עם מי המידע משותף</h3>
     <p>כדי להציג את האתר בשפה המתאימה, בכניסה הראשונה האתר בודק את המדינה שממנה מתבצעת הגלישה לפי כתובת ה-IP (באמצעות השירות api.country.is). נשמר רק קוד המדינה, בדפדפן שלכם, לשעה. אפשר תמיד לבחור שפה ידנית בכפתור השפה.</p>
-    <p>המידע נשמר אצל ספקי תשתית: Google Firebase (מסד נתונים והתחברות) ו-Vercel (אחסון האתר), שעשויים לאחסן מידע מחוץ לישראל בהתאם לתקנות העברת מידע לחו״ל. המידע לא נמכר ולא מועבר לצד שלישי לשיווק. מידע יימסר לרשויות רק לפי דרישה חוקית.</p>
+    <p>המידע נשמר אצל ספק התשתית Cloudflare (אחסון האתר, מסד הנתונים, התחברות וקבצים), שעשוי לאחסן מידע מחוץ לישראל בהתאם לתקנות העברת מידע לחו״ל. המידע לא נמכר ולא מועבר לצד שלישי לשיווק. מידע יימסר לרשויות רק לפי דרישה חוקית.</p>
     <h3>עוגיות</h3>
     <p>עוגיות חיוניות לתפעול האתר פועלות תמיד. עוגיות סטטיסטיקה פועלות רק אחרי שלחצתם "מאשר/ת", ואפשר לשנות את הבחירה <a href="#" onclick="event.preventDefault(); closeLegal(); try{localStorage.removeItem('cookie_consent')}catch(e){}; maybeShowCookieBanner()">כאן</a>.</p>
     <h3>הזכויות שלכם</h3>
@@ -47087,3 +47087,9 @@ window.mkPubAiFromImg = async function mkPubAiFromImg() {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refreshPrefs);
   else refreshPrefs();
 })();
+
+// פתיחת מסמך משפטי ישירות מכתובת (למשל /privacy.html → /?legal=privacy) — משמש גם את מסך ההסכמה של Google
+try {
+  const legalKey = new URLSearchParams(location.search).get('legal');
+  if (legalKey) setTimeout(() => { try { openLegal(legalKey); } catch (e) {} }, 600);
+} catch (e) {}
