@@ -12,6 +12,14 @@ import { AuthError, ID_TOKEN_TTL, newUid, signJwt, verifyJwt, hashPassword, chec
 const RULES = compileRules(RULES_JSON);
 const WS_CHUNK = 512 * 1024; // הודעות גדולות נשלחות בחלקים
 
+// מפתחות קבצים ב-R2 שמופיעים בערך (גם בצורה מקודדת %2Fmedia%2F בתוך תוכן עמודים)
+const MEDIA_KEY_RE = /media(?:\/|%2F)([0-9a-f]{64}\.[a-z0-9]{2,5})/g;
+function mediaKeys(v, out = new Set()) {
+  if (typeof v === 'string') { if (v.includes('media')) for (const m of v.matchAll(MEDIA_KEY_RE)) out.add(m[1]); }
+  else if (v && typeof v === 'object') for (const x of Object.values(v)) mediaKeys(x, out);
+  return out;
+}
+
 class DbError extends Error { constructor(code, msg) { super(msg || code); this.code = code; } }
 
 const json = (obj, status = 200, headers = {}) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });
@@ -142,10 +150,22 @@ export class SiteDB extends DurableObject {
       const value = normalize(await extractMedia(w.value, this.env.MEDIA));
       prepared.push({ path: parts.join('/'), value });
     }
+    // קבצי מדיה שהיו בנתונים שנדרסים/נמחקים — אחרי השמירה בודקים אם עוד משתמשים בהם, ואם לא מוחקים מ-R2
+    const oldMedia = new Set();
+    for (const w of prepared) for (const k of mediaKeys(this.readRaw(w.path))) oldMedia.add(k);
     const res = this.commit(prepared, auth, mode, cas);
     if (res.conflict) return res;
     this.notify(res.changed);
+    if (oldMedia.size && this.env.MEDIA) this.ctx.waitUntil(this.gcMedia([...oldMedia]));
     return res;
+  }
+
+  // מוחק מ-R2 קבצים שכבר לא מופיעים בשום מקום במסד (אותה תמונה יכולה להיות בכמה מודעות — אז בודקים קודם)
+  async gcMedia(keys) {
+    for (const k of keys) {
+      const used = this.sql.exec(`SELECT 1 FROM nodes WHERE instr(v, ?) > 0 LIMIT 1`, k).toArray().length;
+      if (!used) { try { await this.env.MEDIA.delete(k); } catch (e) {} }
+    }
   }
 
   // ---------- זמן אמת ----------

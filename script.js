@@ -37207,7 +37207,7 @@ function rentSubscribe() {
       try { apvRefresh(); } catch (e) {}
       try { libRefresh(); } catch (e) {}
     }, () => { rentData = []; rentRender(); });
-    onValue(ref(db, 'website/market_hidden'), snap => { mktHidden = Object.assign({}, mktHidden, snap.val() || {}); mktHideSave(); rentRender(); }, () => {});
+    onValue(ref(db, 'website/market_hidden'), snap => { mktHidden = Object.assign({}, mktHidden, snap.val() || {}); mktHideSave(); try { const _h = snap.val() || {}; const _loc = JSON.parse(localStorage.getItem('bw_local_listings') || '[]') || []; const _keep = (Array.isArray(_loc) ? _loc : []).filter(x => x && !_h[x.id] && !_h['sh_' + x.id]); if (_keep.length !== _loc.length) localStorage.setItem('bw_local_listings', JSON.stringify(_keep)); } catch (e) {} rentRender(); }, () => {});
     onAuthStateChanged(auth, () => { mktPurgeExpired(); if (!rentUI.open) rentRender(); });   // המנהל רואה את האיקס אחרי ההתחברות
   } catch (e) { rentData = []; }
 }
@@ -40710,9 +40710,10 @@ async function rentAdminDelete(id) {
   rentRender();
   showCopyToast(r.demo ? 'המודעה הוסרה' : 'המודעה נמחקה');
   try {
-    if (r.demo) {
-      await set(ref(db, `website/market_hidden/${r.id}`), true);
-    } else {
+    // סימון מחיקה בשרת: כל מכשיר שרואה אותו מסתיר את המודעה ומוחק את העותק המקומי שלה
+    await set(ref(db, `website/market_hidden/${r.id}`), true);
+    if (r.shId && r.shId !== r.id) await set(ref(db, `website/market_hidden/${r.shId}`), true).catch(() => {});
+    if (!r.demo) {
       await set(ref(db, `website/rentals/${r.id}`), null);
       if (r.shId) {
         if (r.shId !== r.id) await set(ref(db, `website/rentals/${r.shId}`), null);
@@ -47129,6 +47130,8 @@ try {
       for (const a of mine) {
         if (typeof mktExpired === 'function' && mktExpired(a.createdAt)) continue;
         try {
+          const del = await get(ref(db, `website/market_hidden/${a.id}`));
+          if (del.exists()) continue; // נמחקה על ידי המנהל — לא מעלים שוב
           const ex = await get(ref(db, `website/rentals/${a.id}`));
           if (ex.exists()) continue;
           await set(ref(db, `website/rentals/${a.id}`), toRec(a, u));
