@@ -47099,3 +47099,44 @@ try {
   const legalKey = new URLSearchParams(location.search).get('legal');
   if (legalKey) setTimeout(() => { try { openLegal(legalKey); } catch (e) {} }, 600);
 } catch (e) {}
+
+// ===== סנכרון מודעות מקומיות לשרת אחרי התחברות =====
+// מודעות שפורסמו כשהגולש לא היה מחובר נשמרו רק במכשיר (bw_local_listings) ולא הגיעו לשרת.
+// ברגע שהגולש מתחבר (לא כאורח), מעלים לשרת כל מודעה מקומית שעוד לא קיימת שם — ואז היא מופיעה בכל המכשירים.
+(function syncLocalListingsOnLogin() {
+  let running = false;
+  const toRec = (a, u) => ({
+    id: a.id, shId: a.id, kind: 'used', offer: a.offerType || 'מכירה',
+    title: String(a.title || 'מודעה').slice(0, 120),
+    price: parseFloat(String(a.price || '').replace(/[^\d.]/g, '')) || 0,
+    priceTxt: a.price || '', unitTxt: a.priceUnit || '', city: String(a.region || '').slice(0, 60),
+    owner: String(u.displayName || a.author || 'משתמש').slice(0, 60), uid: u.uid,
+    t: Math.min(Number(a.createdAt) || Date.now(), Date.now()), publishAt: a.publishAt || null,
+    stock: Number.isFinite(a.stock) ? a.stock : null, img: a.image || '', images: Array.isArray(a.images) ? a.images : [],
+    bizName: a.bizName || '', video: a.video || '', link: a.link || '',
+    pdfData: a.pdfData || '', pdfName: a.pdfName || '', videoFile: a.videoFile || '', videoFileName: a.videoFileName || '', lockCode: a.lockCode || '',
+    pk: a.projectKind || '', pd: a.projectArea || '', dept: a.dept || '',
+    hashtags: Array.isArray(a.hashtags) ? a.hashtags : [], desc: String(a.summary || '').slice(0, 5000)
+  });
+  async function run(u) {
+    if (running || !u || u.isAnonymous) return;
+    running = true;
+    try {
+      let loc = [];
+      try { loc = JSON.parse(localStorage.getItem('bw_local_listings') || '[]') || []; } catch (e) {}
+      const mine = (Array.isArray(loc) ? loc : []).filter(a => a && a.id && a.section === 'secondhand'); // מודעות שפורסמו מהמכשיר הזה
+      let up = 0;
+      for (const a of mine) {
+        if (typeof mktExpired === 'function' && mktExpired(a.createdAt)) continue;
+        try {
+          const ex = await get(ref(db, `website/rentals/${a.id}`));
+          if (ex.exists()) continue;
+          await set(ref(db, `website/rentals/${a.id}`), toRec(a, u));
+          up++;
+        } catch (e) { console.warn('sync listing failed', a.id, e && e.code); }
+      }
+      if (up && typeof showCopyToast === 'function') showCopyToast(`✓ ${up} מודעות שפורסמו במכשיר הזה הועלו לשרת ומופיעות עכשיו בכל המכשירים`);
+    } finally { running = false; }
+  }
+  try { onAuthStateChanged(auth, u => { if (u && !u.isAnonymous) setTimeout(() => run(u), 1500); }); } catch (e) {}
+})();
