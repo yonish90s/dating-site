@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>מתחברים…</title></head>
+<body style="font-family:system-ui,sans-serif;text-align:center;padding-top:40px">מתחברים…
+<script>
+// חוזרים מ-Google עם id_token בחלק ה-# של הכתובת ומעבירים אותו לעמוד שביקש להתחבר
+(function () {
+  var h = new URLSearchParams(location.hash.slice(1));
+  var data = { type: 'sitedb-google', idToken: h.get('id_token'), state: h.get('state'), error: h.get('error') };
+  history.replaceState(null, '', location.pathname);
+  if (window.opener && !window.opener.closed) {
+    window.opener.postMessage(data, location.origin);
+    window.close();
+    return;
+  }
+  // זרימת redirect (בלי חלון קופץ)
+  var saved = {};
+  try { saved = JSON.parse(sessionStorage.getItem('sitedb_google_state') || '{}'); } catch (e) {}
+  sessionStorage.removeItem('sitedb_google_state');
+  if (saved.state && saved.state === data.state) sessionStorage.setItem('sitedb_google_result', JSON.stringify(data));
+  location.replace(saved.back || '/');
+})();
+</script></body></html>

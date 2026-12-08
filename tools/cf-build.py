@@ -50,6 +50,13 @@ def main():
             shutil.copy2(src, dst)
             files.append(rel)
 
+    # בבנייה של Cloudflare: מכווצים מחדש את הקוד הראשי כדי שגרסת ה-min תמיד תתאים לקוד (כמו tools/build.sh)
+    if os.environ.get('WORKERS_CI') or os.environ.get('CF_PAGES'):
+        import subprocess
+        subprocess.run(['npx', '--yes', 'esbuild@0.24.0', 'script.js', '--minify', '--format=esm', '--log-level=warning',
+                        '--outfile=' + os.path.join(OUT, 'script.min.js')], cwd=ROOT, check=True)
+        print('minified script.js -> dist/script.min.js')
+
     # כללי מטמון לפי קובץ (ב-_headers אין regex כמו ב-vercel.json, אז כותבים כלל לכל קובץ)
     # ב-Cloudflare יש מגבלה של 100 כללים ב-_headers, לכן תיקיית rent (רק תמונות) מקבלת כלל אחד
     rules = ['/rent/*\n  Cache-Control: ' + IMG + '\n']
@@ -60,6 +67,8 @@ def main():
         path = '/' + rel.replace(' ', '%20')
         if low == 'sw.js':
             cc = NO_CACHE
+        elif low.startswith('fb/'):
+            cc = 'public, max-age=0, must-revalidate'  # שכבת התאימות — בלי גרסה בכתובת, אז תמיד בודקים עדכון
         elif low.endswith(('.js', '.css')):
             cc = LONG
         elif low.endswith(('.png', '.webp', '.jpg', '.jpeg', '.svg', '.ico')):
