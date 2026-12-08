@@ -1145,6 +1145,8 @@ html:not(.theme-dark) body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#
 #auth-modal #auth-google-login-btn { order: 1 !important; }
 #auth-modal #auth-apple-login-btn { order: 2 !important; }
 #auth-modal #auth-facebook-login-btn { order: 3 !important; }
+/* כניסה עם Apple / Facebook לא נתמכת בשרת של האתר (Cloudflare) — מוסתרות */
+#auth-modal #auth-apple-login-btn, #auth-modal #auth-facebook-login-btn { display: none !important; }
 #auth-modal .au-social { position: relative !important; width: 100% !important; height: 50px !important; margin: 0px !important; justify-content: center !important; border: 1px solid rgb(212, 212, 216) !important; border-radius: 12px !important; background: rgb(255, 255, 255) !important; color: rgb(17, 17, 17) !important; font-size: 15px !important; font-weight: 600 !important; box-shadow: none !important; }
 #auth-modal .au-social svg { position: absolute !important; top: 50% !important; inset-inline-start: 16px !important; transform: translateY(-50%) !important; }
 #auth-modal #auth-username-form { display: none !important; }
