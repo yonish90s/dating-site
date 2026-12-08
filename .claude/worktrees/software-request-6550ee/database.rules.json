@@ -1,0 +1,661 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "website": {
+      ".read": "auth != null && auth.token.email === 'yoni98321@gmail.com' && auth.token.email_verified === true",
+      ".write": "auth != null && auth.token.email === 'yoni98321@gmail.com' && auth.token.email_verified === true",
+      "pages": {
+        ".read": true
+      },
+      "activePageId": {
+        ".read": true
+      },
+      "topNavPages": {
+        ".read": true
+      },
+      "navHTML": {
+        ".read": true
+      },
+      "siteBackgrounds": {
+        ".read": true
+      },
+      "promotedSites": {
+        ".read": true
+      },
+      "socialLinks": {
+        ".read": true
+      },
+      "onboardingVideos": {
+        ".read": true
+      },
+      "storyCategories": {
+        ".read": true
+      },
+      "photoBarCategories": {
+        ".read": true
+      },
+      "tourConfig": {
+        ".read": true
+      },
+      "uploadGuideVideo": {
+        ".read": true
+      },
+      "podcastEmbed": {
+        ".read": true
+      },
+      "products": {
+        ".read": true
+      },
+      "hideCart": {
+        ".read": true
+      },
+      "hideChat": {
+        ".read": true
+      },
+      "deleteCart": {
+        ".read": true
+      },
+      "deleteChat": {
+        ".read": true
+      },
+      "verified_users": {
+        ".read": true
+      },
+      "admin_uid": {
+        ".read": true
+      },
+      "follow_counts": {
+        ".read": true,
+        "$uid": {
+          "followers": {
+            ".write": "auth != null && auth.uid !== $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+            ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() && newData.val() <= 1) || (data.exists() && (newData.val() === data.val() + 1 || newData.val() === data.val() - 1)))"
+          },
+          "following": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() && newData.val() <= 1) || (data.exists() && (newData.val() === data.val() + 1 || newData.val() === data.val() - 1)))"
+          }
+        }
+      },
+      "polls": {
+        ".read": true,
+        "$pollId": {
+          ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
+          ".validate": "newData.hasChildren(['q', 'options', 't', 'uid', 'name']) && newData.child('q').isString() && newData.child('q').val().length >= 1 && newData.child('q').val().length <= 160 && newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('t').isNumber() && newData.child('t').val() <= now + 60000 && newData.child('options/0').exists() && newData.child('options/1').exists() && !newData.child('options/8').exists()",
+          "options": {
+            "$i": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+            }
+          },
+          "$other": {
+            ".validate": "$other === 'q' || $other === 'options' || $other === 't' || $other === 'uid' || $other === 'name'"
+          }
+        }
+      },
+      "poll_counts": {
+        ".read": true,
+        "$pollId": {
+          "$opt": {
+            ".write": "auth != null && root.child('website/polls/' + $pollId).exists() && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000 && (!data.exists() || newData.val() === data.val() + 1 || newData.val() === data.val() - 1)"
+          }
+        }
+      },
+      "poll_votes": {
+        "$pollId": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && root.child('website/polls/' + $pollId).exists()",
+            ".validate": "!newData.exists() || (newData.isNumber() && newData.val() >= 0 && newData.val() < 8)"
+          }
+        }
+      },
+      "item_likes": {
+        ".read": true,
+        "$itemId": {
+          ".write": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000 && (!data.exists() || newData.val() === data.val() + 1 || newData.val() === data.val() - 1)"
+        }
+      },
+      "reco_stats": {
+        ".read": true,
+        "imp": {
+          "$k": {
+            ".write": "($k === 'sim' || $k === 'taste' || $k === 'pop' || $k === 'fresh' || $k === 'co') && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 10"
+          }
+        },
+        "clk": {
+          "$k": {
+            ".write": "($k === 'sim' || $k === 'taste' || $k === 'pop' || $k === 'fresh' || $k === 'co') && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 10"
+          }
+        },
+        "days": {
+          "$day": {
+            "$m": {
+              ".write": "$day.length <= 12 && ($m === 'imp' || $m === 'clk') && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 10"
+            }
+          }
+        },
+        "co": {
+          "$a": {
+            "$b": {
+              ".write": "$a.length <= 40 && $b.length <= 40 && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 10"
+            }
+          }
+        }
+      },
+      "reco_config": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email === 'yoni98321@gmail.com' && auth.token.email_verified === true"
+      },
+      "analytics": {
+        "pageviews": {
+          ".write": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+        },
+        "visits": {
+          ".write": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+        },
+        "daily": {
+          ".read": true,
+          "$day": {
+            ".write": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+          }
+        },
+        "monthly": {
+          "$month": {
+            ".write": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+          }
+        },
+        "events": {
+          "$event": {
+            ".write": "$event.length <= 40 && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+          }
+        },
+        "events_daily": {
+          ".read": true,
+          "$day": {
+            "$event": {
+              ".write": "$day.length <= 12 && $event.length <= 40 && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+            }
+          }
+        },
+        "countries": {
+          "$cc": {
+            ".write": "$cc.matches(/^[A-Z]{2}$/) && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+          }
+        },
+        "countries_monthly": {
+          "$month": {
+            "$cc": {
+              ".write": "$month.length <= 7 && $cc.matches(/^[A-Z]{2}$/) && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+            }
+          }
+        },
+        "daily_pv": {
+          "$day": {
+            ".write": "$day.length <= 12 && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+          }
+        },
+        "daily_new": {
+          "$day": {
+            ".write": "$day.length <= 12 && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+          }
+        },
+        "daily_return": {
+          "$day": {
+            ".write": "$day.length <= 12 && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+          }
+        }
+      },
+      "handles": {
+        ".read": true,
+        "$h": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (!data.exists() || data.val() === auth.uid)",
+          ".validate": "!newData.exists() || (newData.val() === auth.uid && $h.length >= 3 && $h.length <= 20)"
+        }
+      },
+      "users": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          "profile": {
+            ".read": true
+          },
+          "last_seen": {
+            ".read": true
+          }
+        }
+      },
+      "user_follows": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      },
+      "user_map": {
+        ".read": true,
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+          ".validate": "!newData.exists() || (newData.hasChildren(['lat', 'lng', 'name', 't']) && newData.child('lat').isNumber() && newData.child('lat').val() >= 29.3 && newData.child('lat').val() <= 33.5 && newData.child('lng').isNumber() && newData.child('lng').val() >= 34.2 && newData.child('lng').val() <= 35.95 && newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('t').isNumber())",
+          "$other": {
+            ".validate": "$other === 'lat' || $other === 'lng' || $other === 'name' || $other === 't'"
+          }
+        }
+      },
+      "user_ratings": {
+        ".read": true,
+        "$targetUid": {
+          "$raterUid": {
+            ".write": "auth != null && auth.uid === $raterUid && $raterUid !== $targetUid",
+            ".validate": "!newData.exists() || (newData.isNumber() && newData.val() >= 1 && newData.val() <= 5)"
+          }
+        }
+      },
+      "dms": {
+        "$convId": {
+          ".read": "auth != null && ($convId.beginsWith(auth.uid + '__') || $convId.endsWith('__' + auth.uid))",
+          "messages": {
+            "$msgId": {
+              ".write": "auth != null && !data.exists() && ($convId.beginsWith(auth.uid + '__') || $convId.endsWith('__' + auth.uid))",
+              ".validate": "newData.child('from').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length <= 1000 && (!newData.child('img').exists() || (newData.child('img').isString() && newData.child('img').val().matches(/^data:image\\/(jpeg|png|webp|gif);base64,/) && newData.child('img').val().length <= 400000))"
+            }
+          }
+        }
+      },
+      "user_dms": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$convId": {
+            ".write": "auth != null && ($convId.beginsWith(auth.uid + '__') || $convId.endsWith('__' + auth.uid)) && ($convId.beginsWith($uid + '__') || $convId.endsWith('__' + $uid))"
+          }
+        }
+      },
+      "chats": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          "messages": {
+            "$msgId": {
+              ".validate": "newData.child('sender').val() === 'user' || (auth.token.email === 'yoni98321@gmail.com' && auth.token.email_verified === true)"
+            }
+          }
+        }
+      },
+      "live_chat": {
+        ".read": true,
+        "$msgId": {
+          ".write": "auth != null && !data.exists()",
+          ".validate": "(!newData.child('name').exists() || (newData.child('name').isString() && newData.child('name').val().length <= 80)) && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 500)) && newData.child('uid').val() === auth.uid"
+        }
+      },
+      "photo_comments": {
+        ".read": true,
+        "$albumId": {
+          "$commentId": {
+            ".write": "!data.exists()",
+            ".validate": "newData.child('createdAt').isNumber() && (!newData.child('name').exists() || (newData.child('name').isString() && newData.child('name').val().length <= 80)) && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 2000)) && (!newData.child('voice').exists() || (newData.child('voice').isString() && newData.child('voice').val().length <= 1500000 && newData.child('voice').val().beginsWith('data:audio/'))) && (!newData.child('uid').exists() || newData.child('uid').val() === '' || (auth != null && newData.child('uid').val() === auth.uid))"
+          }
+        }
+      },
+      "story_comments": {
+        ".read": true,
+        "$storyId": {
+          "$commentId": {
+            ".write": "!data.exists()",
+            ".validate": "newData.child('createdAt').isNumber() && (!newData.child('name').exists() || (newData.child('name').isString() && newData.child('name').val().length <= 80)) && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 2000)) && (!newData.child('voice').exists() || (newData.child('voice').isString() && newData.child('voice').val().length <= 1500000 && newData.child('voice').val().beginsWith('data:audio/'))) && (!newData.child('uid').exists() || newData.child('uid').val() === '' || (auth != null && newData.child('uid').val() === auth.uid))"
+          }
+        }
+      },
+      "photo_albums": {
+        ".read": true,
+        "$albumId": {
+          "views": {
+            ".write": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+          }
+        }
+      },
+      "community_posts": {
+        ".read": true,
+        "$postId": {
+          ".write": "auth != null && ((!data.exists() && newData.child('authorId').val() === auth.uid) || (data.exists() && data.child('authorId').val() === auth.uid))",
+          "likes": {
+            ".write": "auth != null && newData.isNumber() && newData.val() >= 0 && (!data.exists() || newData.val() === data.val() + 1 || newData.val() === data.val() - 1)"
+          },
+          "votes": {
+            "$voterUid": {
+              ".write": "auth != null && auth.uid === $voterUid"
+            }
+          },
+          "comments": {
+            "$commentId": {
+              ".write": "auth != null && !data.exists()",
+              ".validate": "newData.child('authorId').val() === auth.uid"
+            }
+          }
+        }
+      },
+      "communities": {
+        ".read": true,
+        "$communityId": {
+          ".write": "auth != null && !data.exists() && newData.child('createdBy').val() === auth.uid",
+          "items": {
+            "$itemId": {
+              ".write": "auth != null && !data.exists()"
+            }
+          }
+        }
+      },
+      "ideas": {
+        ".read": true,
+        "$ideaId": {
+          ".write": "auth != null && !data.exists() && newData.child('authorId').val() === auth.uid",
+          "bids": {
+            "$bidId": {
+              ".write": "auth != null && !data.exists()",
+              ".validate": "newData.child('uid').val() === auth.uid"
+            }
+          },
+          "chosenBid": {
+            ".write": "auth != null && root.child('website/ideas').child($ideaId).child('authorId').val() === auth.uid"
+          }
+        }
+      },
+      "offers": {
+        ".read": true,
+        "$offerId": {
+          ".write": "auth != null && ((!data.exists() && newData.child('authorUid').val() === auth.uid) || (data.exists() && data.child('authorUid').val() === auth.uid))",
+          "requests": {
+            "$requesterUid": {
+              ".write": "auth != null && (auth.uid === $requesterUid || root.child('website/offers').child($offerId).child('authorUid').val() === auth.uid)"
+            }
+          },
+          "participants": {
+            "$participantUid": {
+              ".write": "auth != null && root.child('website/offers').child($offerId).child('authorUid').val() === auth.uid"
+            }
+          }
+        }
+      },
+      "questions": {
+        ".read": true,
+        "$questionId": {
+          ".write": "!data.exists()",
+          "answers": {
+            "$answerId": {
+              ".write": "!data.exists()",
+              ".validate": "(!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 2000)) && (!newData.child('name').exists() || (newData.child('name').isString() && newData.child('name').val().length <= 80)) && (!newData.child('uid').exists() || newData.child('uid').val() === '' || (auth != null && newData.child('uid').val() === auth.uid))"
+            }
+          },
+          ".validate": "(!newData.child('title').exists() || (newData.child('title').isString() && newData.child('title').val().length <= 200)) && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 3000)) && (!newData.child('category').exists() || (newData.child('category').isString() && newData.child('category').val().length <= 60)) && (!newData.child('age').exists() || (newData.child('age').isString() && newData.child('age').val().length <= 10)) && (!newData.child('authorName').exists() || (newData.child('authorName').isString() && newData.child('authorName').val().length <= 80)) && (!newData.child('authorUid').exists() || newData.child('authorUid').val() === '' || (auth != null && newData.child('authorUid').val() === auth.uid))"
+        }
+      },
+      "verification_requests": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && newData.child('status').val() === 'pending'"
+        }
+      },
+      "forum_topics": {
+        ".read": true,
+        "$forumId": {
+          "$topicId": {
+            ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && newData.child('lastUid').val() === auth.uid && newData.child('replies').val() === 0",
+            ".validate": "!newData.exists() || ($forumId.length <= 30 && newData.hasChildren(['title', 'uid', 'name', 't', 'lastT', 'lastName', 'lastUid', 'replies']) && newData.child('title').isString() && newData.child('title').val().length >= 2 && newData.child('title').val().length <= 120 && newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('t').isNumber() && newData.child('t').val() <= now + 60000)",
+            "replies": {
+              ".write": "auth != null && data.exists() && newData.isNumber() && newData.val() === data.val() + 1"
+            },
+            "lastT": {
+              ".write": "auth != null && data.exists() && newData.isNumber() && newData.val() >= data.val() && newData.val() <= now + 60000"
+            },
+            "lastName": {
+              ".write": "auth != null && data.exists() && newData.isString() && newData.val().length <= 40"
+            },
+            "lastUid": {
+              ".write": "auth != null && data.exists() && newData.val() === auth.uid"
+            },
+            "$other": {
+              ".validate": "$other === 'title' || $other === 'uid' || $other === 'name' || $other === 't' || $other === 'lastT' || $other === 'lastName' || $other === 'lastUid' || $other === 'replies' || $other === 'anon' || $other === 'lastAnon'"
+            },
+            "anon": {
+              ".validate": "newData.val() === true"
+            },
+            "lastAnon": {
+              ".write": "auth != null && data.parent().exists() && newData.isBoolean()",
+              ".validate": "newData.isBoolean()"
+            }
+          }
+        }
+      },
+      "forum_posts": {
+        ".read": true,
+        "$topicId": {
+          "$postId": {
+            ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
+            ".validate": "!newData.exists() || (newData.hasChildren(['uid', 'name', 'text', 't']) && newData.child('text').isString() && newData.child('text').val().length >= 1 && newData.child('text').val().length <= 5000 && newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('t').isNumber() && newData.child('t').val() <= now + 60000)",
+            "admin": {
+              ".validate": "newData.val() === true && auth.token.email === 'yoni98321@gmail.com' && auth.token.email_verified === true"
+            },
+            "likes": {
+              "$likerUid": {
+                ".write": "auth != null && auth.uid === $likerUid && data.parent().parent().exists()",
+                ".validate": "!newData.exists() || (newData.isString() && newData.val().length >= 1 && newData.val().length <= 40)"
+              }
+            },
+            "replyTo": {
+              ".validate": "newData.isString() && newData.val().length <= 40 && root.child('website/forum_posts/' + $topicId + '/' + newData.val()).exists()"
+            },
+            "dislikes": {
+              "$dislikerUid": {
+                ".write": "auth != null && auth.uid === $dislikerUid && data.parent().parent().exists()",
+                ".validate": "!newData.exists() || newData.val() === true"
+              }
+            },
+            "guest": {
+              ".validate": "newData.val() === true"
+            },
+            "$other": {
+              ".validate": "$other === 'uid' || $other === 'name' || $other === 'text' || $other === 't' || $other === 'admin' || $other === 'likes' || $other === 'dislikes' || $other === 'replyTo' || $other === 'guest' || $other === 'anon'"
+            },
+            "anon": {
+              ".validate": "newData.val() === true"
+            }
+          }
+        }
+      },
+      "news_posts": {
+        ".read": true
+      },
+      "tinder_likes": {
+        "$uid": {
+          "$target": {
+            ".read": "auth != null && (auth.uid === $uid || auth.uid === $target)",
+            ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid && $uid !== $target",
+            ".validate": "!newData.exists() || newData.val() === 'like' || newData.val() === 'super'"
+          }
+        }
+      },
+      "blind_queue": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && (auth.uid === $uid || (data.child('status').val() === 'waiting' && !data.child('room').exists() && newData.child('status').val() === 'matched' && newData.child('partner').val() === auth.uid && newData.child('room').isString() && newData.child('g').val() === data.child('g').val() && newData.child('want').val() === data.child('want').val() && newData.child('name').val() === data.child('name').val() && newData.child('city').val() === data.child('city').val()))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['name', 'g', 'want', 't', 'status']) && newData.child('name').isString() && newData.child('name').val().length <= 40 && (newData.child('g').val() === 'm' || newData.child('g').val() === 'f') && (newData.child('want').val() === 'm' || newData.child('want').val() === 'f' || newData.child('want').val() === 'all') && newData.child('t').isNumber() && newData.child('t').val() <= now + 60000 && (newData.child('status').val() === 'waiting' || newData.child('status').val() === 'matched'))",
+          "$other": {
+            ".validate": "$other === 'name' || $other === 'g' || $other === 'want' || $other === 't' || $other === 'status' || $other === 'room' || $other === 'partner' || ($other === 'city' && newData.isString() && newData.val().length <= 40) || ($other === 'partnerName' && newData.isString() && newData.val().length <= 40)"
+          }
+        }
+      },
+      "blind_rooms": {
+        "$roomId": {
+          ".read": "auth != null && (data.child('a').val() === auth.uid || data.child('b').val() === auth.uid)",
+          ".write": "auth != null && !data.exists() && newData.child('b').val() === auth.uid && root.child('website/blind_queue').child(newData.child('a').val()).child('room').val() === $roomId && root.child('website/blind_queue').child(newData.child('a').val()).child('partner').val() === auth.uid",
+          ".validate": "!newData.exists() || (newData.hasChildren(['a', 'b', 't']) && newData.child('aName').isString() && newData.child('aName').val().length <= 40 && newData.child('bName').isString() && newData.child('bName').val().length <= 40)",
+          "ended": {
+            ".write": "auth != null && (data.parent().child('a').val() === auth.uid || data.parent().child('b').val() === auth.uid)",
+            ".validate": "newData.val() === true"
+          },
+          "plan": {
+            ".write": "auth != null && (data.parent().child('a').val() === auth.uid || data.parent().child('b').val() === auth.uid) && newData.exists() && newData.child('round').val() === (data.exists() ? data.child('round').val() + 1 : 1) && data.parent().child('ended').val() !== true",
+            ".validate": "newData.hasChildren(['round', 'name', 'city', 'when']) && newData.child('round').isNumber() && newData.child('name').isString() && newData.child('name').val().length <= 100 && newData.child('city').isString() && newData.child('city').val().length <= 40 && newData.child('when').isNumber()",
+            "ok": {
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && (data.parent().parent().parent().child('a').val() === auth.uid || data.parent().parent().parent().child('b').val() === auth.uid)",
+                ".validate": "newData.val() === true && ($uid === auth.uid || data.val() === true)"
+              }
+            }
+          },
+          "msgs": {
+            "$msgId": {
+              ".write": "auth != null && !data.exists() && (data.parent().parent().child('a').val() === auth.uid || data.parent().parent().child('b').val() === auth.uid) && data.parent().parent().child('ended').val() !== true && data.parent().parent().child('plan/ok').child(data.parent().parent().child('a').val()).val() === true && data.parent().parent().child('plan/ok').child(data.parent().parent().child('b').val()).val() === true",
+              ".validate": "newData.child('from').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length >= 1 && newData.child('text').val().length <= 500 && newData.child('t').isNumber()"
+            }
+          }
+        }
+      },
+      "pending_submissions": {
+        "$submissionId": {
+          ".write": "auth != null && !data.exists()"
+        }
+      },
+      "user_submissions": {
+        "$submissionId": {
+          ".write": "!data.exists()",
+          ".validate": "(!newData.child('name').exists() || (newData.child('name').isString() && newData.child('name').val().length <= 80)) && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 1000)) && (!newData.child('uid').exists() || newData.child('uid').val() === '' || (auth != null && newData.child('uid').val() === auth.uid)) && (!newData.child('album').exists() || auth != null)"
+        }
+      },
+      "search_history": {
+        "$entryId": {
+          ".write": "!data.exists()",
+          ".validate": "(!newData.child('query').exists() || (newData.child('query').isString() && newData.child('query').val().length <= 300)) && (!newData.child('page').exists() || (newData.child('page').isString() && newData.child('page').val().length <= 100)) && (!newData.child('user').exists() || (newData.child('user').isString() && newData.child('user').val().length <= 80))"
+        }
+      },
+      "event_registrations": {
+        "$registrationId": {
+          ".write": "!data.exists()",
+          ".validate": "(!newData.child('userName').exists() || (newData.child('userName').isString() && newData.child('userName').val().length <= 100)) && (!newData.child('userPhone').exists() || (newData.child('userPhone').isString() && newData.child('userPhone').val().length <= 30)) && (!newData.child('userEmail').exists() || (newData.child('userEmail').isString() && newData.child('userEmail').val().length <= 120)) && (!newData.child('eventTitle').exists() || (newData.child('eventTitle').isString() && newData.child('eventTitle').val().length <= 200)) && (!newData.child('userId').exists() || (auth != null && newData.child('userId').val() === auth.uid))"
+        }
+      },
+      "content_reports": {
+        "$reportId": {
+          ".write": "auth != null && !data.exists()",
+          ".validate": "(!newData.child('title').exists() || (newData.child('title').isString() && newData.child('title').val().length <= 200)) && (!newData.child('reason').exists() || (newData.child('reason').isString() && newData.child('reason').val().length <= 600)) && (!newData.child('itemId').exists() || (newData.child('itemId').isString() && newData.child('itemId').val().length <= 100)) && (!newData.child('uid').exists() || newData.child('uid').val() === '' || (auth != null && newData.child('uid').val() === auth.uid))"
+        }
+      },
+      "reposts": {
+        ".read": true,
+        "$itemId": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+            ".validate": "newData.hasChildren(['at','name']) && newData.child('at').isNumber() && newData.child('name').isString() && newData.child('name').val().length <= 60"
+          }
+        }
+      },
+      "forum_config": {
+        ".read": true
+      },
+      "loan_signatures": {
+        "$itemId": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && !data.exists()",
+            ".validate": "newData.hasChildren(['name','at']) && newData.child('name').isString() && newData.child('name').val().length <= 60 && newData.child('at').isNumber() && (!newData.child('sig').exists() || (newData.child('sig').isString() && newData.child('sig').val().length < 60000))"
+          }
+        }
+      },
+      "offers_in": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$id": {
+            ".write": "auth != null && ((!data.exists() && newData.child('fromUid').val() === auth.uid) || ($uid === auth.uid && !newData.exists()))",
+            ".validate": "!newData.exists() || (newData.hasChildren(['kind','fromUid','toUid','at']) && newData.child('fromUid').val() === auth.uid && newData.child('at').isNumber() && (!newData.child('note').exists() || newData.child('note').val().length <= 300) && (!newData.child('title').exists() || newData.child('title').val().length <= 120))"
+          }
+        }
+      },
+      "offers_out": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$id": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "!newData.exists() || (newData.hasChildren(['kind','fromUid','toUid','at']) && newData.child('fromUid').val() === auth.uid && newData.child('at').isNumber() && (!newData.child('note').exists() || newData.child('note').val().length <= 300) && (!newData.child('title').exists() || newData.child('title').val().length <= 120))"
+          }
+        }
+      },
+      "offers_idx": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$id": {
+            ".write": "auth != null && !data.exists()",
+            ".validate": "newData.val() === true"
+          }
+        }
+      },
+      "deals": {
+        "$id": {
+          ".read": "auth != null && (data.child('fromUid').val() === auth.uid || data.child('toUid').val() === auth.uid)",
+          ".write": "auth != null && ((!data.exists() && newData.child('fromUid').val() === auth.uid) || (data.exists() && newData.exists() && (data.child('fromUid').val() === auth.uid || data.child('toUid').val() === auth.uid) && newData.child('fromUid').val() === data.child('fromUid').val() && newData.child('toUid').val() === data.child('toUid').val()))",
+          ".validate": "newData.hasChildren(['kind','fromUid','toUid','at','status']) && newData.child('status').val().matches(/^(pending|counter|accepted|rejected|signed)$/) && (!newData.child('note').exists() || newData.child('note').val().length <= 300) && (!newData.child('title').exists() || newData.child('title').val().length <= 120)"
+        }
+      },
+      "item_likers": {
+        ".read": true,
+        "$itemId": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "!newData.exists() || (newData.hasChildren(['at','name']) && newData.child('at').isNumber() && newData.child('name').isString() && newData.child('name').val().length <= 60)"
+          }
+        }
+      },
+      "ads": {
+        ".read": true
+      },
+      "ad_requests": {
+        "$id": {
+          ".write": "auth != null && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['t','uid','pack','biz','name','phone','title']) && newData.child('uid').val() === auth.uid && newData.child('t').isNumber() && newData.child('t').val() <= now + 60000 && newData.child('pack').isString() && newData.child('pack').val().matches(/^(week|month|boost)$/) && newData.child('biz').isString() && newData.child('biz').val().length <= 60 && newData.child('name').isString() && newData.child('name').val().length <= 60 && newData.child('phone').isString() && newData.child('phone').val().length <= 20 && newData.child('title').isString() && newData.child('title').val().length <= 60 && (!newData.child('email').exists() || newData.child('email').isString() && newData.child('email').val().length <= 120) && (!newData.child('text').exists() || newData.child('text').isString() && newData.child('text').val().length <= 90) && (!newData.child('url').exists() || newData.child('url').isString() && newData.child('url').val().length <= 300) && (!newData.child('btn').exists() || newData.child('btn').isString() && newData.child('btn').val().length <= 16) && (!newData.child('img').exists() || newData.child('img').isString() && newData.child('img').val().length <= 400000 && newData.child('img').val().beginsWith('data:image/')) && (!newData.child('price').exists() || newData.child('price').isNumber())"
+        }
+      },
+      "rentals": {
+        ".read": true,
+        "$id": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && data.child('uid').val() === auth.uid && (!newData.exists() || newData.child('uid').val() === auth.uid)))",
+          ".validate": "newData.hasChildren(['uid','owner','cat','title','price','unit','city','t']) && newData.child('cat').isString() && newData.child('cat').val().matches(/^(3d|printer|tools|photo|other|storage)$/) && newData.child('unit').isString() && newData.child('unit').val().matches(/^(kg|hour|day|print|gram|page|m2|box|month)$/) && newData.child('title').isString() && newData.child('title').val().length <= 80 && newData.child('owner').isString() && newData.child('owner').val().length <= 60 && newData.child('city').isString() && newData.child('city').val().length <= 30 && newData.child('price').isNumber() && newData.child('price').val() > 0 && newData.child('price').val() <= 100000 && newData.child('t').isNumber() && newData.child('t').val() <= now + 60000 && (!newData.child('min').exists() || newData.child('min').isNumber()) && (!newData.child('desc').exists() || newData.child('desc').isString() && newData.child('desc').val().length <= 600) && (!newData.child('img').exists() || newData.child('img').isString() && newData.child('img').val().length <= 400000 && newData.child('img').val().beginsWith('data:image/'))"
+        }
+      },
+      "invest_requests": {
+        "$id": {
+          ".write": "auth != null && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['t','uid','kind','amount','name','phone']) && newData.child('uid').val() === auth.uid && newData.child('t').isNumber() && newData.child('t').val() <= now + 60000 && newData.child('kind').isString() && newData.child('kind').val().matches(/^(invest|donate)$/) && newData.child('amount').isNumber() && newData.child('amount').val() > 0 && newData.child('amount').val() <= 100000 && newData.child('name').isString() && newData.child('name').val().length <= 60 && newData.child('phone').isString() && newData.child('phone').val().length <= 20 && (!newData.child('email').exists() || newData.child('email').isString() && newData.child('email').val().length <= 120) && (!newData.child('note').exists() || newData.child('note').isString() && newData.child('note').val().length <= 300) && (!newData.child('pct').exists() || newData.child('pct').isNumber() && newData.child('pct').val() > 0 && newData.child('pct').val() <= 10)"
+        }
+      },
+      "feedback": {
+        "$id": {
+          ".write": "auth != null && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['t','uid','text']) && newData.child('uid').val() === auth.uid && newData.child('t').isNumber() && newData.child('t').val() <= now + 60000 && newData.child('text').isString() && newData.child('text').val().length <= 800 && (!newData.child('stars').exists() || newData.child('stars').isNumber() && newData.child('stars').val() >= 1 && newData.child('stars').val() <= 5) && (!newData.child('topic').exists() || newData.child('topic').isString() && newData.child('topic').val().length <= 30) && (!newData.child('contact').exists() || newData.child('contact').isString() && newData.child('contact').val().length <= 120) && (!newData.child('name').exists() || newData.child('name').isString() && newData.child('name').val().length <= 60) && (!newData.child('page').exists() || newData.child('page').isString() && newData.child('page').val().length <= 60)"
+        }
+      },
+      "assistant_kb": {
+        ".read": true
+      },
+      "assistant_unanswered": {
+        "$id": {
+          ".write": "auth != null && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['q','t','uid']) && newData.child('q').isString() && newData.child('q').val().length <= 300 && newData.child('t').isNumber() && newData.child('uid').val() === auth.uid"
+        }
+      },
+      "media": {
+        ".read": true
+      },
+      "orders": {
+        "$id": {
+          ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && $id.matches(/^BW-[0-9]{6}$/)",
+          ".validate": "newData.hasChildren(['no','t','uid','items','total','email','name','phone']) && newData.child('t').isNumber() && newData.child('total').isNumber() && newData.child('email').isString() && newData.child('email').val().length <= 120 && newData.child('name').isString() && newData.child('name').val().length <= 60 && newData.child('phone').isString() && newData.child('phone').val().length <= 20 && (!newData.child('addr').exists() || newData.child('addr').isString() && newData.child('addr').val().length <= 160)"
+        }
+      },
+      "order_stubs": {
+        ".read": true,
+        "$id": {
+          ".write": "auth != null && !data.exists() && $id.matches(/^BW-[0-9]{6}$/)",
+          ".validate": "newData.hasChildren(['h','t']) && newData.child('h').isString() && newData.child('h').val().length === 64 && newData.child('t').isNumber() && newData.child('t').val() <= now + 60000"
+        }
+      }
+    }
+  }
+}

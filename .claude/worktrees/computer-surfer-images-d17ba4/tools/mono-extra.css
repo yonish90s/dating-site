@@ -1,0 +1,157 @@
+/* המצב הבהיר בשחור-לבן: חוקים ידניים לצבעים שמגיעים מהקוד ולרקע האתר. BODY מוחלף בבורר חזק בזמן הבנייה */
+html:not(.theme-dark), BODY { background: #ffffff !important; background-image: none !important; }
+BODY::before, BODY::after { background: none !important; background-image: none !important; }
+BODY main.center-content { background: #ffffff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; border-color: #ececec !important; }
+BODY header.apple-nav { background: #ffffff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+BODY :is(.au-av, .fo-avatar) { background: var(--av, #111111) !important; color: #ffffff !important; }
+BODY .rn-ph { background: #f2f2f2 !important; color: #111111 !important; filter: grayscale(1); }
+BODY :is(.hr-badge, .cg-badge) { background: #111111 !important; color: #ffffff !important; }
+BODY .hf-dots i.on { background: #111111 !important; }
+BODY .ng-hero-img { background: #f2f2f2 !important; background-image: none !important; }
+BODY .hxc-ic svg { stroke: #111111 !important; }
+BODY .hx-tabs, BODY .site-top .hx-tabs.hx-global { background: linear-gradient(100deg, #f1f9f6, #eaf6f0 55%, #f3faf3) !important; border-color: #dcede6 !important; }
+/* הכוכבים הם היוצא מן הכלל בשחור-לבן: צהובים */
+BODY .mk-stars svg { fill: none !important; stroke: #e6a700 !important; }
+BODY .mk-stars svg.on { fill: #ffc107 !important; stroke: #e6a700 !important; }
+BODY .mk-rev-pick svg { fill: none !important; stroke: #e6a700 !important; }
+BODY :is(.mk-rev-pick button.on svg, .mk-rev-pick button:hover svg, .mk-rev-pick:hover button:has(~ button:hover) svg) { fill: #ffc107 !important; }
+BODY #auth-modal .au-social.au-fb svg path { fill: #1877f2 !important; }
+
+/* מצב בהיר: דגש ירוק בהיר (כמו כפתור "הרשמה" בהשראה) לכפתורים הראשיים ולבחירה */
+BODY .rent-page .rn-pub, BODY .mkpub-go, BODY .cart-foot .ms-btn, BODY .hdr-pill-up { background: #47a093 !important; color: #fff !important; border-color: #47a093 !important; }
+BODY .rent-page .rn-pub:hover, BODY .mkpub-go:hover { background: #3c8c80 !important; }
+BODY .rent-page :is(.rn-sort, .rn-tag).on, BODY .mk-dtags .rn-tag:hover { background: #47a093 !important; color: #fff !important; border-color: #47a093 !important; }
+BODY .rent-page .rn-tag:hover { color: #2f7d72 !important; }
+BODY .pfs-follow { color: #2f8f82 !important; }
+BODY .mk-stock { color: #2f8f82 !important; }
+BODY .mk-stock.low { color: #b45309 !important; }
+BODY .mk-stock.out { color: #c62828 !important; }
+BODY .hdr-pill-sub svg, BODY .wallet-pill svg { color: #d4a017 !important; }
+BODY .srch-cta { background: linear-gradient(90deg, #f4fbf8, #eefaf1 60%, #f7fdf4) !important; }
+BODY .srch-cta-ic { background: #47a093 !important; color: #fff !important; }
+
+/* ראש האתר והלשוניות בירוק החדש: מה שחשוב בולט (חיפוש, כניסה, הלשונית הפעילה), השאר שקט */
+BODY header .hdr-search-go { background: #47a093 !important; color: #fff !important; }
+BODY header .hdr-search-go:hover { background: #3c8c80 !important; }
+BODY header form.hdr-search:focus-within { border-color: #47a093 !important; box-shadow: 0 0 0 3px rgba(71,160,147,.16) !important; }
+BODY header #manager-btn.manager-btn { background: #47a093 !important; color: #fff !important; border-color: #47a093 !important; }
+BODY header #manager-btn.manager-btn:hover { background: #3c8c80 !important; }
+BODY header .cart-hdr-n { background: #47a093 !important; color: #fff !important; }
+BODY header .notif-bell { background: transparent !important; border-color: transparent !important; color: #555 !important; box-shadow: none !important; }
+BODY header .notif-bell:hover { background: #eef6f4 !important; color: #2f7d72 !important; }
+BODY header .nav-links a { color: #555 !important; }
+BODY header .nav-links a:hover { color: #2f7d72 !important; }
+BODY .hx-tabs .hx-tab.on .hxc-ic { border-color: #47a093 !important; box-shadow: 0 0 0 3px #47a093 !important; color: #2f7d72 !important; }
+BODY .hx-tabs .hx-tab.on .hxc-ic svg { stroke: #2f7d72 !important; }
+BODY .hx-tabs .hx-tab.on { color: #2f7d72 !important; }
+BODY .hx-tabs .hx-tab:hover .hxc-ic { background: #eef6f4 !important; }
+BODY .wallet-pill b { color: #2f7d72 !important; }
+BODY .rent-page .rn-fbtn.on { background: #47a093 !important; color: #fff !important; border-color: #47a093 !important; }
+BODY .rn-fpanel .mk-f-row.on { background: #e8f4f1 !important; color: #2f7d72 !important; }
+BODY .rn-fpanel .mk-f-row.on::before { border-color: #47a093 !important; background: radial-gradient(circle, #47a093 0 4px, #fff 5px) !important; }
+BODY .rn-fpanel .mk-f-range { --acc: #47a093; }
+BODY .rn-fpanel .mk-f-clear { color: #2f7d72 !important; border-color: #47a093 !important; }
+BODY .mk-sg > .mk-sg-meta .mk-sg-price { background: #eef6f4 !important; color: #2f7d72 !important; }
+BODY .rent-page .rn-geo { color: #2f7d72 !important; border-color: #b9d9d2 !important; }
+BODY .rent-page .rn-geo.on { border-color: #47a093 !important; background: #eef6f4 !important; }
+BODY .mk-sg .mk-sg-city.km { color: #2f7d72 !important; }
+BODY .mk-sg > b.mk-sg-title .mk-sg-more { color: #2f7d72 !important; }
+/* שורת האזורים (בשבילך, העלאה, פורומים, חדשות) — רקע ירוק בהיר */
+BODY .hx-tabs.hx-global { background: linear-gradient(100deg, #f1f9f6, #eaf6f0 55%, #f3faf3) !important; border-color: #dcede6 !important; }
+BODY .hx-tabs.hx-global .hxc-ic { background: #fff !important; }
+BODY .hx-tabs.hx-global .hxc-ic svg { stroke: #2f7d72 !important; }
+BODY .hx-tabs.hx-global .hx-tab { color: #3c5e58 !important; }
+BODY .hx-tabs.hx-global :is(.hxc-arrow, .hxc-nav, button[class*="arr"]) { background: #fff !important; }
+/* שורת "מה בא לך לשתף?" — ברורה: רקע לבן, מסגרת ברורה, טקסט כהה יותר, ואייקון התמונה בולט */
+BODY .cmp-bar { background: #fff !important; border: 1.5px solid #cfe3dd !important; box-shadow: 0 2px 10px rgba(47,125,114,.08) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+BODY .cmp-bar:focus-within { border-color: #47a093 !important; box-shadow: 0 0 0 3px rgba(71,160,147,.16) !important; }
+BODY .cmp-bar .cmp-input { color: #111 !important; }
+BODY .cmp-bar .cmp-input::placeholder { color: #555 !important; opacity: 1 !important; }
+BODY .cmp-bar .cmp-ic { background: #eef6f4 !important; color: #2f7d72 !important; opacity: 1 !important; border-color: transparent !important; }
+BODY .cmp-bar .cmp-ic:hover { background: #47a093 !important; color: #fff !important; }
+BODY .cmp-bar .cmp-ic svg, BODY .cmp-bar .cmp-ic svg * { stroke: currentColor !important; opacity: 1 !important; }
+BODY .cmp-bar .au-av.cmp-av { background: #47a093 !important; color: #fff !important; }
+/* חלון הכניסה: הצד הכהה — ירוק בהיר, וטקסט ירוק כהה כדי שיהיה קריא */
+BODY #auth-modal .au-side { background: linear-gradient(160deg, #e9f6f1, #d9efe7 60%, #cfe9df) !important; color: #1f5c53 !important; }
+BODY #auth-modal .au-side h2 { color: #17473f !important; }
+BODY #auth-modal .au-side li { color: #2a6b61 !important; }
+BODY #auth-modal .au-side li::before, BODY #auth-modal .au-side li svg { color: #47a093 !important; border-color: #47a093 !important; stroke: #47a093 !important; }
+BODY #auth-modal .au-close { background: #fff !important; color: #2f7d72 !important; }
+/* לוגו ירוק (העיניים על ריבוע ירוק) וכפתור הניקוד בגווני הירוק */
+BODY .wallet-pill { background: #f4fbf8 !important; border-color: #cfe3dd !important; box-shadow: 0 2px 10px rgba(47,125,114,.08) !important; }
+BODY .wallet-pill:hover { background: #e8f4f1 !important; }
+BODY .wallet-pill svg { color: #47a093 !important; }
+BODY .wallet-pill b { color: #2f7d72 !important; }
+BODY .wallet-pill small { color: #3c6e66 !important; }
+/* פרסום פרויקט, קישור פרויקט ורשתות בפרופיל — בירוק */
+BODY .mkpub-type { background: #f1f5f4 !important; }
+BODY .mkpub-type button.on { background: #ffffff !important; color: #2f7d72 !important; }
+BODY .mkpub-kinds button.on { border-color: #47a093 !important; background: #eef6f4 !important; color: #2f7d72 !important; }
+BODY .mk-plink { color: #2f7d72 !important; }
+BODY .pfa-net { background: #f4fbf8 !important; border-color: #d8e6e2 !important; color: #1e293b !important; }
+BODY .pfa-net:hover { border-color: #47a093 !important; }
+BODY .pfa-net svg { color: #47a093 !important; }
+BODY .pfa-net-tg svg { color: #229ed9 !important; }
+BODY .pfa-net-wa svg { color: #25d366 !important; }
+BODY .pfa-net-fb svg { color: #1877f2 !important; }
+BODY .pfa-net-ig svg { color: #e1306c !important; }
+BODY .pfa-net-yt svg { color: #ff0000 !important; }
+BODY .pfa-net-dc svg { color: #5865f2 !important; }
+BODY .pfa-net-li svg { color: #0a66c2 !important; }
+BODY .pfa-net-x svg, BODY .pfa-net-tt svg { color: #111111 !important; }
+BODY .pj-subs .rn-cat { background: #f6faf9 !important; }
+BODY .pj-areas .rn-cat.on, BODY .pj-subs .rn-cat.on { background: #47a093 !important; border-color: #47a093 !important; color: #ffffff !important; }
+BODY .mk-sg-badge.b-biz { background: #47a093 !important; color: #ffffff !important; }
+BODY .mk-sg.is-biz { outline: 2px solid #47a093 !important; background: #f6fbfa !important; }
+BODY .mk-sg.is-biz .mk-sg-who b { color: #2f7d72 !important; }
+BODY .mk-sg .mk-sg-who .biz-ic { color: #47a093 !important; }
+/* הצעות: הכפתורים והסכום בצבע גם במצב בהיר */
+BODY .ofx-b.ok { background: #22a06b !important; color: #ffffff !important; }
+BODY .ofx-b.deal { background: #f59e0b !important; color: #ffffff !important; }
+BODY .ofx-b.no { background: #e5352b !important; color: #ffffff !important; }
+BODY .ofx-amt.in { color: #22a06b !important; }
+BODY .ofx-av { background: var(--av, #47a093) !important; color: #ffffff !important; }
+BODY .au-av.au-av-demo, BODY .ofx-av.has-av { background: transparent !important; }
+/* הודעת הצעה: צבעי העיגול ושדה הסכום גם במצב בהיר */
+BODY #glass-banner.gbn-ok .gbn-ic { color: #34c759 !important; box-shadow: inset 0 0 0 3px #34c759 !important; }
+BODY #glass-banner.gbn-no .gbn-ic { color: #ff453a !important; box-shadow: inset 0 0 0 3px #ff453a !important; }
+BODY #glass-banner.gbn-deal .gbn-ic { color: #ff9f0a !important; box-shadow: inset 0 0 0 3px #ff9f0a !important; }
+BODY #glass-banner .gbn-in button { background: #ff9f0a !important; color: #1c1c1e !important; }
+BODY .ofx-more { color: #2f7d72 !important; }
+BODY .ofx-haggle { background: #fff7eb !important; border-color: #fcd9a4 !important; }
+BODY .ofx-haggle label { border-color: #f59e0b !important; }
+BODY .ofx-haggle label span { color: #b45309 !important; }
+BODY .ofx-haggle .ofx-h-send { background: #f59e0b !important; color: #ffffff !important; }
+/* כרטיס: קנייה ומשא ומתן בצבע גם במצב בהיר */
+BODY .mk-sg .mk-sg-acts .mk-act2 > .mk-a-buy { background: #22a06b !important; color: #ffffff !important; }
+BODY .mk-sg .mk-sg-acts .mk-act2 > .mk-a-deal { background: #f59e0b !important; color: #ffffff !important; }
+BODY .mk-sg .mk-haggle { background: #fff7eb !important; border-color: #fcd9a4 !important; }
+BODY .mk-sg .mk-haggle label { border-color: #f59e0b !important; }
+BODY .mk-sg .mk-haggle .mk-h-ok { background: #22a06b !important; color: #fff !important; }
+BODY .mk-sg .mk-haggle .mk-h-no { background: #e5352b !important; color: #fff !important; }
+BODY header .cart-hdr-n.is-sum { background: none !important; color: #2f7d72 !important; }
+BODY header .cart-hdr-btn:has(.cart-hdr-n.is-sum:not([hidden])) { background: #eef6f4 !important; }
+BODY .mk-sg .mk-sg-acts .mk-act2 > .mk-sg-title, BODY .mk-sg .mk-sg-acts .mk-act2 > .mk-sg-title .mk-sg-tt { color: #1f2937 !important; }
+@media (max-width: 760px) { BODY .rent-page .mk-sg .mk-sg-acts { display: block !important; } }
+/* פעולות מהירות, רשת פרטי קשר וכרטיס האתר בטלפון — בירוק */
+BODY .pfq-c { background: #47a093 !important; color: #ffffff !important; }
+BODY .pfa-card ul .pfa-ic { background: #eef6f4 !important; color: #47a093 !important; border-color: #dcebe7 !important; }
+BODY .pfa-gc { background: #e6f2f0 !important; color: #47a093 !important; }
+BODY .pfa-gi { color: #2f4858 !important; }
+BODY .pfa-msg { background: #47a093 !important; color: #ffffff !important; }
+BODY #app-promo { background: #3f4749 !important; color: #ffffff !important; }
+BODY #app-promo .ap-tx b { color: #7fd1c4 !important; }
+BODY #app-promo .ap-have { background: #e8ebeb !important; color: #2b3335 !important; }
+BODY #app-promo .ap-later { background: #363d3f !important; color: #ffffff !important; }
+BODY .mk-sg.is-biz { outline: none !important; background: inherit !important; }
+BODY .nofunds-ic { background: #fdecea !important; color: #e5352b !important; }
+BODY .nofunds-rows .miss { background: #fff5f4 !important; color: #b42318 !important; }
+BODY .nofunds-go { background: #47a093 !important; color: #ffffff !important; }
+BODY .qp-agent-btn.go { background: #47a093 !important; border-color: #47a093 !important; color: #ffffff !important; }
+BODY .oc-b.hot, BODY .ct-go { background: #47a093 !important; border-color: #47a093 !important; color: #ffffff !important; }
+BODY .oc-chip.ok { background: #e7f6ee !important; color: #15803d !important; }
+BODY .oc-chip.wait { background: #fff4e5 !important; color: #b45309 !important; }
+BODY .ct-pad.has { border-color: #47a093 !important; }
+BODY .ct-signed { background: #f4fbf8 !important; }
+BODY .ct-card, BODY .ct-card .ct-head b, BODY .ct-doc, BODY .ct-l, BODY .ct-agree, BODY .ct-signed b, BODY .ct-text, BODY .ct-in { color: #111827 !important; }
+BODY .legal-btn.danger, BODY #acc-del-modal .acc-del-go { background: #e5352b !important; border-color: #e5352b !important; color: #ffffff !important; }

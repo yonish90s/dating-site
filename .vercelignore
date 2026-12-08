@@ -1,0 +1,11 @@
+# קבצי פיתוח ותצורה — לא מוגשים לגולשים
+.claude
+.firebase
+.firebaserc
+.git
+.gitignore
+tools
+database.rules.json
+firebase.json
+*.md
+VeniceAI_*.png

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <!-- שם של האתר  -->
+      
+  <title>propile</title>
+  <!-- ספריית interact.js לגרירה ושינוי גודל -->
+  <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+  <!-- ספריית localforage לשמירת כמות בלתי מוגבלת של תמונות (במקום localStorage המוגבל) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
+  <!-- קישור לקובץ העיצוב החיצוני (עם פרמטר למניעת שמירה במטמון) -->
+  <link rel="stylesheet" href="./style.css?v=13">
+</head>
+<body class="light-mode">
+  
+  <!-- המעטפת הראשית של כל האתר, מסדרת את הכל בעמודה אחת -->
+  <div class="main-layout">
+    
+    <!-- הסרגל העליון של האתר (Apple Nav) -->
+    <header class="apple-nav">
+      <div class="apple-nav-content">
+        <!-- לוגו האתר -->
+        <div class="logo-area" style="cursor: pointer;" title="לוגו האתר">
+          <img id="main-logo" src="./logo.png" alt="לוגו" style="height: 20px; display: block;">
+        </div>
+        
+        <!-- תפריט הניווט העליון המרכזי -->
+        <nav class="nav-links" dir="ltr" style="display: flex; gap: 32px; align-items: center;">
+          <!-- הקישורים ייווצרו על ידי script.js ללא אימוג'ים -->
+          <a href="#" id="top-nav-main">ראשי</a>
+          <a href="#" id="top-nav-shop">חנות</a>
+          <a href="#" id="top-nav-charts">גרפים</a>
+          <a href="#" id="top-nav-forum">פורום</a>
+          <a href="#" id="top-nav-services">שירותים</a>
+        </nav>
+        
+        <!-- כפתור אורח/מנהל -->
+        <div class="right-icons" style="display: flex; gap: 16px; align-items: center;">
+          <button id="manager-btn" class="manager-btn">אורח</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- מעטפת התוכן: מחלקת את המסך לאזור מרכזי ולתפריט צדדי -->
+    <div class="content-wrapper">
+      
+      <!-- האזור המרכזי הראשי (כאן יתחלף התוכן כשנלחץ על כפתורים) -->
+      <main class="center-content" id="mainContent">
+      </main>
+
+
+      <!-- סרגל כלים מרחף בתחתית המסך -->
+      <div class="floating-toolbar minimized" id="floating-toolbar">
+        <!-- ידית גרירה -->
+        <div class="toolbar-drag-handle" title="גרור לשנות מיקום" style="cursor: grab; display: flex; align-items: center; justify-content: center; padding: 0 10px; font-size: 22px; font-weight: bold; color: #888;">∷</div>
+        <!-- כפתור הרחבה/מזעור -->
+        <button id="btn-minimize-toolbar" class="float-btn" style="padding: 5px 10px; font-size: 16px; font-weight: bold; background: transparent; border: 1px solid #ddd; box-shadow: none; color: #333; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;" title="הרחב">+</button>
+        
+        <!-- קו מפריד -->
+        <div class="toolbar-separator" style="width: 1px; background: #ddd; margin: 0 5px;"></div>
+      
+        <button id="btn-add-page" class="float-btn edit-float-btn" style="background: #2196F3; color: white;">+ הוסף עמוד</button>
+        <button id="btn-manage-pages" class="float-btn edit-float-btn" style="background: #555; color: white;">ניהול עמודים 🗂️</button>
+        <button id="btn-add-hidden-page" class="float-btn edit-float-btn" style="background: #6366f1; color: white;">+ דף מוסתר 🔒</button>
+        <button id="btn-add-articles-page" class="float-btn edit-float-btn" style="background: #e65100; color: white;">דף כתבות 📰</button>
+        <button id="btn-edit-mode" class="float-btn edit-float-btn">מצב עריכה ✏️</button>
+        <button id="btn-save-site" class="float-btn edit-float-btn" style="background: #4CAF50; color: white;">שמור שינויים 💾</button>
+        <button id="btn-reset-site" class="float-btn edit-float-btn" style="background: #f44336; color: white;">איפוס אתר 🗑️</button>
+        <button id="btn-add-bg" class="float-btn add-float-btn">הוסף רקע 🎨</button>
+        <button id="btn-add-image" class="float-btn add-float-btn">הוסף תמונה 🖼️</button>
+        <button id="btn-add-video" class="float-btn add-float-btn">הוסף וידאו 📹</button>
+        <button id="btn-add-loop-video" class="float-btn add-float-btn">וידאו בלופ 🔁</button>
+        <button id="btn-make-slideshow" class="float-btn add-float-btn">הוסף מצגת 🎞️</button>
+        <button id="btn-make-download" class="float-btn add-float-btn">הפוך להורדה 📥</button>
+        <button id="btn-add-text" class="float-btn add-float-btn">הוסף טקסט 📝</button>
+        <button id="btn-block" class="float-btn add-float-btn">בלוק 📦</button>
+        <button id="btn-split-el" class="float-btn edit-float-btn">חתוך ✂️</button>
+        <button id="btn-add-hotspot" class="float-btn add-float-btn">אזור לחיץ 🎯</button>
+      </div>
+      
+    </div>
+  </div>
+
+<!-- מודאל קישור לדף פנימי -->
+<div id="page-link-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:99999; align-items:center; justify-content:center; direction:rtl;">
+  <div style="background:#fff; border-radius:16px; padding:28px; width:90%; max-width:420px; box-shadow:0 20px 60px rgba(0,0,0,0.25);">
+    <h3 style="margin:0 0 18px; font-size:18px; font-weight:700;">קשר אלמנט לדף פנימי</h3>
+    <p style="font-size:13px; color:#666; margin:0 0 16px;">בחר דף שייפתח כשלוחצים על האלמנט:</p>
+    <select id="page-link-select" style="width:100%; padding:10px 12px; border:1.5px solid #ddd; border-radius:8px; font-size:14px; direction:rtl; margin-bottom:20px;">
+      <option value="">— ללא קישור —</option>
+    </select>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button id="page-link-cancel" style="background:#f5f5f5; border:none; border-radius:8px; padding:9px 20px; font-size:14px; cursor:pointer;">ביטול</button>
+      <button id="page-link-save" style="background:#6366f1; color:white; border:none; border-radius:8px; padding:9px 20px; font-size:14px; font-weight:600; cursor:pointer;">שמור קישור</button>
+    </div>
+  </div>
+</div>
+<!-- WEBSITE PRELOADER -->
+<div id="website-preloader" style="position: fixed; inset: 0; background: #121212; z-index: 9999999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.4s ease, visibility 0.4s ease;">
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 24px;">
+    <div style="position: relative; display: flex; align-items: center; justify-content: center; animation: pulse-logo 1.4s infinite ease-in-out;">
+      <img id="loader-img" src="./logo.png" alt="Loading..." style="width: 120px; height: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.3); border-radius: 24px;">
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes pulse-logo {
+  0% { transform: scale(0.96); opacity: 0.85; }
+  50% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(0.96); opacity: 0.85; }
+}
+</style>
+
+<script>
+  setTimeout(function() {
+    const preloader = document.getElementById('website-preloader');
+    if (preloader) {
+      preloader.style.opacity = '0';
+      preloader.style.visibility = 'hidden';
+      setTimeout(() => preloader.remove(), 400);
+    }
+  }, 3500);
+</script>
+<script>
+  // Hide preloader after 3.5 seconds
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      const preloader = document.getElementById('website-preloader');
+      if (preloader) {
+        preloader.style.opacity = '0';
+        preloader.style.visibility = 'hidden';
+        setTimeout(() => preloader.remove(), 400);
+      }
+    }, 3500);
+  });
+
+  // Safety timeout in case window load event is delayed
+  setTimeout(() => {
+    const preloader = document.getElementById('website-preloader');
+    if (preloader) {
+      preloader.style.opacity = '0';
+      preloader.style.visibility = 'hidden';
+      setTimeout(() => preloader.remove(), 400);
+    }
+  }, 5000);
+
+  if (localStorage.getItem('theme') === 'dark') {
+    document.body.classList.add('dark-theme');
+  }
+</script>
+
+
+
+<!-- חלונית בחירת קישור (Link Modal) -->
+<div id="link-modal" class="modal-overlay" style="display: none;">
+  <div class="modal-content">
+    <h3>הגדרת קישור</h3>
+    
+    <label for="link-internal-select">בחר עמוד פנימי באתר:</label>
+    <select id="link-internal-select">
+      <!-- Options will be dynamically populated -->
+    </select>
+
+    <div style="margin: 15px 0; text-align: center; font-weight: bold;">-- או --</div>
+
+    <label for="link-external-input">הזן קישור חיצוני (https://...):</label>
+    <input type="text" id="link-external-input" placeholder="https://google.com">
+
+    <div class="modal-actions" style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+      <button id="btn-cancel-link" class="modal-btn cancel-btn">ביטול</button>
+      <button id="btn-remove-link" class="modal-btn danger-btn">הסר קישור</button>
+      <button id="btn-save-link" class="modal-btn save-btn">שמור</button>
+    </div>
+  </div>
+</div>
+
+<!-- מודל ניהול עמודים -->
+<div id="manage-pages-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:99999; align-items:center; justify-content:center; direction:rtl;">
+  <div style="background:#fff; border-radius:16px; padding:28px; width:90%; max-width:420px; max-height:80vh; overflow-y:auto; display:flex; flex-direction:column; gap:0;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+      <h3 style="margin:0; font-size:18px;">ניהול עמודים</h3>
+      <button id="manage-pages-close" style="background:none; border:none; font-size:20px; cursor:pointer; color:#888;">✕</button>
+    </div>
+    <div id="manage-pages-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
+<!-- מודאל התחברות מעוצב בסגנון אפל/מינימליסטי -->
+
+<!-- מודל הוספת כתבה -->
+<div id="article-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:99999; align-items:center; justify-content:center; direction:rtl;">
+  <div style="background:#fff; border-radius:16px; padding:28px; width:90%; max-width:460px; max-height:85vh; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">
+    <h3 style="margin:0 0 4px; font-size:18px;">הוספת כתבה חדשה</h3>
+    <label style="font-size:13px; font-weight:600;">כותרת <span style="color:red">*</span></label>
+    <input id="art-title" type="text" placeholder="כותרת הכתבה" style="padding:9px 12px; border:1px solid #ddd; border-radius:8px; font-size:14px; width:100%; box-sizing:border-box;">
+    <label style="font-size:13px; font-weight:600;">תקציר</label>
+    <textarea id="art-summary" rows="3" placeholder="תיאור קצר של הכתבה..." style="padding:9px 12px; border:1px solid #ddd; border-radius:8px; font-size:14px; width:100%; box-sizing:border-box; resize:vertical;"></textarea>
+    <label style="font-size:13px; font-weight:600;">שם הכותב</label>
+    <input id="art-author" type="text" placeholder="שם הכותב" style="padding:9px 12px; border:1px solid #ddd; border-radius:8px; font-size:14px; width:100%; box-sizing:border-box;">
+    <label style="font-size:13px; font-weight:600;">קטגוריה</label>
+    <input id="art-category" type="text" placeholder="למשל: חדשות, סקירות, טכנולוגיה" style="padding:9px 12px; border:1px solid #ddd; border-radius:8px; font-size:14px; width:100%; box-sizing:border-box;">
+    <label style="font-size:13px; font-weight:600;">תוכן הכתבה</label>
+    <textarea id="art-body" rows="6" placeholder="כתוב את תוכן הכתבה המלא כאן..." style="padding:9px 12px; border:1px solid #ddd; border-radius:8px; font-size:14px; width:100%; box-sizing:border-box; resize:vertical;"></textarea>
+    <label style="font-size:13px; font-weight:600;">קישור חיצוני (URL) — אופציונלי</label>
+    <input id="art-link" type="url" placeholder="https://..." style="padding:9px 12px; border:1px solid #ddd; border-radius:8px; font-size:14px; width:100%; box-sizing:border-box;">
+    <label style="font-size:13px; font-weight:600;">תמונה</label>
+    <button id="art-img-pick" style="padding:9px 12px; border:1px dashed #bbb; border-radius:8px; background:#f9f9f9; cursor:pointer; font-size:13px; text-align:right;">לחץ לבחירת תמונה מהמחשב</button>
+    <img id="art-img-preview" src="" alt="" style="display:none; max-height:140px; border-radius:8px; object-fit:cover; width:100%;">
+    <div style="display:flex; gap:10px; margin-top:4px;">
+      <button id="art-cancel" style="flex:1; padding:10px; border:1px solid #ddd; border-radius:8px; background:#fff; cursor:pointer; font-size:14px;">ביטול</button>
+      <button id="art-save" style="flex:1; padding:10px; border:none; border-radius:8px; background:#e65100; color:#fff; cursor:pointer; font-size:14px; font-weight:700;">שמור כתבה</button>
+    </div>
+  </div>
+</div>
+
+<!-- מודאל הוספת מוצר לחנות -->
+<div id="shop-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:99999; align-items:center; justify-content:center; direction:rtl;">
+  <div style="background:#fff; border-radius:16px; padding:28px; width:90%; max-width:460px; max-height:85vh; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">
+    <h3 style="margin:0 0 4px; font-size:18px;">הוספת מוצר חדש</h3>
+    <label style="font-size:13px; font-weight:600;">שם המוצר <span style="color:red">*</span></label>
+    <input id="shop-name" type="text" placeholder="שם המוצר" style="padding:9px 12px; border:1px solid #ddd; border-radius:8px; font-size:14px; width:100%; box-sizing:border-box;">
+    <label style="font-size:13px; font-weight:600;">תווית קטנה (אופציונלי)</label>
+    <input id="shop-label" type="text" placeholder="למשל: חריטה חינם, מבצע" style="padding:9px 12px; border:1px solid #ddd; border-radius:8px; font-size:14px; width:100%; box-sizing:border-box;">
+    <label style="font-size:13px; font-weight:600;">מחיר</label>
+    <input id="shop-price" type="text" placeholder="למשל: ₪999" style="padding:9px 12px; border:1px solid #ddd; border-radius:8px; font-size:14px; width:100%; box-sizing:border-box;">
+    <label style="font-size:13px; font-weight:600;">קישור לרכישה (אופציונלי)</label>
+    <input id="shop-link" type="url" placeholder="https://..." style="padding:9px 12px; border:1px solid #ddd; border-radius:8px; font-size:14px; width:100%; box-sizing:border-box;">
+    <label style="font-size:13px; font-weight:600;">תמונת מוצר</label>
+    <button id="shop-img-pick" style="padding:9px 12px; border:1px dashed #bbb; border-radius:8px; background:#f9f9f9; cursor:pointer; font-size:13px; text-align:right;">לחץ לבחירת תמונה מהמחשב</button>
+    <img id="shop-img-preview" src="" alt="" style="display:none; max-height:140px; border-radius:8px; object-fit:contain; width:100%;">
+    <div style="display:flex; gap:10px; margin-top:4px;">
+      <button id="shop-cancel" style="flex:1; padding:10px; border:1px solid #ddd; border-radius:8px; background:#fff; cursor:pointer; font-size:14px;">ביטול</button>
+      <button id="shop-save" style="flex:1; padding:10px; border:none; border-radius:8px; background:#111; color:#fff; cursor:pointer; font-size:14px; font-weight:700;">שמור מוצר</button>
+    </div>
+  </div>
+</div>
+
+<div id="auth-modal" class="auth-modal-overlay">
+  <div class="auth-modal-card">
+    <div class="auth-modal-top-bar">
+      <h3 class="auth-modal-title">Login/Signup</h3>
+      <button id="auth-modal-close" class="auth-modal-close-btn" title="סגור">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display:block;">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    
+    <!-- לוגו האתר -->
+    <img src="./logo.png" alt="Logo" class="auth-modal-logo">
+    
+    <div class="auth-section-title">Login with Social Accounts</div>
+    
+    <div class="auth-social-buttons">
+      <!-- כפתור גוגל -->
+      <button id="auth-google-login-btn" class="auth-social-btn" title="התחבר עם Google" style="padding:0; border:none; outline:none; font:inherit; color:inherit;">
+        <svg width="40" height="40" viewBox="0 0 18 18">
+          <path fill="#4285F4" d="M17.64 9.2c0-.63-.06-1.25-.16-1.84H9v3.47h4.84c-.21 1.12-.84 2.07-1.8 2.71v2.24h2.91c1.7-1.56 2.69-3.86 2.69-6.58z"/>
+          <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.91-2.24c-.8.54-1.84.87-3.05.87-2.35 0-4.33-1.58-5.04-3.71H.95v2.3A9 9 0 0 0 9 18z"/>
+          <path fill="#FBBC05" d="M3.96 10.74A5.4 5.4 0 0 1 3.6 9c0-.6.1-1.19.29-1.74V4.96H.95A8.99 8.99 0 0 0 0 9c0 1.48.36 2.89.99 4.13l2.97-2.39z"/>
+          <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.47.89 11.43 0 9 0 5.02 0 1.57 2.29.21 5.62l3.04 2.36c.7-2.13 2.68-3.71 5.04-3.71z"/>
+        </svg>
+      </button>
+      
+      <!-- כפתור מייקרוסופט -->
+      <button id="auth-microsoft-login-btn" class="auth-social-btn" title="התחבר עם Microsoft" style="padding:0; border:none; outline:none; font:inherit; color:inherit;">
+        <svg width="40" height="40" viewBox="0 0 23 23">
+          <rect x="1" y="1" width="10" height="10" fill="#f25022" />
+          <rect x="12" y="1" width="10" height="10" fill="#7fba00" />
+          <rect x="1" y="12" width="10" height="10" fill="#00a4ef" />
+          <rect x="12" y="12" width="10" height="10" fill="#ffb900" />
+        </svg>
+      </button>
+    </div>
+    
+    <div class="auth-divider">Or</div>
+    
+    <div class="auth-section-title">Login With Email</div>
+    
+    <div class="auth-email-container">
+      <input type="email" id="auth-email-input" class="auth-email-input" placeholder="your@email.com">
+      <button id="auth-email-submit-btn" class="auth-email-submit" title="המשך">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display:block;">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </button>
+    </div>
+    
+    <div class="auth-modal-footer">
+      By signing up or logging in you are agreeing to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
+    </div>
+  </div>
+</div>
+
+<!-- חלונית הוספת רקע (Background Modal) -->
+<div id="bg-modal" class="modal-overlay" style="display: none;">
+  <div class="modal-content" style="max-width: 300px;">
+    <h3>הוספת רקע</h3>
+    <p style="margin-bottom: 15px;">בחר לאיזה אזור להוסיף רקע:</p>
+    <button id="bg-target-dashboard" class="action-btn" style="width:100%; margin-bottom:10px; padding: 10px;">רקע לדשבורד</button>
+    <button id="bg-target-topnav" class="action-btn" style="width:100%; margin-bottom:10px; padding: 10px;">רקע לסרגל העליון</button>
+    <button id="bg-target-main" class="action-btn" style="width:100%; margin-bottom:10px; padding: 10px;">רקע לשאר האתר</button>
+    
+    <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #eee;">
+      <button id="bg-clear-all" class="action-btn" style="width:100%; background:#f1f1f1; margin-bottom:10px; padding: 10px; color: #333;">נקה רקעים 🗑️</button>
+      <button onclick="document.getElementById('bg-modal').style.display='none'" class="action-btn" style="width:100%; background:#ff4444; color:white; padding: 10px;">ביטול</button>
+    </div>
+    
+    <input type="file" id="bg-file-input" accept="image/*" style="display:none;">
+  </div>
+</div>
+
+
+
+
+
+  <script type="module" src="./script.js?v=12"></script>
+</body>
+</html>

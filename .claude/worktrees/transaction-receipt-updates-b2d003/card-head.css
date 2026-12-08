@@ -1,0 +1,28 @@
+/* כרטיס — שורה עליונה: כפתור מעקב בסגנון "+ עקוב" (בלי ורוד): שחור בבהיר, לבן בכהה. */
+html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) .card-follow-h {
+  display: inline-flex !important; align-items: center !important; gap: 5px !important;
+  padding: 7px 14px !important; border-radius: 10px !important;
+  font-size: 13px !important; font-weight: 700 !important; line-height: 1 !important;
+  background: #111111 !important; color: #ffffff !important; border: 1.5px solid #111111 !important;
+  box-shadow: none !important; cursor: pointer !important; white-space: nowrap !important;
+}
+html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) .card-follow-h::before { content: "+"; font-size: 16px; font-weight: 600; line-height: 1; }
+html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) .card-follow-h.on { background: transparent !important; color: #111111 !important; border-color: rgba(17, 17, 17, 0.35) !important; }
+html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) .card-follow-h.on::before { content: none; }
+html.theme-dark body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) .card-follow-h { background: #ffffff !important; color: #111111 !important; border-color: #ffffff !important; }
+html.theme-dark body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) .card-follow-h.on { background: transparent !important; color: #ffffff !important; border-color: rgba(255, 255, 255, 0.4) !important; }
+
+/* שורה עליונה של כרטיס בדף הבית: תמונה · שם · כפתור מעקב (בשורה אחת) */
+.bw-hd {
+  display: flex !important; align-items: center !important; gap: 10px !important;
+  direction: rtl; margin: 0 0 8px !important; min-width: 0;
+}
+.bw-hd-who {
+  display: inline-flex !important; align-items: center !important; gap: 8px !important;
+  min-width: 0; cursor: pointer; color: inherit;
+}
+.bw-hd-who .au-av { width: 38px !important; height: 38px !important; flex: none !important; }
+.bw-hd-who b {
+  font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.bw-hd .card-follow-h { margin-inline-start: auto !important; }
