@@ -37809,7 +37809,7 @@ function twPostHTML(r) {
   const is3d = Boolean(r.is3dDemo) || imgs.some(u => /demo-3d-|\.glb(?:$|\?)|\.gltf(?:$|\?)/i.test(String(u || '')));
   const gifBadge = is3d ? '<span class="tw-gif-badge" title="מודל תלת־מימד (3D) אינטראקטיבי">3D</span>' : imgs.some(isGif) ? '<span class="tw-gif-badge" title="תמונת GIF מונפשת">GIF</span>' : '';
   const uNow = typeof auth !== 'undefined' && auth.currentUser;
-  const isLocked = !r.model3d && !r.is3dDemo && typeof hasVipSub === 'function' && !hasVipSub() && !(uNow && r.uid && uNow.uid === r.uid);
+  const isLocked = false; // מודעות פתוחות לכולם — בלי נעילת מנוי
   const lockBadge = isLocked ? '<span class="mk-lock-badge" title="מודעה נעולה למנויי VIP — לחצו לפתיחה ושדרוג המנוי כדי לצפות בכל הפרטים והקבצים">🔒 מודעה נעולה</span>' : '';
   const media = r.model3d
     ? `<div class="tw-media mk-3d-wrap">${gifBadge}${lockBadge}<canvas class="mk-3d-canvas" data-model="${escHtml(r.model3d)}"></canvas><span class="mk-3d-hint" title="מודל תלת־מימד אינטראקטיבי — גררו עם העכבר כדי לסובב 360°">↻ גררו 360°</span><span class="ad-join-avs" data-join-avs="${escHtml(r.id)}">${adJoinAvsHTML(r.id)}</span></div>`
@@ -39570,7 +39570,7 @@ function rentMiniHTML(x) {
   // בידול: עסק — מסגרת ירוקה, תג "עסק" וסמל חנות ליד שם העסק; יד 2 — תג אפור
   const sec = mktSecOf(x), biz = sec === 'biz';
   const uNow = typeof auth !== 'undefined' && auth.currentUser;
-  const isLocked = !x.model3d && !x.is3dDemo && typeof hasVipSub === 'function' && !hasVipSub() && !(uNow && x.uid && uNow.uid === x.uid);
+  const isLocked = false; // מודעות פתוחות לכולם — בלי נעילת מנוי
   const badge = isLocked ? '<span class="mk-lock-badge" title="נעול למנויי VIP">🔒 מודעה נעולה</span>' : '';
   return `<div role="button" tabindex="0" class="mk-sg${biz ? ' is-biz' : sec === 'used' ? ' is-used' : ''}" data-id="${escHtml(x.id)}" onclick="rentOpen('${artEsc(x.id)}')" onkeydown="if((event.key==='Enter'||event.key===' ')&&event.target===this){event.preventDefault();this.click();}"><span class="mk-sg-meta"><span class="mk-sg-who" role="button" tabindex="0" title="${escHtml(mktWho(x))}" aria-label="${escHtml(mktWho(x))}" onclick="event.stopPropagation(); rentOpenSeller('${artEsc(x.uid || '')}', '${artEsc(x.owner || '')}')">${isUserVerified(x.uid || '', mktWho(x), x.verified) ? verifiedSealHTML(13) : ''}${authorAvHTML({ author: mktWho(x) || '?', uid: x.uid || '' })}<b>${biz ? BIZ_IC : ''}${escHtml(mktWho(x))}</b></span><small class="mk-sg-city${mkKmTo(x.city) !== null ? ' km' : ''}">${escHtml(mkWhereTxt(x))}</small>${mkMobStatHTML(x)}<small class="mk-sg-price">${rentTypeIcon(x)}${Number(x.price) > 0 ? `${mktDiscP(x.price).toLocaleString('he-IL', { maximumFractionDigits: 2 })}&nbsp;₪${mktWasHTML(x.price)}` : mktIsProj(x) ? escHtml((PROJ_SUB[x.pd] || {}).name || PROJ_KINDS[x.pk] || 'פרויקט') : ''}${x.uid ? `<i data-sg-rate="${escHtml(x.uid)}"></i>` : ''}</small></span><b class="mk-sg-title"><span class="mk-sg-tt">${escHtml(x.title)}</span><span class="mk-sg-more" role="button" tabindex="0" onclick="event.stopPropagation(); event.preventDefault(); this.parentElement.classList.toggle('open')"><span>עוד</span><span>פחות</span></span></b><span class="mk-sg-img">${rentThumb(x)}${badge}${del}${mktSoldOut(x) ? '<i class="mk-sg-out">אזל</i>' : ''}<span class="ad-join-avs" data-join-avs="${escHtml(x.id)}">${adJoinAvsHTML(x.id)}</span></span><span class="mk-sg-acts">${rentHoverHTML(x)}</span></div>`;
 }
@@ -40154,7 +40154,7 @@ window.hasVipSub = hasVipSub;
 function rentDetailHTML(r) {
   const uNow = typeof auth !== 'undefined' && auth.currentUser;
   const isOwnerNow = !!(uNow && r.uid && uNow.uid === r.uid);
-  const vipLocked = !r.model3d && !r.is3dDemo && !hasVipSub() && !isOwnerNow;
+  const vipLocked = false; // מודעות פתוחות לכולם — בלי נעילת מנוי
   const qty = rentMin(r);
   const sec = mktSecOf(r);
   const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
