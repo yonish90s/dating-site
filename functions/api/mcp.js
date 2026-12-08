@@ -3,10 +3,15 @@
 const DB = 'https://newsite-f76e2-default-rtdb.firebaseio.com/website';
 const SITE = 'https://black1white00.com';
 let cache = { t: 0, items: [] };
+let ENV = {};
+// קריאת נתונים ציבוריים: מהמסד של האתר ב-Cloudflare אם הוא מחובר, אחרת מ-Firebase
+const dbFetch = path => ENV.SITE_DB
+  ? ENV.SITE_DB.get(ENV.SITE_DB.idFromName('main')).fetch(`https://db/db/website/${path}.json`)
+  : fetch(`${DB}/${path}.json`);
 
 async function loadItems() {
   if (Date.now() - cache.t < 60 * 1000 && cache.items.length) return cache.items;
-  const pages = await (await fetch(`${DB}/pages.json`)).json();
+  const pages = await (await dbFetch('pages')).json();
   const items = [];
   (Array.isArray(pages) ? pages : Object.values(pages || {})).forEach(p => {
     const c = (p && p.content) || '';
@@ -54,12 +59,12 @@ async function callTool(name, args) {
   }
   if (name === 'get_item') return (await loadItems()).find(i => i.id === args.id) || { error: 'not_found' };
   if (name === 'list_news') {
-    const v = await (await fetch(`${DB}/news_posts.json`)).json() || {};
+    const v = await (await dbFetch('news_posts')).json() || {};
     return Object.entries(v).map(([id, n]) => ({ id, title: n.title || '', summary: String(n.desc || '').slice(0, 300), author: n.author || '', date: n.createdAt ? new Date(n.createdAt).toISOString() : '', url: `${SITE}/#n/${id}` }))
       .sort((a, b) => (b.date > a.date ? 1 : -1)).slice(0, Math.min(Number(args.limit) || 10, 30));
   }
   if (name === 'list_products') {
-    const v = await (await fetch(`${DB}/products.json`)).json() || [];
+    const v = await (await dbFetch('products')).json() || [];
     return (Array.isArray(v) ? v : Object.values(v)).filter(Boolean).map(p => ({ id: p.id, name: p.name, price: p.price || '', stock: p.stock, description: p.desc || '' }));
   }
   if (name === 'recommend') {
@@ -75,7 +80,7 @@ async function callTool(name, args) {
   }
   if (name === 'answer_question') {
     const qw = words(args.question);
-    const kb = await (await fetch(`${DB}/assistant_kb.json`)).json().catch(() => null);
+    const kb = await (await dbFetch('assistant_kb')).json().catch(() => null);
     const entries = Array.isArray(kb) ? kb.filter(Boolean) : Object.values(kb || {}).filter(Boolean);
     const hits = entries
       .map(e => ({ e, s: score(qw, (e.q || '') + ' ' + (e.keywords || '')) + score(qw, e.a) * 0.5 }))
@@ -109,7 +114,8 @@ const CORS = {
 };
 const out = (status, obj) => new Response(obj === undefined ? null : JSON.stringify(obj), { status, headers: { ...CORS, 'cache-control': 'no-store', ...(obj === undefined ? {} : { 'content-type': 'application/json' }) } });
 
-export async function onRequest({ request }) {
+export async function onRequest({ request, env }) {
+  ENV = env || {};
   if (request.method === 'OPTIONS') return out(204);
   if (request.method === 'GET') return out(405, { error: 'Use POST (MCP Streamable HTTP)' });
   if (request.method !== 'POST') return out(405);

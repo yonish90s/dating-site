@@ -1,6 +1,6 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signOut, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, EmailAuthProvider, linkWithCredential, setPersistence, browserLocalPersistence, browserSessionPersistence, RecaptchaVerifier, linkWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getDatabase, ref, set, get, child, onValue, push, update, increment, runTransaction, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { initializeApp } from "/fb/firebase-app.js";
+import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signOut, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, EmailAuthProvider, linkWithCredential, setPersistence, browserLocalPersistence, browserSessionPersistence, RecaptchaVerifier, linkWithPhoneNumber } from "/fb/firebase-auth.js";
+import { getDatabase, ref, set, get, child, onValue, push, update, increment, runTransaction, onDisconnect } from "/fb/firebase-database.js";
 import { SITE_FEATURES, defaultFeaturePrefs, getFeaturePrefsSync, loadFeaturePrefs, saveFeaturePrefs, getUserRoles, visibleFeatures, hiddenInMoreFeatures } from "./features.js?v=2";
 
 // מחכה לקובצי העיצוב המלאים לפני שהאפליקציה עולה, כדי שהתוכן לא יופיע בלי עיצוב (השלד כבר מצויר מה-CSS הקריטי)

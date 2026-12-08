@@ -23,6 +23,14 @@ async function verifyAccount(request, env) {
   const h = String(request.headers.get('authorization') || '');
   const idToken = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
   if (!idToken || idToken.length > 4000) return null;
+  if (env.SITE_DB) { // התחברות של האתר עצמו (Cloudflare) — לא Firebase
+    try {
+      const r = await env.SITE_DB.get(env.SITE_DB.idFromName('main')).fetch('https://db/auth/verify', { method: 'POST', headers: { authorization: 'Bearer ' + idToken } });
+      const u = (await r.json()).user;
+      if (!u || u.isAnonymous || !u.email || !u.emailVerified) return null;
+      return { uid: u.uid, email: String(u.email).toLowerCase() };
+    } catch (e) { return null; }
+  }
   try {
     const key = env.FIREBASE_WEB_KEY || DEFAULT_FIREBASE_WEB_KEY;
     const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${key}`, {
@@ -59,7 +67,9 @@ export async function onRequest({ request, env }) {
   if (!/^BW-\d{6}$/.test(String(no || '')) || !/^[^\s@]{1,64}@[^\s@]{1,100}\.[a-z]{2,}$/i.test(String(email || ''))) return json(400, { error: 'bad_request' });
   if (String(email).toLowerCase() !== acct.email) return json(403, { error: 'email_mismatch' });
   try {
-    const stub = await (await fetch(`${DB}/order_stubs/${no}.json`)).json();
+    const stub = env.SITE_DB
+      ? await (await env.SITE_DB.get(env.SITE_DB.idFromName('main')).fetch(`https://db/db/website/order_stubs/${no}.json`)).json()
+      : await (await fetch(`${DB}/order_stubs/${no}.json`)).json();
     const h = await sha256Hex(String(email).toLowerCase() + '|' + no);
     if (!stub || stub.h !== h || !(Number(stub.t) > 0) || now - Number(stub.t) > 15 * 60 * 1000) return json(403, { error: 'order_not_found' });
     const o = order || {};
