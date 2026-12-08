@@ -1,5 +1,5 @@
 // Cloudflare Pages Function — מחזיר את קוד המדינה של הגולש (request.cf.country של Cloudflare)
-const ALLOWED_ORIGINS = [/^https:\/\/(www\.)?black1white00\.com$/, /^https:\/\/newsite-f76e2\.(web\.app|firebaseapp\.com)$/, /^http:\/\/localhost(:\d+)?$/];
+const ALLOWED_ORIGINS = [/^https:\/\/(www\.)?dirtysecret\.online$/, /^https:\/\/(www\.)?black1white00\.com$/, /^https:\/\/newsite-f76e2\.(web\.app|firebaseapp\.com)$/, /^http:\/\/localhost(:\d+)?$/];
 
 export async function onRequest({ request }) {
   const origin = request.headers.get('origin') || '';

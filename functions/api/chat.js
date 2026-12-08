@@ -6,7 +6,7 @@
 //                                     או דרך GEMINI_PROXY_URL אם הוגדר)
 // בלי מפתח — מוחזר 503 והאתר עובר למצב הדגמה.
 // מותרים: הדומיין שמגיש את הפונקציה עצמו (pages.dev / דומיין מותאם) + הרשימה הזו. ה-Origin לא מגן לבד, לכן יש גם אימות משתמש למטה.
-const ALLOWED_ORIGINS = [/^https:\/\/(www\.)?black1white00\.com$/, /^https:\/\/newsite-f76e2\.(web\.app|firebaseapp\.com)$/, /^http:\/\/localhost(:\d+)?$/];
+const ALLOWED_ORIGINS = [/^https:\/\/(www\.)?dirtysecret\.online$/, /^https:\/\/(www\.)?black1white00\.com$/, /^https:\/\/newsite-f76e2\.(web\.app|firebaseapp\.com)$/, /^http:\/\/localhost(:\d+)?$/];
 // מפתח הווב של Firebase הוא ציבורי מטבעו (כמו ב-script.js); הוא נדרש רק כדי לשאול את Google מי המשתמש של הטוקן.
 const DEFAULT_FIREBASE_WEB_KEY = 'AIzaSyCpVZS9qEnpPz-gyu12yD3FLiu3Lf-Tg04';
 const CLAUDE = { 'claude-opus-5-5': 'claude-opus-5-5', 'claude-sonnet-5-5': 'claude-sonnet-5-5', 'claude-haiku-5-5': 'claude-haiku-5-5' };

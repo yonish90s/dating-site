@@ -19,7 +19,7 @@ let pageFullWidth = (function () {
 document.documentElement.classList.toggle('page-full-width', pageFullWidth);
 
 // פונקציות השרת (צ'אט AI, קבלות) רצות ב-Vercel. כשהאתר מוגש מ-Firebase Hosting הן נקראות מהדומיין הראשי
-const API_BASE = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname) ? 'https://black1white00.com' : '';
+const API_BASE = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname) ? 'https://dirtysecret.online' : '';
 
 // הגדרות הפרויקט של Firebase
 const firebaseConfig = {
@@ -8448,9 +8448,9 @@ function qpAgentOn() { try { return sessionStorage.getItem('bw_agent_off') !== '
 function qpAgentStart() {
   qpAgent = { msgs: [], draft: {}, busy: false };
   qpStep = 'agent';
-  const greet = 'היי! אני העוזר של רעיונות למוצרים 🤖<br>ספרו לי מה רוצים לפרסם — מוצר יד 2, עסק או פרויקט שבניתם — ואני אבנה איתכם את המודעה.<br><small>אפשר גם לשאול כל שאלה על האתר.</small>';
+  const greet = 'היי! אני העוזר של Dirty Secret 🤖<br>ספרו לי מה רוצים לפרסם — מוצר יד 2, עסק או פרויקט שבניתם — ואני אבנה איתכם את המודעה.<br><small>אפשר גם לשאול כל שאלה על האתר.</small>';
   qpBubble('bot', greet);
-  qpAgent.msgs.push({ role: 'assistant', content: 'היי! אני העוזר של רעיונות למוצרים. ספרו לי מה רוצים לפרסם — מוצר יד 2, עסק או פרויקט שבניתם — ואני אבנה איתכם את המודעה. אפשר גם לשאול כל שאלה על האתר.' });
+  qpAgent.msgs.push({ role: 'assistant', content: 'היי! אני העוזר של Dirty Secret. ספרו לי מה רוצים לפרסם — מוצר יד 2, עסק או פרויקט שבניתם — ואני אבנה איתכם את המודעה. אפשר גם לשאול כל שאלה על האתר.' });
   setTimeout(() => { const i = document.getElementById('qp-input'); if (i) i.focus(); }, 100);
 }
 // הסוכן לא זמין: עוברים לשאלות הקבועות, וההודעה הראשונה של הגולש הופכת לכותרת
@@ -13490,7 +13490,7 @@ function obRender() {
   let body = '';
   if (ob.step === 1) {
     body = `<h2>בחרו שם משתמש</h2><p class="ob-sub">איך ייראה הקישור לפרופיל שלכם?</p>
-      <label class="ob-handle"><b dir="ltr">black1white00.com/@</b><input id="ob-handle" dir="auto" maxlength="20" value="${escHtml(ob.handle)}" placeholder="השם_שלכם" autocomplete="off" oninput="this.value = obCleanHandle(this.value)"></label>${OB_TIP}`;
+      <label class="ob-handle"><b dir="ltr">dirtysecret.online/@</b><input id="ob-handle" dir="auto" maxlength="20" value="${escHtml(ob.handle)}" placeholder="השם_שלכם" autocomplete="off" oninput="this.value = obCleanHandle(this.value)"></label>${OB_TIP}`;
   } else if (ob.step === 2) {
     const preview = ob.photo
       ? `<img src="${ob.photo}" alt="">`
@@ -15496,7 +15496,7 @@ function sideRailHTML() {
   const totalItems = typeof mktAll === 'function' ? mktAll().length : 0;
   const wide = `<div class="xr-wide buf-wide">
       <div class="buf-head">
-        <button type="button" class="buf-brand" onclick="${go('goToHomePage()')}"><img src="./logo.png?v=2" alt=""><b>Black1White00</b></button>
+        <button type="button" class="buf-brand" onclick="${go('goToHomePage()')}"><img src="./logo.png?v=2" alt=""><b>Dirty Secret</b></button>
         <button type="button" class="buf-hd-ic" onclick="${go('subPageOpen()')}" title="${L('Upgrade', 'שדרוג')}">${xrSvg('upgrade', 1.8)}</button>
       </div>
       <button type="button" class="buf-new-btn" onclick="mkPubOpen()"><span>+</span><span>${L('New', 'חדש')}</span></button>
@@ -15554,7 +15554,7 @@ function bufAcctPopToggle(e) {
   const reg = u && !u.isAnonymous;
   const isEn = typeof getUiLang === 'function' ? getUiLang() === 'en' : true;
   const L = (en, he) => isEn ? en : he;
-  const email = (reg && u.email) || (reg && u.phoneNumber) || L('guest@black1white00.com', 'אורח באתר');
+  const email = (reg && u.email) || (reg && u.phoneNumber) || L('guest@dirtysecret.online', 'אורח באתר');
   const orgName = (reg && typeof liveChatUserName === 'function' && liveChatUserName()) || L('My Organization', 'הארגון שלי');
   const betaOn = localStorage.getItem('buf_beta_features') === '1';
   const pop = document.createElement('div');
@@ -25801,7 +25801,7 @@ const UI_EN_PATTERNS = [
   // מודל התחברות — משפט תנאי שימוש (מפוצל)
   [/בהרשמה, אתם מסכימים ל/g, 'By signing up, you agree to our '],
   [/ ?שלנו\./g, '.'],
-  [/רעיונות למוצרים/g, 'Product Ideas'],
+  
   [/נשארו (\d+)/g, '$1 left'],
   [/עומד להיגמר · (\d+) left/g, 'Low stock · $1 left'],
   [/אזל מהמלאי \(0\)/g, 'Out of stock (0)'],
@@ -25884,7 +25884,7 @@ Object.assign(UI_EN, {
   'הודעות פרטיות ללא הגבלה': 'Unlimited private messages', 'צ׳אט חופשי עם כל הקהילה': 'Free chat with the whole community', 'גישה ראשונה לפיצ׳רים חדשים': 'Early access to new features',
   'מנסים חידושים לפני כולם': 'Try new things before everyone', 'תמיכה VIP': 'VIP support', 'מענה מהיר ואישי מהצוות': 'Fast, personal replies from the team', 'לסל': 'To cart',
   // ממשק חדש: ניווט, קבצים נעולים, מפעלים ו-3D, ניהול ומכירות, תקנון ודיווחים
-  'רעיונות למוצרים': 'Product Ideas', 'חיפוש בשוק...': 'Search marketplace...', 'במעקב': 'Following', 'עסקאות': 'Deals', 'אישי': 'Personal',
+  'חיפוש בשוק...': 'Search marketplace...', 'במעקב': 'Following', 'עסקאות': 'Deals', 'אישי': 'Personal',
   'מלאי וחנות': 'Inventory & Store', 'מפעלים ו-3D': 'Factories & 3D', 'מפיצים ושליחים': 'Distributors & Couriers',
   'מאחורי הקלעים · מלאי וחנות': 'Backstage · Inventory & Store', 'תקנון האתר': 'Site Terms', 'הסטורי שלך': 'Your Story',
   'קבצים ומדריכים': 'Files & Guides', 'מדריך וקבצים': 'Guides & Files', 'הכנס קוד גישה…': 'Enter access code…',
@@ -25914,7 +25914,7 @@ Object.assign(UI_EN, {
   '📜 תקנון וקריטריונים לאישור ודיווח': '📜 Rules & Criteria for Approval & Reports',
   'צפייה בתקנון המלא': 'View Full Terms', '✓ השאר': '✓ Keep', '🗑️ הסר': '🗑️ Remove',
   'דיווח': 'Report', '🚩 דיווח על פוסט': '🚩 Report Post', 'שליחת דיווח למנהל': 'Send Report to Admin',
-  '📜 תקנון האתר — רעיונות למוצרים': '📜 Site Terms — Product Ideas',
+  '📜 תקנון האתר — Dirty Secret': '📜 Site Terms — Dirty Secret',
   // שמורים / לייקים / היסטוריה
   '🔖 שמורים': '🔖 Saved', 'שמורים': 'Saved', '❤️ הלייקים שלי': '❤️ My likes', 'הלייקים שלי': 'My likes', '🕒 היסטוריית צפייה': '🕒 Watch history', 'היסטוריית צפייה': 'Watch history',
   'אין גלריות שמורות עדיין.': 'No saved galleries yet.', 'לחצו על "שמירה" בכרטיס כדי לשמור.': 'Click "Save" on a card to save it.',
@@ -25975,8 +25975,8 @@ Object.assign(UI_EN, {
   '⚡ Gemini 3.5 Flash-Lite (ברירת מחדל)': '⚡ Gemini 3.5 Flash-Lite (Default)', 'Gemini 3.5 Flash-Lite (ברירת מחדל)': 'Gemini 3.5 Flash-Lite (Default)',
   '🧠 SmolLM2 (חינמי ומהיר)': '🧠 SmolLM2 (Free & Fast)', 'SmolLM2 (חינמי ומהיר)': 'SmolLM2 (Free & Fast)',
   '✨ עוזר האתר (מיידי)': '✨ Site Assistant (Instant)', 'עוזר האתר (מיידי)': 'Site Assistant (Instant)',
-  'רעיונות למוצרים, מודלי 3D ומוצרים מיוחדים מהקהילה': 'Product Ideas, 3D Models & Special Community Finds',
-  'Product Ideas, מודלי 3D ומוצרים מיוחדים מהקהילה': 'Product Ideas, 3D Models & Special Community Finds',
+  'היכרויות לקשר רציני — אנשים אמיתיים, שיחות אמיתיות': 'Serious dating — real people, real conversations',
+  'היכרויות לקשר רציני — אנשים אמיתיים, שיחות אמיתיות': 'Serious dating — real people, real conversations',
   '+ העלה רעיון': '+ Post Idea', 'הכול': 'All', 'חדש': 'New', 'הנחה': 'Discount', 'מחיר': 'Price',
   'סגירת פתיח': 'Close intro', 'סינון ומיון': 'Filter & Sort',
   'מודעה נעולה': 'Locked Listing', '↻ גררו 360°': '↻ Drag 360°', 'גררו 360°': 'Drag 360°',
@@ -26087,7 +26087,7 @@ function translateChromeToEnglish() {
   document.documentElement.setAttribute('data-lang', 'en');
   document.documentElement.lang = 'en';
   document.documentElement.dir = 'ltr';
-  if (/[\u0590-\u05FF]/.test(document.title)) document.title = 'Marketplace · Product Ideas';
+  if (/[\u0590-\u05FF]/.test(document.title)) document.title = 'Dirty Secret · Serious Dating';
   __uiTranslating = true;
   try {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
@@ -26882,7 +26882,7 @@ function shopListHTML() {
       </div>
       <aside class="pp-desk-hero" aria-hidden="true">
         <div class="pp-cartoon-card">
-          <div class="pp-site-badge"><img src="./icon-site.svg?v=3" alt=""><span>רעיונות למוצרים · VIP</span></div>
+          <div class="pp-site-badge"><img src="./icon-site.svg?v=3" alt=""><span>Dirty Secret · VIP</span></div>
           <svg class="pp-cartoon-svg" viewBox="0 0 300 260" fill="none">
             <defs>
               <radialGradient id="ppGlow" cx="50%" cy="45%" r="50%"><stop offset="0%" stop-color="#a855f7" stop-opacity=".42"/><stop offset="100%" stop-color="#a855f7" stop-opacity="0"/></radialGradient>
@@ -34759,7 +34759,7 @@ async function askSend(text) {
   askBusy = true;
   if (r.gemini && typeof window._aiGeminiReply === 'function') {
     try {
-      const ctxPrompt = `אתה העוזר החכם של אתר Black1White00 ("שיתוף רעיונות" — שוק קהילתי, מוצרי יד 2, השכרה, עסקים, פורומים, תמונות וקומיקס). ענה בקצרה, בחביבות ורק בעברית.\n\nבקשת הגולש: ${q}`;
+      const ctxPrompt = `אתה העוזר החכם של אתר Dirty Secret (היכרויות לקשר רציני). ענה בקצרה, בחביבות ורק בעברית.\n\nבקשת הגולש: ${q}`;
       const res = await window._aiGeminiReply(ctxPrompt);
       m.text = (res && res.text) ? res.text : 'לא התקבלה תשובה כרגע, נסו שוב.';
     } catch (e) {
@@ -35072,9 +35072,9 @@ function askAdminCopyInfo() {
 Object.assign(window, { askAdminAnswer, askAdminDismiss, askAdminAdd, askAdminDel, askAdminSaveNotes, askAdminCopyInfo });
 askKbSubscribe();
 
-// כותרת הלשונית בדפדפן לפי העמוד הנוכחי ("חדשות · רעיונות למוצרים")
+// כותרת הלשונית בדפדפן לפי העמוד הנוכחי ("חדשות · Dirty Secret")
 (function pageTitles() {
-  const BASE = 'רעיונות למוצרים — קהילה ושוק של גולשים';
+  const BASE = 'Dirty Secret — היכרויות לקשר רציני';
   const clean = t => String(t || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}🔒]/gu, '').replace(/\s+/g, ' ').trim();
   let last = '';
   const sync = () => {
@@ -35082,9 +35082,9 @@ askKbSubscribe();
     const det = mc && mc.querySelector('.art-detail .pd2-title, .art-detail h1, .news-article .na-title');
     const pg = (typeof pages !== 'undefined' && Array.isArray(pages)) ? pages.find(p => p && p.id === activePageId) : null;
     let t = BASE;
-    if (activePageId === 'page-ai') t = 'AI ותוכנה · רעיונות למוצרים';
-    else if (det && det.textContent.trim()) t = clean(det.textContent).slice(0, 60) + ' · רעיונות למוצרים';
-    else if (pg && pg.id !== 'page-home-feed' && clean(pg.title)) t = clean(pg.title) + ' · רעיונות למוצרים';
+    if (activePageId === 'page-ai') t = 'AI ותוכנה · Dirty Secret';
+    else if (det && det.textContent.trim()) t = clean(det.textContent).slice(0, 60) + ' · Dirty Secret';
+    else if (pg && pg.id !== 'page-home-feed' && clean(pg.title)) t = clean(pg.title) + ' · Dirty Secret';
     if (t !== last) { last = t; document.title = t; }
   };
   let q = 0;
@@ -35808,7 +35808,7 @@ window.dmRichHTML = (t) => dmRichHTML(t);
 // ---- חיבורים (המקום היחיד לעדכן) ----
 // downloads: קישורים לקבצי ההתקנה כשיהיו (ריק = "בקרוב"). המפתחות למודלים — במשתני הסביבה של Vercel (ראו api/chat.js).
 const AI_CONFIG = {
-  mcpUrl: 'https://black1white00.com/api/mcp',
+  mcpUrl: 'https://dirtysecret.online/api/mcp',
   chatUrl: API_BASE + '/api/chat',
   downloads: { windows: '', mac: '', android: '', ios: '' }
 };
@@ -35871,9 +35871,9 @@ function buildAiPage() {
 }
 function AI_CONFIG_URL() { return AI_CONFIG.mcpUrl; }
 const AI_MCP = [
-  { steps: ['Claude Desktop ← הגדרות ← Connectors ← Add custom connector.', 'מדביקים את הכתובת שלמעלה ושומרים.', 'בשיחה חדשה — הכלים של Black1White00 זמינים.'], cfg: { mcpServers: { black1white00: { type: 'http', url: '{url}' } } } },
-  { steps: ['Cursor ← Settings ← MCP ← Add new MCP server.', 'מדביקים את ההגדרה בקובץ ‎.cursor/mcp.json.', 'השרת יופיע ברשימה כ-"black1white00".'], cfg: { mcpServers: { black1white00: { url: '{url}' } } } },
-  { steps: ['VS Code ← פלטת הפקודות ← "MCP: Add Server" ← HTTP.', 'מדביקים את הכתובת, או את ההגדרה בקובץ ‎.vscode/mcp.json.', 'הכלים זמינים במצב Agent.'], cfg: { servers: { black1white00: { type: 'http', url: '{url}' } } } }
+  { steps: ['Claude Desktop ← הגדרות ← Connectors ← Add custom connector.', 'מדביקים את הכתובת שלמעלה ושומרים.', 'בשיחה חדשה — הכלים של Dirty Secret זמינים.'], cfg: { mcpServers: { dirtysecret: { type: 'http', url: '{url}' } } } },
+  { steps: ['Cursor ← Settings ← MCP ← Add new MCP server.', 'מדביקים את ההגדרה בקובץ ‎.cursor/mcp.json.', 'השרת יופיע ברשימה כ-"dirtysecret".'], cfg: { mcpServers: { dirtysecret: { url: '{url}' } } } },
+  { steps: ['VS Code ← פלטת הפקודות ← "MCP: Add Server" ← HTTP.', 'מדביקים את הכתובת, או את ההגדרה בקובץ ‎.vscode/mcp.json.', 'הכלים זמינים במצב Agent.'], cfg: { servers: { dirtysecret: { type: 'http', url: '{url}' } } } }
 ];
 function aiMcpTab(btn, i) {
   document.querySelectorAll('.ai-seg-b').forEach(b => b.classList.toggle('on', b === btn));
@@ -35896,7 +35896,7 @@ window.addEventListener('beforeinstallprompt', e => {
     if (!aiInstallEvt || document.getElementById('app-offer')) return;
     try { localStorage.setItem('app_offer_seen', '1'); } catch (e3) {}
     const b = document.createElement('div'); b.id = 'app-offer';
-    b.innerHTML = `<img src="/icon-192.png?v=2" alt=""><div><b>רעיונות למוצרים — כאפליקציה</b><small>פתיחה מהירה מהמסך הראשי, בלי דפדפן</small></div><button type="button" class="go" onclick="appInstall()">התקנה</button><button type="button" class="x" onclick="this.parentElement.remove()" aria-label="סגירה">✕</button>`;
+    b.innerHTML = `<img src="/icon-192.png?v=2" alt=""><div><b>Dirty Secret — כאפליקציה</b><small>פתיחה מהירה מהמסך הראשי, בלי דפדפן</small></div><button type="button" class="go" onclick="appInstall()">התקנה</button><button type="button" class="x" onclick="this.parentElement.remove()" aria-label="סגירה">✕</button>`;
     document.body.appendChild(b);
   }, 25000);
 });
@@ -35975,7 +35975,7 @@ async function orderSaveRemote(o) {
   } catch (e) { console.warn('order save failed', e); }
 }
 function receiptText(o) {
-  return `קבלה — Black1White00\nהזמנה ${o.no} · ${new Date(o.t).toLocaleString('he-IL')}\n${o.items.map(i => `• ${i.name} × ${i.qty} — ₪${i.price * i.qty}`).join('\n')}\nמשלוח: ${o.ship ? '₪' + o.ship : 'חינם'}\nסה״כ: ₪${o.total} (תשלום הדגמה)\n${o.method === 'pickup' ? 'איסוף עצמי' : 'משלוח ל: ' + (o.addr || '')}`;
+  return `קבלה — Dirty Secret\nהזמנה ${o.no} · ${new Date(o.t).toLocaleString('he-IL')}\n${o.items.map(i => `• ${i.name} × ${i.qty} — ₪${i.price * i.qty}`).join('\n')}\nמשלוח: ${o.ship ? '₪' + o.ship : 'חינם'}\nסה״כ: ₪${o.total} (תשלום הדגמה)\n${o.method === 'pickup' ? 'איסוף עצמי' : 'משלוח ל: ' + (o.addr || '')}`;
 }
 function coMailStatus(t) { if (coState) coState.mailStatus = t; const el = document.getElementById('co-mail-st'); if (el) el.textContent = t; }
 async function receiptSendEmail(o) {
@@ -36000,7 +36000,7 @@ Object.assign(window, { receiptShare });
 // ============================================================
 // קבלה לדוגמה — מסמך קבלה מעוצב (כמו שיישלח במייל): צפייה, הדפסה ושמירה כ-PDF
 // ============================================================
-const RECEIPT_BIZ = { name: 'Black1White00', site: 'black1white00.com', note: 'מסמך לדוגמה — תשלום הדגמה, לא בוצע חיוב.' };
+const RECEIPT_BIZ = { name: 'Dirty Secret', site: 'dirtysecret.online', note: 'מסמך לדוגמה — תשלום הדגמה, לא בוצע חיוב.' };
 // קבלה בסגנון "חשבון": כרטיס נקי, תוויות קטנות באותיות מונו משמאל, שם בולט באמצע, סכום מימין, וסה״כ ענק בתחתית
 const BILL_CSS = `.bill{max-width:560px;margin:auto;padding:22px 24px 18px;border-radius:18px;background:#fbfaf8;border:1px solid #e7e3dc;color:#111;font-family:inherit;direction:rtl}
 .bill-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:14px;border-bottom:1px dashed #d6d1c8}
@@ -37992,7 +37992,7 @@ function libHTML() {
   const art = k => (typeof DEPT_ART !== 'undefined' && DEPT_ART[k]) || '';
   const ico = (k, cls) => `<i class="lib-wi ${cls}"><svg viewBox="0 0 64 64" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${art(k)}</svg></i>`;
   const W = [
-    { t: 'ברוכים הבאים', s: 'לרעיונות למוצרים — השוק של הגולשים', act: 'mktGo(\'all\')', ic: ['phones', 'computers', 'tools', 'music'] },
+    { t: 'ברוכים הבאים', s: 'ל-Dirty Secret — היכרויות לקשר רציני', act: 'mktGo(\'all\')', ic: ['phones', 'computers', 'tools', 'music'] },
     { t: 'קונים, מוכרים ומשכירים', s: 'הכל במקום אחד — יד 2, השכרה, עסקים ופרויקטים', act: 'mktGo(\'all\')', ic: ['gaming', 'electronics', 'furniture', 'kids'] },
     { t: 'מפרסמים בחינם', s: 'מעלים תמונה, כותבים מחיר — והמודעה באוויר תוך דקה', act: 'mkPubOpen()', ic: ['print3d', 'garden', 'services', 'home'] },
     { t: 'מצאו מה שאתם צריכים', s: 'כתבו מה אתם מחפשים ועד כמה — ונביא לכם הצעות', act: 'mtCompose ? mtCompose() : mktGo(\'all\')', ic: ['phones', 'tools', 'electronics', 'gaming'] }
@@ -38026,7 +38026,7 @@ function libHTML() {
     ${(() => {
       let introOff = false;
       try { introOff = localStorage.getItem('bw_intro_off') === '1'; } catch (e) {}
-      const introHTML = introOff ? '' : `<div class="home-intro-bar"><span class="home-intro-txt">רעיונות למוצרים, מודלי 3D ומוצרים מיוחדים מהקהילה</span><div class="home-intro-acts"><button type="button" class="home-intro-cta" onclick="mkPubOpen()">+ העלה רעיון</button><button type="button" class="home-intro-x" onclick="homeIntroDismiss()" aria-label="סגירת פתיח" title="סגור">✕</button></div></div>`;
+      const introHTML = introOff ? '' : `<div class="home-intro-bar"><span class="home-intro-txt">היכרויות לקשר רציני — אנשים אמיתיים, שיחות אמיתיות</span><div class="home-intro-acts"><button type="button" class="home-intro-cta" onclick="mkPubOpen()">+ העלה רעיון</button><button type="button" class="home-intro-x" onclick="homeIntroDismiss()" aria-label="סגירת פתיח" title="סגור">✕</button></div></div>`;
       const mChip = (id, lbl) => `<button type="button" class="hctrl-chip${homeMediaF === id ? ' on' : ''}" onclick="homeSetMediaF('${id}')">${lbl}</button>`;
       const sChip = (id, lbl) => `<button type="button" class="hctrl-chip${homeSortF === id ? ' on' : ''}" onclick="homeSetSortF('${homeSortF === id ? 'default' : id}')">${lbl}</button>`;
       const ctrlHTML = `<div class="home-ctrl-bar" aria-label="סינון ומיון"><div class="hctrl-grp">${mChip('all', 'הכול')}${mChip('3d', '3D')}${mChip('gif', 'GIF')}${mChip('img', 'תמונה')}</div><div class="hctrl-sep" aria-hidden="true"></div><div class="hctrl-grp"><span class="hctrl-lbl">מיון:</span>${sChip('new', 'חדש')}${sChip('disc', 'הנחה')}${sChip('price', 'מחיר')}</div></div>`;
@@ -39164,7 +39164,7 @@ function apvDelRule(id) {
   apvRefresh();
 }
 const TERMS_TEMPLATE_SECTIONS = [
-  { t: '1. כללי והסכמה לתנאים', b: 'השימוש באתר "רעיונות למוצרים", ביישום ובכל שירות נלווה מהווה הסכמה מלאה לתקנון זה. הנהלת האתר רשאית לעדכן את התקנון מעת לעת, והנוסח המחייב הוא זה המופיע באתר במועד השימוש.' },
+  { t: '1. כללי והסכמה לתנאים', b: 'השימוש באתר "Dirty Secret", ביישום ובכל שירות נלווה מהווה הסכמה מלאה לתקנון זה. הנהלת האתר רשאית לעדכן את התקנון מעת לעת, והנוסח המחייב הוא זה המופיע באתר במועד השימוש.' },
   { t: '2. פרסום מוצרים, רעיונות ומודעות', b: 'המשתמש מתחייב לפרסם מידע אמין, מדויק ועדכני בלבד, כולל מחיר, מלאי ותמונות אמיתיות. חל איסור על פרסום מודעות פיקטיביות, הטעיה, הצפה (ספאם) או כפילויות.' },
   { t: '3. קניין רוחני, מדריכי PDF וקבצי 3D', b: 'האחריות לזכויות היוצרים על תמונות, סרטונים, מדריכי PDF וקבצי ייצור תלת־ממדיים חלה במלואה על המפרסם. אין להעלות או למכור תוכן המפר זכויות יוצרים או סימני מסחר של צד שלישי.' },
   { t: '4. מפעלים, מדפסות 3D, תורים ומפיצים', b: 'סדנאות, מפעלים, בעלי מדפסות תלת־מימד ומפיצים המופיעים באתר פועלים כספקים עצמאיים. על הספקים לעמוד בלוחות השעות, בתורים שאושרו ובאיכות הייצור והמשלוח המובטחת.' },
@@ -39177,7 +39177,7 @@ function termsOpen() {
   let m = document.getElementById('terms-modal'); if (m) m.remove();
   m = document.createElement('div'); m.id = 'terms-modal'; m.className = 'mkpub-modal';
   m.innerHTML = `<div class="mkpub-card terms-card" role="dialog" aria-modal="true" aria-label="תקנון האתר">
-    <div class="mkpub-head"><b>📜 תקנון האתר — רעיונות למוצרים</b><button type="button" class="mkpub-x" onclick="document.getElementById('terms-modal').remove()" aria-label="סגירה">✕</button></div>
+    <div class="mkpub-head"><b>📜 תקנון האתר — Dirty Secret</b><button type="button" class="mkpub-x" onclick="document.getElementById('terms-modal').remove()" aria-label="סגירה">✕</button></div>
     <div class="terms-body">
       ${TERMS_TEMPLATE_SECTIONS.map(s => `<section class="terms-sec"><h3>${escHtml(s.t)}</h3><p>${escHtml(s.b)}</p></section>`).join('')}
       ${apvRules.length ? `<section class="terms-sec"><h3>9. קריטריונים פעילים לאישור ודיווח פוסטים</h3><ul>${apvRules.map(r => `<li><b>${escHtml(r.title)}:</b> ${escHtml(r.desc || '')}</li>`).join('')}</ul></section>` : ''}
@@ -42490,7 +42490,7 @@ Object.assign(window, { phoneVerifyOpen, pvSend, pvBack, pvClose });
           <button type="button" class="mt-circ mt-filter" onclick="homeDateFilterOpen()" aria-label="סינון לפי זמן" title="סינון">${ic('<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>')}</button>
         </div>
         <div class="mt-left-brand">
-          <button type="button" class="mt-brand-txt" dir="ltr" onclick="mtTab('home')" aria-label="Black1White00">Black1White00</button>
+          <button type="button" class="mt-brand-txt" dir="ltr" onclick="mtTab('home')" aria-label="Dirty Secret">Dirty Secret</button>
           <button type="button" class="mt-circ mt-me" onclick="mtMe()" aria-label="המשתמש שלי"></button>
           <button type="button" class="mt-circ mt-theme" onclick="openMobileMenu()" aria-label="תפריט" title="תפריט">${ic('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>
         </div>

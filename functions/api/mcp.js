@@ -1,7 +1,7 @@
 // Cloudflare Pages Function — שרת MCP (Streamable HTTP, JSON-RPC) — קריאה בלבד, מנתונים ציבוריים של האתר. עובד בלי הגדרות.
-// לקוחות (Claude Desktop / Cursor / VS Code) מתחברים לכתובת: https://black1white00.com/api/mcp
+// לקוחות (Claude Desktop / Cursor / VS Code) מתחברים לכתובת: https://dirtysecret.online/api/mcp
 const DB = 'https://newsite-f76e2-default-rtdb.firebaseio.com/website';
-const SITE = 'https://black1white00.com';
+const SITE = 'https://dirtysecret.online';
 let cache = { t: 0, items: [] };
 let ENV = {};
 // קריאת נתונים ציבוריים: מהמסד של האתר ב-Cloudflare אם הוא מחובר, אחרת מ-Firebase
@@ -123,7 +123,7 @@ export async function onRequest({ request, env }) {
   const reply = (result) => out(200, { jsonrpc: '2.0', id: msg.id, result });
   const fail = (code, message) => out(200, { jsonrpc: '2.0', id: msg.id ?? null, error: { code, message } });
   try {
-    if (msg.method === 'initialize') return reply({ protocolVersion: (msg.params && msg.params.protocolVersion) || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'black1white00', version: '1.0.0' } });
+    if (msg.method === 'initialize') return reply({ protocolVersion: (msg.params && msg.params.protocolVersion) || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'dirtysecret', version: '1.0.0' } });
     if (typeof msg.method === 'string' && msg.method.startsWith('notifications/')) return out(202);
     if (msg.method === 'ping') return reply({});
     if (msg.method === 'tools/list') return reply({ tools: TOOLS });

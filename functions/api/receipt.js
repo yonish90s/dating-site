@@ -7,7 +7,7 @@
 //   2. הקבלה נשלחת רק לכתובת המייל של החשבון המחובר עצמו — לא לכתובת שמישהו הקליד.
 //   3. ההזמנה חייבת להיות אמיתית ושנוצרה לאחרונה (בודקים את website/order_stubs), עם הגבלת קצב לכל משתמש.
 const DB = 'https://newsite-f76e2-default-rtdb.firebaseio.com/website';
-const ALLOWED_ORIGINS = [/^https:\/\/(www\.)?black1white00\.com$/, /^https:\/\/newsite-f76e2\.(web\.app|firebaseapp\.com)$/, /^http:\/\/localhost(:\d+)?$/];
+const ALLOWED_ORIGINS = [/^https:\/\/(www\.)?dirtysecret\.online$/, /^https:\/\/(www\.)?black1white00\.com$/, /^https:\/\/newsite-f76e2\.(web\.app|firebaseapp\.com)$/, /^http:\/\/localhost(:\d+)?$/];
 // מפתח הווב של Firebase ציבורי מטבעו; הוא נדרש רק כדי לשאול את Google מי המשתמש של הטוקן.
 const DEFAULT_FIREBASE_WEB_KEY = 'AIzaSyCpVZS9qEnpPz-gyu12yD3FLiu3Lf-Tg04';
 const hits = new Map();

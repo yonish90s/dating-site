@@ -47,4 +47,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://black1white00.com/sitemap.xml
+Sitemap: https://dirtysecret.online/sitemap.xml
