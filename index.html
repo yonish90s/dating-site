@@ -1324,6 +1324,8 @@ button, a, [role="button"], input, select, textarea, .mk-sg, .st-item, .lib-card
       if (t === 'dark') { document.documentElement.classList.add('theme-dark'); var dc = document.getElementById('dark-css'); if (dc) { dc.href = dc.dataset.href; dc.media = 'all'; } }
     })();
   </script>
+<style>/* כניסה עם Apple / Facebook לא נתמכת בשרת של האתר (Cloudflare) — מוסתרות בכל המסכים */
+#auth-apple-login-btn, #auth-facebook-login-btn { display: none !important; }</style>
 </head>
 <body>
   <!-- שער אישור גיל (Age Gate Overlay) -->
