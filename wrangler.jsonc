@@ -11,7 +11,7 @@
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "dating-site-media" }],
   "vars": {
     // מזהה לקוח OAuth של Google (ציבורי, לא סוד) — לכניסה עם Google. כמה מזהים מופרדים בפסיק.
-    "GOOGLE_CLIENT_ID": ""
+    "GOOGLE_CLIENT_ID": "455389094251-aakmdlrdhm31k11ekkpht8dsboapvaqr.apps.googleusercontent.com"
   },
   "observability": { "enabled": true }
 }
