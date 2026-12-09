@@ -1,7 +1,7 @@
 // Service Worker מהיר ובטוח:
 // - דפי HTML, ניווט, API ונתוני Firebase תמיד מגיעים ישירות מהרשת (כל עדכון באתר מופיע מיד).
 // - קבצים סטטיים עם גרסה (?v=...), תמונות דוגמה (/rent/) וספריות קבועות (Firebase SDK, פונטים) נשמרים במטמון המקומי לטעינה מיידית, ומתחלפים אוטומטית כשהגרסה (?v=) מתעדכנת.
-const CACHE_NAME = 'dating-fast-v1';
+const CACHE_NAME = 'dating-fast-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => {

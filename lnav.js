@@ -8,7 +8,7 @@
   var KEY = 'bwl_closed';
   /* שורת MCP מתחת ל-English. להסתרה: לשנות ל-false */
   var SHOW_MCP_ROW = true;
-  var MCP_URL = 'https://black1white00.com/api/mcp';
+  var MCP_URL = 'https://dirtysecret.online/api/mcp';
 
   /* אייקוני קו בסגנון אחיד */
   var PATHS = {
@@ -357,7 +357,8 @@
       var inp = document.getElementById('lv-ask-in');
       var f = document.getElementById('lv-q-img');
       var txt = (inp ? inp.value : '').trim();
-      var files = f && f.files ? Array.from(f.files) : [];
+      var files = typeof window.lvQuickFilesGet === 'function' ? window.lvQuickFilesGet() : [];
+      if (!files.length && f && f.files && f.files.length) files = Array.from(f.files);
       if (!files.length) {
         var imgs = Array.from(document.querySelectorAll('#lv-q-thumbs img'));
         for (var k = 0; k < imgs.length; k++) {
@@ -370,15 +371,22 @@
       if (!txt && !files.length) { toast('כתבו משהו או הוסיפו תמונה'); return; }
       if (!files.length) { toast('צריך להוסיף תמונה כדי לפרסם'); return; }
       var lines = txt.split('\n');
-      var title = (lines[0] || '').slice(0, 120);
-      var desc = lines.length > 1 ? lines.slice(1).join('\n') : '';
+      var first = (lines[0] || '').trim();
+      var title = (first || 'פרויקט חדש').slice(0, 80);
+      var rest = lines.length > 1 ? lines.slice(1).join('\n') : '';
+      var desc = first.length > 80 ? (first + (rest ? '\n' + rest : '')) : rest;
       try {
         await window.mkPubPrefill(files, title, desc);
-        await window.mkPubSend();
-        if (inp) inp.value = '';
-        if (f) f.value = '';
-        var c = document.getElementById('lv-q-count'); if (c) c.textContent = '';
-        var t = document.getElementById('lv-q-thumbs'); if (t) { t.innerHTML = ''; t.hidden = true; }
+        var ok = await window.mkPubSend();
+        if (ok) {
+          if (typeof window.lvQuickClear === 'function') window.lvQuickClear();
+          else {
+            if (inp) inp.value = '';
+            if (f) f.value = '';
+            var c = document.getElementById('lv-q-count'); if (c) c.textContent = '';
+            var t = document.getElementById('lv-q-thumbs'); if (t) { t.innerHTML = ''; t.hidden = true; }
+          }
+        }
       } catch (e) {
         toast('הפרסום נכשל, נסו שוב');
       }
@@ -740,7 +748,8 @@
     { t: 'במעקב', key: 'feed', go: function () { run('mktFeedOpen'); } },
     { t: 'עסקאות', key: 'deals', go: function () { run('dlsOpen'); } },
     { t: 'אישי', key: 'details', go: function () { run('detailsOpen'); } },
-    { t: 'עגלה', key: 'cart', go: function () { run('cartOpen'); } }
+    { t: 'עגלה', key: 'cart', go: function () { run('cartOpen'); } },
+    { t: 'מניות', key: 'stocks', go: function () { run('stocksOpen'); } }
   ];
   // טאבים למנהל: ניהול מלאי/מכירות (תובנות) ובקשות לאישור
   var ADMIN_TABS = [
@@ -812,7 +821,7 @@
 
 /* ===== מצב בהיר: פאנלים כהים גדולים (דשבורד/תובנות/ניהול מוצרים) נהפכים ללבנים; טקסט בהיר בתוכם נהפך לכהה. כפתורים וחלונות צפים לא נגעים בהם ===== */
 (function () {
-  var EXCL = 'button,a,input,textarea,select,img,svg,canvas,#messages-modal,#messages-modal *,#dsk-mt-tabs,#auth-modal,#auth-modal *,#cart-panel,#cart-panel *,.ask-card,.ask-card *';
+  var EXCL = 'button,a,input,textarea,select,img,svg,canvas,#messages-modal,#messages-modal *,#dsk-mt-tabs,#auth-modal,#auth-modal *,#cart-panel,#cart-panel *,.ask-card,.ask-card *,.cmc-wrap,.cmc-wrap *,.cmc-modal,.cmc-modal *';
   var timer = null;
   function lum(rgb) {
     var m = rgb.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);

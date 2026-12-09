@@ -36,18 +36,18 @@
   <meta name="twitter:image" content="https://dirtysecret.online/logo-black-white.png">
   <meta name="theme-color" content="#111111">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="/icon-192.png?v=4">
-  <script>if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js?v=3').catch(function () {}); });</script>
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <script>if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js?v=4').catch(function () {}); });</script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" type="image/svg+xml" href="/icon-site.svg?v=3">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="modulepreload" href="/fb/firebase-app.js">
   <link rel="modulepreload" href="/fb/firebase-auth.js">
   <link rel="modulepreload" href="/fb/firebase-database.js">
-  <link rel="modulepreload" href="./script.min.js?v=2613">
-  <!-- ספריית interact.js לגרירה ושינוי גודל (נטענת בדחייה למניעת עיכוב) -->
+  <link rel="modulepreload" href="./script.min.js?v=2650">
+  <!-- interact.js לגרירה ושינוי גודל (בדחייה); localforage נטענת אסינכרונית כדי לא לעכב את עליית האתר במובייל -->
   <script defer src="https://cdn.jsdelivr.net/npm/interactjs@1.10.28/dist/interact.min.js"></script>
-  <!-- ספריית localforage לשמירת תמונות -->
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
   <!-- קישור לקובץ העיצוב החיצוני (עם פרמטר למניעת שמירה במטמון) -->
   <!-- CSS קריטי (מה שנראה בטעינה הראשונה) מוטבע כאן: השלד מצויר מיד, בלי לחכות לקובץ העיצוב המלא -->
   <style id="bw-critical">body { margin: 0px; font-family: system-ui, sans-serif; direction: rtl; --site-bg: #9c89b8; --site-bg-light: #ab9ac5; --site-bg-dark: #8c78aa; background-color: var(--site-bg); background-image: radial-gradient(ellipse 80% 45% at 50% 0%,#26262638,#26262600 70%),linear-gradient(180deg,var(--site-bg-light) 0%,var(--site-bg) 50%,var(--site-bg-dark) 100%); background-attachment: fixed; overflow: hidden; }
@@ -1297,13 +1297,13 @@ html:not(.theme-dark) body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#
 html, body { scroll-behavior: auto !important; }
 button, a, [role="button"], input, select, textarea, .mk-sg, .st-item, .lib-card { touch-action: manipulation; }
 </style>
-  <!-- קובצי העיצוב המלאים נטענים בלי לחסום את הציור; הסקריפט הראשי מחכה להם -->
-  <link rel="preload" href="./style.min.css?v=3041" as="style" onload="this.onload=null;this.rel='stylesheet';window.__bwcss=(window.__bwcss||0)+1;dispatchEvent(new Event('bwcss'))">
+  <!-- קובצי העיצוב המלאים נטענים בלי לחסום את הציור -->
+  <link rel="preload" href="./style.min.css?v=3090" as="style" onload="this.onload=null;this.rel='stylesheet';window.__bwcss=(window.__bwcss||0)+1;dispatchEvent(new Event('bwcss'))">
   <link rel="preload" id="mono-css" href="./mono.min.css?v=339" as="style" onload="this.onload=null;this.rel='stylesheet';window.__bwcss=(window.__bwcss||0)+1;dispatchEvent(new Event('bwcss'))">
-  <noscript><link rel="stylesheet" href="./style.min.css?v=3041"><link rel="stylesheet" href="./mono.min.css?v=339"></noscript>
-  <link rel="stylesheet" id="dark-css" data-href="./dark.min.css?v=929" media="not all">
+  <noscript><link rel="stylesheet" href="./style.min.css?v=3090"><link rel="stylesheet" href="./mono.min.css?v=339"></noscript>
+  <link rel="stylesheet" id="dark-css" data-href="./dark.min.css?v=935" media="not all">
   <link rel="stylesheet" href="./mobile-touch.css?v=2">
-  <link rel="stylesheet" href="./card-head.css?v=26">
+  <link rel="stylesheet" href="./card-head.css?v=36">
   <link rel="stylesheet" href="./viewer.css?v=3">
   <script>
     // קישור ישיר לפריט (#p/…, #s/…, #n/…) — מסמנים מיד, כדי שהכתובת לא תימחק לפני שהפריט נפתח
@@ -1337,174 +1337,6 @@ html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_
 html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) .tw-post .tw-media img { object-fit: contain !important; width: 100% !important; height: 100% !important; }</style>
 </head>
 <body>
-  <!-- שער אישור גיל (Age Gate Overlay) -->
-  <div id="age-gate-overlay" style="display: none; position: fixed; inset: 0; z-index: 1000000; background-color: #f4f4f4; font-family: system-ui, -apple-system, sans-serif; align-items: center; justify-content: center; overflow-y: auto; direction: rtl; padding: 20px;">
-    <style>
-      #age-gate-overlay {
-        --gate-bg: #f4f4f4;
-        --card-bg: #ffffff;
-        --note-bg: #fefcbf;
-        --brand-red: #991b1b;
-      }
-      .gate-paper-card {
-        background: var(--card-bg);
-        border-radius: 4px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-        padding: 40px;
-        position: relative;
-        width: 100%;
-        box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        border: 1px solid #e5e5e5;
-      }
-      .gate-notes-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 24px;
-        width: 100%;
-        margin-bottom: 20px;
-      }
-      .gate-note {
-        background: var(--note-bg);
-        box-shadow: 2px 5px 15px rgba(0, 0, 0, 0.06);
-        padding: 24px;
-        border-radius: 2px;
-        font-size: 14px;
-        line-height: 1.6;
-        color: #744210;
-        border-left: 5px solid #ecc94b;
-        text-align: justify;
-      }
-      .gate-note-right {
-        transform: rotate(-1deg);
-      }
-      .gate-note-left {
-        transform: rotate(1deg);
-      }
-      @media (max-width: 768px) {
-        #age-gate-overlay { padding: 10px; align-items: flex-start; }
-        .gate-container { gap: 12px !important; }
-        .gate-notes-grid {
-          grid-template-columns: 1fr;
-          gap: 10px;
-          margin-bottom: 10px;
-        }
-        .gate-paper-card {
-          padding: 14px;
-          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
-        }
-        .gate-paper-card > div:first-child { margin-bottom: 14px !important; padding: 6px 16px !important; }
-        .gate-paper-card h1 { font-size: 21px !important; }
-        .gate-note {
-          padding: 12px 14px;
-          font-size: 12px;
-          line-height: 1.45;
-        }
-        .gate-note-right, .gate-note-left {
-          transform: none;
-        }
-        #gate-confirm-btn { padding: 12px 24px !important; font-size: 16px !important; }
-      }
-    </style>
-    <script>
-      (function() {
-        if (sessionStorage.getItem('age_verified') === 'true') {
-          var ag = document.getElementById('age-gate-overlay');
-          if (ag) ag.style.display = 'none';
-        } else {
-          document.documentElement.classList.add('age-not-verified');
-        }
-      })();
-      function confirmAge() {
-        const isVerified = sessionStorage.getItem('age_verified') === 'true';
-        if (typeof window.updateAgeVerificationUIState === 'function') {
-          window.updateAgeVerificationUIState(isVerified);
-        } else if (!isVerified) {
-          document.documentElement.classList.add('age-not-verified');
-          if (document.body) document.body.classList.add('age-not-verified');
-        }
-        const overlay = document.getElementById('age-gate-overlay');
-        if (overlay) {
-          overlay.style.opacity = '0';
-          overlay.style.transition = 'opacity 0.3s ease';
-          setTimeout(() => overlay.style.setProperty('display', 'none', 'important'), 300);
-        }
-        if (typeof window.hidePreloader === 'function') {
-          window.hidePreloader();
-        }
-        // אחרי אישור ההסכמה — מציגים ישר את עמוד התמונות
-        if (typeof window.goToPhotosPage === 'function') {
-          window.goToPhotosPage();
-        }
-        // ואז מציגים את באנר העוגיות (אם טרם הוחלט)
-        if (typeof window.maybeShowCookieBanner === 'function') {
-          setTimeout(window.maybeShowCookieBanner, 400);
-        }
-        // ואז סיור ההדרכה (פעם אחת)
-        if (typeof window.maybeStartSiteTour === 'function') {
-          window.maybeStartSiteTour();
-        }
-      }
-      window.addEventListener('DOMContentLoaded', () => {
-        const isVerified = sessionStorage.getItem('age_verified') === 'true';
-        if (typeof window.updateAgeVerificationUIState === 'function') {
-          window.updateAgeVerificationUIState(isVerified);
-        } else if (!isVerified) {
-          document.documentElement.classList.add('age-not-verified');
-          if (document.body) document.body.classList.add('age-not-verified');
-        }
-        if (!isVerified) {
-          setTimeout(function() {
-            const btn = document.getElementById('gate-confirm-btn');
-            if (btn) {
-              btn.removeAttribute('disabled');
-              btn.style.opacity = '1';
-              btn.style.cursor = 'pointer';
-              btn.style.pointerEvents = 'auto';
-            }
-          }, 800);
-        }
-      });
-    </script>
-    <div class="gate-container" style="max-width: 900px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 24px; margin: auto;">
-      
-      <!-- דף הנייר המרכזי -->
-      <div class="gate-paper-card">
-        <!-- כותרת ראשית של השער -->
-        <div style="background: rgba(0, 0, 0, 0.015); border: 2px dashed #111111; padding: 10px 30px; border-radius: 8px; margin-bottom: 30px;">
-          <h1 style="margin: 0; font-size: 32px; font-weight: 900; color: #b91c1c; letter-spacing: 1px; font-family: system-ui;">הכרויות דרך המיטה</h1>
-        </div>
-
-        <!-- שתי פתקיות צהובות side by side -->
-        <div class="gate-notes-grid">
-          <!-- פתקית ימין -->
-          <div class="gate-note gate-note-right">
-            כניסה לאתר זה, לרבות גלישה ועיון בתכנים, שימוש בקישורים, העלאה או הורדה של קבצים, מהווה הסכמה מלאה ובלתי מסויגת ל<a href="#" style="color: #111111; font-weight: bold; text-decoration: underline;">תנאי השימוש</a> ול<a href="#" style="color: #111111; font-weight: bold; text-decoration: underline;">מדיניות הפרטיות</a> שלנו. מסמכים אלו יוצרים הסכם משפטי מחייב ביניכם לבין הנהלת האתר.
-          </div>
-
-          <!-- פתקית שמאל -->
-          <div class="gate-note gate-note-left">
-            בכניסתכם לאתר אתם מצהירים ומתחייבים כי הנכם בני 18 ומעלה, וכי לא תאפשרו לקטינים לגשת לתכני האתר. ידוע לכם כי האתר מכיל חומרים המיועדים למבוגרים בלבד (כולל תכנים אירוטיים, מיניים וגרפיים) ואתם מעוניינים לצפות בהם מרצונכם החופשי. כמו כן, אתם מוותרים על כל טענה או דרישה כלפי האתר או מפעיליו בגין צפייה בתכנים אלו, ומצהירים שאין מניעה חוקית לצפייתכם בהם.
-          </div>
-        </div>
-      </div>
-
-      <!-- כפתורי אישור ויציאה מתחת לדף הנייר -->
-      <div style="display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 10px;">
-        <div style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
-          <button id="gate-confirm-btn" onclick="confirmAge()" disabled style="background: #991b1b; color: white; border: none; padding: 16px 40px; border-radius: 50px; font-size: 20px; font-weight: 800; cursor: not-allowed; opacity: 0.5; pointer-events: none; box-shadow: 0 4px 15px rgba(153, 27, 27, 0.4); transition: all 0.2s; text-align: center;">
-            כניסה להכרויות דרך המיטה
-            <span style="display: block; font-size: 12px; font-weight: normal; opacity: 0.8; margin-top: 2px;">והסכמה לתנאי השימוש</span>
-          </button>
-        </div>
-        <a href="https://www.google.com" style="color: #991b1b; text-decoration: none; font-weight: bold; font-size: 16px; transition: opacity 0.2s;">יציאה</a>
-      </div>
-    </div>
-  </div>
-
-
   <!-- באנר העוגיות נמצא בתחתית הדף (cookie-bar) -->
 
   <!-- המעטפת הראשית של כל האתר, מסדרת את הכל בעמודה אחת -->
@@ -2573,13 +2405,11 @@ html.theme-dark .pl-bar { background: #2a2f37; }
     }
     window.maybeShowCookieBanner = maybeShowCookieBanner;
     window.cookieConsent = function (c) { cookieChoose(c === 'accept' ? 'yes' : 'no'); };
-    // בכל כניסה: אם אין מסך אישור גיל מוצג — מציגים מיד; אחרת מסך הגיל קורא ל-maybeShowCookieBanner אחרי האישור
     window.addEventListener('load', function () {
-      var o = document.getElementById('age-gate-overlay');
-      if (!o || getComputedStyle(o).display === 'none') maybeShowCookieBanner();
+      maybeShowCookieBanner();
     });
   </script>
-<script src="./lnav.js?v=72" defer></script>
+<script src="./lnav.js?v=75" defer></script>
 <!-- מודאל הוספת פוסט חדשות מ-X -->
 <div id="news-add-modal" style="display:none; position:fixed; inset:0; background:rgba(0, 0, 0, 0.7); z-index:999999; align-items:center; justify-content:center; direction:rtl; padding:20px; backdrop-filter:blur(6px);">
   <div style="background:#ffffff; border:1px solid #e7e7e7; border-radius:18px; padding:24px; width:100%; max-width:520px; max-height:85vh; overflow-y:auto; display:flex; flex-direction:column; gap:16px; box-shadow:0 24px 60px rgba(0, 0, 0, 0.6); color:#262626;">
@@ -2635,7 +2465,7 @@ html.theme-dark .pl-bar { background: #2a2f37; }
   <nav id="mtabs" class="mtabs" aria-label="ניווט ראשי">
     <button type="button" class="mtab" data-tab="products" onclick="navigateToPage('page-secondhand-main')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><span>מוצרי גולשים</span></button>
     <button type="button" class="mtab" data-tab="home" onclick="goToHomePage()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg><span>בית</span></button>
-    <button type="button" class="mtab mtab-plus" data-tab="upload" onclick="openPhotoModal()" aria-label="העלאה"><span class="mtab-plus-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button>
+    <button type="button" class="mtab mtab-plus" data-tab="upload" onclick="mkPubOpen()" aria-label="העלאה"><span class="mtab-plus-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button>
     <button type="button" class="mtab" data-tab="forums" onclick="navigateToPage('page-forums-main')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3.5V15H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19.5 9.5H20a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-.5V21l-3.5-2.5h-4"/></svg><span>פורומים</span></button>
     <button type="button" class="mtab" data-tab="messages" onclick="openMessages()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.7 1.6 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.5 4.9 3.6c.6.4 1.4.1 1.6-.6l3.2-15.6c.2-.9-.6-1.6-1.4-1.3z"/><path d="m7.5 15.2 9.8-7.4"/></svg><span>הודעות</span><b class="dm-open-badge mtab-badge" style="display:none"></b></button>
     <button type="button" class="mtab" data-tab="close" onclick="mobileTabsSetHidden(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg><span>סגירה</span></button>
@@ -2662,7 +2492,7 @@ html.theme-dark .pl-bar { background: #2a2f37; }
     </ul>
     <p>ההצטרפות חינם. נרשמים בכמה שניות עם Google או עם אימייל.</p>
   </section>
-  <script type="module" src="./script.min.js?v=2613"></script>
+  <script type="module" src="./script.min.js?v=2650" onerror="window.__bootError && window.__bootError('module')"></script>
   <script type="module" src="./viewer.js?v=8"></script>
   <script defer src="./a11y.js?v=1"></script>
   <script defer src="./perf-offscreen.js?v=1"></script>
