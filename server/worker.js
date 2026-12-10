@@ -1,19 +1,17 @@
 // נקודת הכניסה של האתר ב-Cloudflare Workers:
 //   /db/*, /auth/*  → מסד הנתונים וההתחברות (Durable Object אחד: SiteDB)
 //   /media/*        → קבצים מ-R2 (תמונות/אודיו שהועלו)
-//   /api/*          → פונקציות השרת (צ'אט, מדינה, MCP, קבלות, מניות, דוחות כספיים, סוכן פרסום)
+//   /api/*          → פונקציות השרת (צ'אט, מדינה, MCP, קבלות, סוכן פרסום)
 //   כל השאר         → הקבצים הסטטיים של האתר (תיקיית dist)
 import { onRequest as chat } from '../functions/api/chat.js';
 import { onRequest as geo } from '../functions/api/geo.js';
 import { onRequest as mcp } from '../functions/api/mcp.js';
 import { onRequest as receipt } from '../functions/api/receipt.js';
 import { vercel } from '../functions/api/_vercel.js';
-import stocksH from '../api/stocks.js';
-import financialsH from '../api/financials.js';
 import agentH from '../api/agent.js';
 export { SiteDB } from './db.js';
 
-const API = { chat, geo, mcp, receipt, stocks: vercel(stocksH), financials: vercel(financialsH), agent: vercel(agentH) };
+const API = { chat, geo, mcp, receipt, agent: vercel(agentH) };
 const dbStub = env => env.SITE_DB.get(env.SITE_DB.idFromName('main'));
 
 export default {

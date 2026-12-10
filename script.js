@@ -3,6 +3,24 @@ import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, Google
 import { getDatabase, ref, set, get, child, onValue, push, update, increment, runTransaction, onDisconnect } from "/fb/firebase-database.js";
 import { SITE_FEATURES, defaultFeaturePrefs, getFeaturePrefsSync, loadFeaturePrefs, saveFeaturePrefs, getUserRoles, visibleFeatures, hiddenInMoreFeatures } from "./features.js?v=2";
 
+// ספריית הגרירה (interact.js) וספריית האחסון (localforage) נטענות משרתים חיצוניים.
+// אם אחת מהן לא נטענה (רשת איטית / חסומה) — האתר ממשיך לעבוד בלי הפיצ'ר במקום לקרוס בטעינה.
+if (typeof window.interact !== 'function') {
+  const chain = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : () => chain), apply: () => chain });
+  window.interact = () => chain;
+}
+if (typeof window.localforage === 'undefined') {
+  const mem = new Map();
+  window.localforage = {
+    __fallback: true,
+    // זמני בזיכרון בלבד — כשהספרייה האמיתית נטענת היא מחליפה את זה
+    getItem: async k => (mem.has(k) ? mem.get(k) : null),
+    setItem: async (k, v) => { mem.set(k, v); return v; },
+    removeItem: async k => { mem.delete(k); },
+    clear: async () => { mem.clear(); }, keys: async () => [...mem.keys()], config() {}, createInstance() { return window.localforage; }
+  };
+}
+
 // מחכה לקובצי העיצוב המלאים לפני שהאפליקציה עולה, כדי שהתוכן לא יופיע בלי עיצוב (השלד כבר מצויר מה-CSS הקריטי)
 await new Promise(r => {
   const ready = () => (window.__bwcss || 0) >= 2;
@@ -1585,11 +1603,6 @@ function renderPage() {
     if (currentPage.id === 'page-ci' || (currentPage.title && currentPage.title.includes('ריבית'))) {
       mainContent.innerHTML = buildCompoundInterestPage();
       calculateCompoundInterest();
-      return;
-    }
-    if (currentPage.id === 'page-em' || (currentPage.title && currentPage.title.includes('Everything'))) {
-      mainContent.innerHTML = buildEverythingMoneyPage();
-      calculateEMValuation();
       return;
     }
 
@@ -5852,1359 +5865,6 @@ window.calculateCompoundInterest = function() {
   if (document.getElementById('ci-bar-i-pct')) document.getElementById('ci-bar-i-pct').textContent = iPct + '%';
 };
 
-/* Everything Money Stock Analyzer Builder & Calculation */
-window.buildEverythingMoneyPage = function() {
-  return `
-    <div class="calc-page-wrapper">
-      <div class="calc-header-box">
-        <div class="calc-header-title">
-          <h1>📊 מחשבון תשואה ושיווי משקל</h1>
-          <p>ניתוח מניות מקצועי בשיטת 8 הפילירים (Everything Money)</p>
-        </div>
-        <div class="em-header-tag">
-          🟢 מודל הערכת שווי מניות 8 הפילירים
-        </div>
-      </div>
-
-      <!-- Stock Basics Input & Auto-Fetch -->
-      <div class="calc-box em-stock-basics">
-        <div style="display:flex; justify-space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-          <h3 class="em-section-title" style="margin:0;">📈 חיבור בזמן אמת ל-TradingView / שוק ההון</h3>
-          <span id="em-status-badge" style="display:inline-block; font-size:12px; font-weight:800; padding:6px 14px; border-radius:50px; background:#dcfce7; color:#15803d;">
-            ✅ מחובר בלייב ל-TradingView (AAPL)
-          </span>
-        </div>
-
-        <!-- Quick Select Stock Pills -->
-        <div style="margin-bottom:16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-          <span style="font-size:12px; font-weight:700; color:#64748b;">מניות פופולריות בלחיצה:</span>
-          <button onclick="document.getElementById('em-ticker').value='AAPL'; fetchStockData('AAPL');" class="em-pill-btn">AAPL (Apple)</button>
-          <button onclick="document.getElementById('em-ticker').value='NVDA'; fetchStockData('NVDA');" class="em-pill-btn">NVDA (NVIDIA)</button>
-          <button onclick="document.getElementById('em-ticker').value='TSLA'; fetchStockData('TSLA');" class="em-pill-btn">TSLA (Tesla)</button>
-          <button onclick="document.getElementById('em-ticker').value='MSFT'; fetchStockData('MSFT');" class="em-pill-btn">MSFT (Microsoft)</button>
-          <button onclick="document.getElementById('em-ticker').value='GOOGL'; fetchStockData('GOOGL');" class="em-pill-btn">GOOGL (Alphabet)</button>
-          <button onclick="document.getElementById('em-ticker').value='AMZN'; fetchStockData('AMZN');" class="em-pill-btn">AMZN (Amazon)</button>
-          <button onclick="document.getElementById('em-ticker').value='META'; fetchStockData('META');" class="em-pill-btn">META (Meta)</button>
-          <button onclick="document.getElementById('em-ticker').value='AMD'; fetchStockData('AMD');" class="em-pill-btn">AMD (Advanced Micro)</button>
-        </div>
-
-        <div class="em-stock-grid">
-          <div>
-            <label>סימול המניה (למשל AAPL, NVDA, TSLA)</label>
-            <div style="position:relative; display:flex; gap:8px;">
-              <input type="text" id="em-ticker" value="AAPL" class="em-stock-input" placeholder="הקלד סימול מניה...">
-              <button onclick="fetchStockData()" style="background:#111111; color:#ffffff; border:none; padding:0 16px; border-radius:12px; font-weight:800; cursor:pointer; font-size:13px; white-space:nowrap;">🔍 רענן</button>
-            </div>
-          </div>
-          <div>
-            <label>מחיר מניה נוכחי בשוק ($)</label>
-            <input type="number" id="em-price" value="220.00" step="0.01" class="em-stock-input">
-          </div>
-          <div>
-            <label>הכנסות שנתיות במיליארדי $ (TTM)</label>
-            <input type="number" id="em-rev" value="385.6" step="0.1" class="em-stock-input">
-          </div>
-          <div>
-            <label>מספר מניות במחזור (במיליארדים)</label>
-            <input type="number" id="em-shares" value="15.3" step="0.1" class="em-stock-input">
-          </div>
-        </div>
-        <div id="em-tv-wrap" style="margin-top:20px; border-radius:16px; overflow:hidden; border:1px solid #e2e8f0; height:360px; background:#f8fafc;">
-          <iframe id="em-tv-frame" title="TradingView Chart" src="https://s.tradingview.com/widgetembed/?symbol=AAPL&interval=D&hidesidetoolbar=1&symboledit=1&saveimage=0&toolbarbg=f1f3f6&theme=light&style=1&timezone=Asia%2FJerusalem&locale=he_IL" style="width:100%; height:100%; border:0;" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-        </div>
-      </div>
-
-      <!-- Everything Money Table Matrix -->
-      <div class="em-container">
-        <div class="em-header-banner">
-          <span>ניתוח מניות ושיווי משקל</span>
-          <span>הנחות היסוד שלי</span>
-        </div>
-        <div class="em-table-scroll">
-          <table class="em-table">
-            <thead>
-              <tr>
-                <th class="em-th-label">מדד פיננסי</th>
-                <th>שנה 1</th>
-                <th>5 שנים</th>
-                <th>10 שנים</th>
-                <th class="em-th-low">שמרני</th>
-                <th class="em-th-mid">בינוני</th>
-                <th class="em-th-high">אופטימי</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="em-row-label">תשואה על ההון המושקע (ROIC)</td>
-                <td class="em-hist-val">18.56%</td>
-                <td class="em-hist-val">18.93%</td>
-                <td class="em-hist-val">19.04%</td>
-                <td>-</td><td>-</td><td>-</td>
-              </tr>
-              <tr>
-                <td class="em-row-label">צמיחה בהכנסות (%)</td>
-                <td class="em-hist-val">30.56%</td>
-                <td class="em-hist-val">25.04%</td>
-                <td class="em-hist-val">18.10%</td>
-                <td><input type="number" id="em-g-low" value="5" class="em-input">%</td>
-                <td><input type="number" id="em-g-mid" value="10" class="em-input">%</td>
-                <td><input type="number" id="em-g-high" value="15" class="em-input">%</td>
-              </tr>
-              <tr>
-                <td class="em-row-label">שולי רווח נקי (%)</td>
-                <td class="em-hist-val">49.92%</td>
-                <td class="em-hist-val">43.78%</td>
-                <td class="em-hist-val">41.47%</td>
-                <td><input type="number" id="em-pm-low" value="35" class="em-input">%</td>
-                <td><input type="number" id="em-pm-mid" value="38" class="em-input">%</td>
-                <td><input type="number" id="em-pm-high" value="41" class="em-input">%</td>
-              </tr>
-              <tr>
-                <td class="em-row-label">שולי תזרים מזומנים חופשי (%)</td>
-                <td class="em-hist-val">25.61%</td>
-                <td class="em-hist-val">24.77%</td>
-                <td class="em-hist-val">22.98%</td>
-                <td><input type="number" id="em-fcf-low" value="20" class="em-input">%</td>
-                <td><input type="number" id="em-fcf-mid" value="23" class="em-input">%</td>
-                <td><input type="number" id="em-fcf-high" value="26" class="em-input">%</td>
-              </tr>
-              <tr>
-                <td class="em-row-label">מכפיל רווח צפוי (P/E)</td>
-                <td>-</td><td>-</td><td>-</td>
-                <td><input type="number" id="em-pe-low" value="17" class="em-input"></td>
-                <td><input type="number" id="em-pe-mid" value="20" class="em-input"></td>
-                <td><input type="number" id="em-pe-high" value="23" class="em-input"></td>
-              </tr>
-              <tr>
-                <td class="em-row-label">מכפיל תזרים מזומנים צפוי (P/FCF)</td>
-                <td>-</td><td>-</td><td>-</td>
-                <td><input type="number" id="em-pfcf-low" value="17" class="em-input"></td>
-                <td><input type="number" id="em-pfcf-mid" value="20" class="em-input"></td>
-                <td><input type="number" id="em-pfcf-high" value="23" class="em-input"></td>
-              </tr>
-              <tr>
-                <td class="em-row-label">תשואה שנתית מבוקשת (%)</td>
-                <td>-</td><td>-</td><td>-</td>
-                <td><input type="number" id="em-ret-low" value="9" class="em-input">%</td>
-                <td><input type="number" id="em-ret-mid" value="9" class="em-input">%</td>
-                <td><input type="number" id="em-ret-high" value="9" class="em-input">%</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="em-btn-wrap">
-          <button onclick="calculateEMValuation()" class="em-analyze-btn">
-            🚀 נתח מניה ומצא מחיר קנייה יעד
-          </button>
-        </div>
-
-        <!-- Output Step (Matches Screenshot 2!) -->
-        <div id="em-output-container" class="em-results-grid">
-          <!-- Scenario Low -->
-          <div class="em-result-card low">
-            <div class="em-scenario-title">תרחיש שמרני (Low)</div>
-            <div class="em-res-sub">מחיר יעד לפי מכפיל רווח</div>
-            <div class="em-buy-price danger" id="em-res-pm-low">$178.29 <span class="em-plus">⊕</span></div>
-            
-            <div class="em-res-sub mt">מחיר יעד לפי מכפיל תזרים</div>
-            <div class="em-buy-price danger" id="em-res-fcf-low">$101.88 <span class="em-plus">⊕</span></div>
-
-            <div class="em-res-sub mt">תשואה שנתית צפויה במחיר הנוכחי ⓘ</div>
-            <div class="em-ret-val danger" id="em-res-ret-low">-7.59%</div>
-            
-            <span class="em-val-tag over" id="em-tag-low">מחיר יתר (Overvalued)</span>
-          </div>
-
-          <!-- Scenario Mid -->
-          <div class="em-result-card mid">
-            <div class="em-scenario-title">תרחיש בינוני (Mid)</div>
-            <div class="em-res-sub">מחיר יעד לפי מכפיל רווח</div>
-            <div class="em-buy-price danger" id="em-res-pm-mid">$315.97 <span class="em-plus">⊕</span></div>
-            
-            <div class="em-res-sub mt">מחיר יעד לפי מכפיל תזרים</div>
-            <div class="em-buy-price danger" id="em-res-fcf-mid">$191.24 <span class="em-plus">⊕</span></div>
-
-            <div class="em-res-sub mt">תשואה שנתית צפויה במחיר הנוכחי ⓘ</div>
-            <div class="em-ret-val danger" id="em-res-ret-mid">-0.30%</div>
-
-            <span class="em-val-tag over" id="em-tag-mid">מחיר יתר (Overvalued)</span>
-          </div>
-
-          <!-- Scenario High -->
-          <div class="em-result-card high">
-            <div class="em-scenario-title">תרחיש אופטימי (High)</div>
-            <div class="em-res-sub">מחיר יעד לפי מכפיל רווח</div>
-            <div class="em-buy-price success" id="em-res-pm-high">$556.83 <span class="em-plus">⊕</span></div>
-            
-            <div class="em-res-sub mt">מחיר יעד לפי מכפיל תזרים</div>
-            <div class="em-buy-price danger" id="em-res-fcf-high">$353.11 <span class="em-plus">⊕</span></div>
-
-            <div class="em-res-sub mt">תשואה שנתית צפויה במחיר הנוכחי ⓘ</div>
-            <div class="em-ret-val success" id="em-res-ret-high">6.94%</div>
-
-            <span class="em-val-tag fair" id="em-tag-high">מחיר הוגן (Fair Value)</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-};
-
-// Stock Financial Database & Live TradingView Auto-Fetch
-window.stockDatabase = {
-  "AAPL": { price: 226.05, rev: 385.6, shares: 15.3, roic: ["18.56%", "18.93%", "19.04%"], g: ["30.56%", "25.04%", "18.10%"], pm: ["49.92%", "43.78%", "41.47%"], fcf: ["25.61%", "24.77%", "22.98%"], gAssump: [6, 10, 14], pmAssump: [25, 27, 30], fcfAssump: [22, 25, 28], peAssump: [22, 26, 30], pfcfAssump: [22, 26, 30] },
-  "NVDA": { price: 128.25, rev: 96.3, shares: 24.6, roic: ["55.20%", "32.10%", "22.40%"], g: ["122.4%", "58.20%", "38.50%"], pm: ["55.30%", "48.10%", "36.20%"], fcf: ["45.20%", "38.50%", "28.10%"], gAssump: [15, 25, 35], pmAssump: [35, 42, 50], fcfAssump: [30, 38, 45], peAssump: [28, 35, 45], pfcfAssump: [28, 35, 45] },
-  "TSLA": { price: 210.15, rev: 96.8, shares: 3.19, roic: ["14.20%", "12.80%", "8.50%"], g: ["18.80%", "37.20%", "45.10%"], pm: ["14.40%", "12.10%", "9.20%"], fcf: ["8.50%", "7.20%", "5.10%"], gAssump: [10, 18, 25], pmAssump: [10, 14, 18], fcfAssump: [8, 12, 16], peAssump: [25, 40, 60], pfcfAssump: [25, 40, 60] },
-  "MSFT": { price: 421.40, rev: 245.1, shares: 7.43, roic: ["29.10%", "27.40%", "23.50%"], g: ["15.70%", "14.20%", "12.80%"], pm: ["36.20%", "35.10%", "33.40%"], fcf: ["30.10%", "29.20%", "28.50%"], gAssump: [9, 13, 17], pmAssump: [30, 34, 38], fcfAssump: [25, 28, 32], peAssump: [22, 27, 33], pfcfAssump: [22, 27, 33] },
-  "GOOGL": { price: 165.80, rev: 328.2, shares: 12.3, roic: ["26.40%", "23.10%", "20.50%"], g: ["13.80%", "15.40%", "17.10%"], pm: ["25.80%", "24.20%", "22.50%"], fcf: ["22.10%", "21.50%", "20.20%"], gAssump: [8, 12, 16], pmAssump: [20, 24, 28], fcfAssump: [18, 22, 25], peAssump: [18, 22, 26], pfcfAssump: [18, 22, 26] },
-  "AMZN": { price: 177.20, rev: 604.3, shares: 10.4, roic: ["18.20%", "14.50%", "11.80%"], g: ["12.50%", "16.80%", "21.20%"], pm: ["7.40%", "5.80%", "4.20%"], fcf: ["8.90%", "7.10%", "5.50%"], gAssump: [8, 13, 18], pmAssump: [6, 9, 12], fcfAssump: [7, 10, 14], peAssump: [25, 32, 42], pfcfAssump: [25, 32, 42] },
-  "META": { price: 532.50, rev: 149.8, shares: 2.53, roic: ["31.50%", "26.80%", "24.20%"], g: ["22.10%", "18.50%", "20.40%"], pm: ["33.80%", "30.40%", "28.10%"], fcf: ["28.50%", "26.20%", "24.10%"], gAssump: [9, 14, 20], pmAssump: [26, 30, 35], fcfAssump: [22, 26, 30], peAssump: [18, 24, 30], pfcfAssump: [18, 24, 30] },
-  "NFLX": { price: 685.20, rev: 36.5, shares: 0.43, roic: ["22.40%", "18.10%", "14.20%"], g: ["15.20%", "13.40%", "16.80%"], pm: ["20.50%", "17.20%", "12.80%"], fcf: ["18.20%", "15.10%", "10.40%"], gAssump: [8, 12, 16], pmAssump: [18, 22, 26], fcfAssump: [16, 20, 24], peAssump: [24, 30, 38], pfcfAssump: [24, 30, 38] },
-  "AMD": { price: 142.30, rev: 23.2, shares: 1.62, roic: ["8.50%", "12.40%", "10.20%"], g: ["9.20%", "24.50%", "28.10%"], pm: ["8.10%", "11.20%", "9.50%"], fcf: ["10.20%", "12.50%", "11.10%"], gAssump: [10, 16, 24], pmAssump: [12, 18, 24], fcfAssump: [10, 16, 22], peAssump: [22, 30, 40], pfcfAssump: [22, 30, 40] }
-};
-
-window.fetchStockData = async function(tickerInput) {
-  const ticker = (tickerInput || document.getElementById('em-ticker')?.value || '').trim().toUpperCase();
-  if (!ticker) return;
-
-  const statusEl = document.getElementById('em-status-badge');
-  if (statusEl) {
-    statusEl.style.display = 'inline-block';
-    statusEl.innerHTML = `⏳ מביא נתונים בזמן אמת עבור <b>${escHtml(ticker)}</b>...`;
-    statusEl.style.background = '#ffece3';
-    statusEl.style.color = '#d97706';
-  }
-
-  // 1. Check local pre-loaded financial database for 8-pillar fundamentals
-  const stock = window.stockDatabase[ticker];
-  const tvFrame = document.getElementById('em-tv-frame');
-  if (tvFrame) {
-    const isDark = document.documentElement.classList.contains('theme-dark');
-    const nextSrc = `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(ticker)}&interval=D&hidesidetoolbar=1&symboledit=1&saveimage=0&toolbarbg=f1f3f6&theme=${isDark ? 'dark' : 'light'}&style=1&timezone=Asia%2FJerusalem&locale=he_IL`;
-    if (tvFrame.dataset.sym !== ticker + '|' + (isDark ? 'd' : 'l')) {
-      tvFrame.dataset.sym = ticker + '|' + (isDark ? 'd' : 'l');
-      tvFrame.src = nextSrc;
-    }
-  }
-
-  if (stock) {
-    if (document.getElementById('em-price')) document.getElementById('em-price').value = stock.price;
-    if (document.getElementById('em-rev')) document.getElementById('em-rev').value = stock.rev;
-    if (document.getElementById('em-shares')) document.getElementById('em-shares').value = stock.shares;
-
-    // Assumptions Low, Mid, High
-    if (document.getElementById('em-g-low')) document.getElementById('em-g-low').value = stock.gAssump[0];
-    if (document.getElementById('em-g-mid')) document.getElementById('em-g-mid').value = stock.gAssump[1];
-    if (document.getElementById('em-g-high')) document.getElementById('em-g-high').value = stock.gAssump[2];
-
-    if (document.getElementById('em-pm-low')) document.getElementById('em-pm-low').value = stock.pmAssump[0];
-    if (document.getElementById('em-pm-mid')) document.getElementById('em-pm-mid').value = stock.pmAssump[1];
-    if (document.getElementById('em-pm-high')) document.getElementById('em-pm-high').value = stock.pmAssump[2];
-
-    if (document.getElementById('em-fcf-low')) document.getElementById('em-fcf-low').value = stock.fcfAssump[0];
-    if (document.getElementById('em-fcf-mid')) document.getElementById('em-fcf-mid').value = stock.fcfAssump[1];
-    if (document.getElementById('em-fcf-high')) document.getElementById('em-fcf-high').value = stock.fcfAssump[2];
-
-    if (document.getElementById('em-pe-low')) document.getElementById('em-pe-low').value = stock.peAssump[0];
-    if (document.getElementById('em-pe-mid')) document.getElementById('em-pe-mid').value = stock.peAssump[1];
-    if (document.getElementById('em-pe-high')) document.getElementById('em-pe-high').value = stock.peAssump[2];
-
-    if (document.getElementById('em-pfcf-low')) document.getElementById('em-pfcf-low').value = stock.pfcfAssump[0];
-    if (document.getElementById('em-pfcf-mid')) document.getElementById('em-pfcf-mid').value = stock.pfcfAssump[1];
-    if (document.getElementById('em-pfcf-high')) document.getElementById('em-pfcf-high').value = stock.pfcfAssump[2];
-    calculateEMValuation();
-  }
-
-  // 2. Fetch live market price via server endpoint (/api/stocks) to avoid browser CORS blocks
-  try {
-    const res = await fetch(`${API_BASE}/api/stocks?ticker=${encodeURIComponent(ticker)}`);
-    const data = res.ok ? await res.json() : null;
-    if (data && typeof data.price === 'number') {
-      if (document.getElementById('em-price')) document.getElementById('em-price').value = data.price.toFixed(2);
-      if (statusEl) {
-        const sign = Number(data.changePct) >= 0 ? '+' : '';
-        const pctTxt = typeof data.changePct === 'number' ? ` (${sign}${data.changePct.toFixed(2)}%)` : '';
-        statusEl.innerHTML = `✅ מחיר חי: $${data.price.toFixed(2)}${pctTxt} · <b>${escHtml(data.ticker || ticker)}</b>`;
-        statusEl.style.background = '#dcfce7';
-        statusEl.style.color = '#15803d';
-      }
-      calculateEMValuation();
-      return;
-    }
-  } catch (err) {}
-
-  if (stock) {
-    if (statusEl) {
-      statusEl.innerHTML = `✅ נתוני <b>${escHtml(ticker)}</b> נטענו!`;
-      statusEl.style.background = '#dcfce7';
-      statusEl.style.color = '#15803d';
-    }
-    calculateEMValuation();
-  } else if (statusEl) {
-    statusEl.innerHTML = `ℹ️ <b>${escHtml(ticker)}</b> - הזן נתונים ידנית למניה זו`;
-    statusEl.style.background = '#f1f5f9';
-    statusEl.style.color = '#475569';
-  }
-};
-
-// Global Event Listeners for Stock Auto-Fetch Input (debounced)
-let _emTickerTimer = null;
-document.addEventListener('input', function(e) {
-  if (e.target && e.target.id === 'em-ticker') {
-    clearTimeout(_emTickerTimer);
-    const val = e.target.value.trim().toUpperCase();
-    if (val.length >= 2) {
-      _emTickerTimer = setTimeout(() => fetchStockData(val), 450);
-    }
-  }
-});
-
-window.calculateEMValuation = function() {
-  const price = parseFloat(document.getElementById('em-price')?.value) || 220;
-  const revBillion = parseFloat(document.getElementById('em-rev')?.value) || 385.6;
-  const sharesBillion = parseFloat(document.getElementById('em-shares')?.value) || 15.3;
-
-  const calcScenario = (gKey, pmKey, fcfKey, peKey, pfcfKey, retKey, tagId, pmResId, fcfResId, retResId) => {
-    const g = (parseFloat(document.getElementById(gKey)?.value) || 10) / 100;
-    const pm = (parseFloat(document.getElementById(pmKey)?.value) || 35) / 100;
-    const fcf = (parseFloat(document.getElementById(fcfKey)?.value) || 20) / 100;
-    const pe = parseFloat(document.getElementById(peKey)?.value) || 20;
-    const pfcf = parseFloat(document.getElementById(pfcfKey)?.value) || 20;
-    const r = (parseFloat(document.getElementById(retKey)?.value) || 9) / 100;
-
-    const rev10 = revBillion * Math.pow(1 + g, 10);
-    const ni10 = rev10 * pm;
-    const fcf10 = rev10 * fcf;
-
-    const mcPE10 = ni10 * pe;
-    const mcFCF10 = fcf10 * pfcf;
-
-    const pricePE10 = mcPE10 / sharesBillion;
-    const priceFCF10 = mcFCF10 / sharesBillion;
-
-    const buyPricePM = pricePE10 / Math.pow(1 + r, 10);
-    const buyPriceFCF = priceFCF10 / Math.pow(1 + r, 10);
-
-    const retPEPct = (Math.pow(pricePE10 / price, 1 / 10) - 1) * 100;
-
-    const fmt = (val) => '$' + val.toFixed(2);
-
-    if (document.getElementById(pmResId)) document.getElementById(pmResId).innerHTML = fmt(buyPricePM) + ' <span style="font-size:16px;">⊕</span>';
-    if (document.getElementById(fcfResId)) document.getElementById(fcfResId).innerHTML = fmt(buyPriceFCF) + ' <span style="font-size:16px;">⊕</span>';
-    if (document.getElementById(retResId)) {
-      const el = document.getElementById(retResId);
-      el.textContent = retPEPct.toFixed(2) + '%';
-      el.style.color = retPEPct >= 0 ? '#10b981' : '#ef4444';
-    }
-
-    const tag = document.getElementById(tagId);
-    if (tag) {
-      if (price <= Math.min(buyPricePM, buyPriceFCF)) {
-        tag.className = 'em-val-tag under';
-        tag.textContent = 'מחיר חסר (Undervalued)';
-      } else if (price <= Math.max(buyPricePM, buyPriceFCF)) {
-        tag.className = 'em-val-tag fair';
-        tag.textContent = 'מחיר הוגן (Fair Value)';
-      } else {
-        tag.className = 'em-val-tag over';
-        tag.textContent = 'מחיר יתר (Overvalued)';
-      }
-    }
-  };
-
-  calcScenario('em-g-low', 'em-pm-low', 'em-fcf-low', 'em-pe-low', 'em-pfcf-low', 'em-ret-low', 'em-tag-low', 'em-res-pm-low', 'em-res-fcf-low', 'em-res-ret-low');
-  calcScenario('em-g-mid', 'em-pm-mid', 'em-fcf-mid', 'em-pe-mid', 'em-pfcf-mid', 'em-ret-mid', 'em-tag-mid', 'em-res-pm-mid', 'em-res-fcf-mid', 'em-res-ret-mid');
-  calcScenario('em-g-high', 'em-pm-high', 'em-fcf-high', 'em-pe-high', 'em-pfcf-high', 'em-ret-high', 'em-tag-high', 'em-res-pm-high', 'em-res-fcf-high', 'em-res-ret-high');
-};
-
-// ============================================================
-// עמוד מניות בסגנון CompaniesMarketCap (טבלת שווי שוק חיה + גרפי 30 יום)
-// ============================================================
-const CMC_LOGOS = {
-  AAPL: '<svg viewBox="0 0 32 32"><path fill="#111111" d="M21.9 17.1c0-2.8 2.3-4.2 2.4-4.3-1.3-1.9-3.3-2.2-4.1-2.2-1.7-.2-3.4 1-4.3 1-.9 0-2.3-1-3.7-1-1.9 0-3.7 1.1-4.7 2.8-2 3.5-.5 8.6 1.4 11.4 1 1.4 2.1 2.9 3.6 2.8 1.4-.1 2-.9 3.7-.9s2.2.9 3.7.9c1.5 0 2.5-1.4 3.5-2.8 1.1-1.6 1.5-3.1 1.6-3.2-.1 0-3.1-1.2-3.1-4.5zM19.1 8.7c.8-1 1.3-2.3 1.2-3.7-1.1.1-2.5.8-3.3 1.7-.7.8-1.4 2.2-1.2 3.5 1.3.1 2.5-.6 3.3-1.5z"/></svg>',
-  MSFT: '<svg viewBox="0 0 32 32"><rect x="4" y="4" width="11" height="11" fill="#f25022"/><rect x="17" y="4" width="11" height="11" fill="#7fba00"/><rect x="4" y="17" width="11" height="11" fill="#00a4ef"/><rect x="17" y="17" width="11" height="11" fill="#ffb900"/></svg>',
-  GOOG: '<svg viewBox="0 0 32 32"><path fill="#4285F4" d="M27.6 16.3c0-.9-.1-1.6-.2-2.3H16v4.5h6.6c-.3 1.5-1.2 2.9-2.6 3.8v3.1h4.2c2.4-2.3 3.4-5.6 3.4-9.1z"/><path fill="#34A853" d="M16 28c3.3 0 6-1.1 8-2.9l-4.2-3.1c-1.1.8-2.4 1.2-3.8 1.2-3 0-5.5-2-6.4-4.7H5.3v3.2C7.3 25.5 11.4 28 16 28z"/><path fill="#FBBC05" d="M9.6 18.5c-.2-.7-.4-1.6-.4-2.5s.2-1.8.4-2.5v-3.2H5.3C4.5 12 4 13.9 4 16s.5 4 1.3 5.7l4.3-3.2z"/><path fill="#EA4335" d="M16 8.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C21.9 5.2 19.2 4 16 4 11.4 4 7.3 6.5 5.3 10.3l4.3 3.2c.9-2.7 3.4-4.7 6.4-4.7z"/></svg>',
-  NVDA: '<svg viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="22" rx="4" fill="#76b900"/><path fill="#ffffff" d="M14.5 11.2c3.5-.3 6.5 2 8.1 4.7-1.9 2.6-4.7 4.4-7.9 4.4-2.6 0-4.8-1.4-6-3.3 1.1-3.3 3.3-5.6 5.8-5.8zm.3 2.4c-1.8.1-3.4 1.3-4.2 3 .9 1.3 2.4 2.1 4.1 2.1 1.9 0 3.7-1.1 4.9-2.6-1.1-1.5-2.9-2.6-4.8-2.5zm.2 1.6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>',
-  AMZN: '<svg viewBox="0 0 32 32"><path fill="#111111" d="M20.6 19.2c0 1 .1 1.8-.5 2.7-.4.7-1.1 1.1-1.9 1.1-1.1 0-1.7-.8-1.7-2 0-2.3 2.1-2.7 4.1-2.7v.9zm2.8 3.8c-.2.2-.5.2-.7.1-1-.8-1.2-1.2-1.8-2-1.7 1.7-2.9 2.2-5.1 2.2-2.6 0-4.6-1.6-4.6-4.8 0-2.5 1.4-4.2 3.3-5 1.7-.7 4.1-.9 5.9-1.1v-.4c0-.8.1-1.7-.4-2.4-.4-.6-1.2-.9-1.9-.9-1.3 0-2.5.7-2.8 2-.1.3-.3.6-.6.6l-3.2-.3c-.3-.1-.6-.3-.5-.7C11.5 7.4 14.3 6 17.5 6c1.8 0 4.2.5 5.6 1.8 1.8 1.7 1.6 3.9 1.6 6.3v5.7c0 1.7.7 2.5 1.4 3.4.2.3.3.7 0 .9l-2.7 2.3v-3.4z"/><path fill="#ff9900" d="M26.5 25.5c-3.2 2.4-7.8 3.6-11.8 3.6-5.6 0-10.6-2.1-14.4-5.5-.3-.3 0-.6.3-.4 4.1 2.4 9.2 3.8 14.4 3.8 3.5 0 7.4-.7 11-2.3.5-.2 1 .3.5.8z"/><path fill="#ff9900" d="M27.8 24c-.4-.5-2.7-.2-3.7-.1-.3 0-.4-.2-.1-.5 1.8-1.3 4.8-.9 5.1-.5.3.4-.1 3.5-1.8 5-.3.2-.5.1-.4-.2.4-.9 1.3-3.2.9-3.7z"/></svg>',
-  SPCX: '<svg viewBox="0 0 32 32"><path fill="#111111" d="M5 12h4.2l5.4 5.5c-1.3 1-2.5 2-3.6 3L5 12zm14.8 6.4 5.9 6H21.5l-4.2-4.3c.8-.6 1.6-1.2 2.5-1.7z"/><path fill="#111111" d="M6 24.4c5.5-5.6 12.8-10.2 22-12.8-6.4 3.4-13 8.1-18 12.8H6z"/></svg>',
-  TSM: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#f3f4f6" stroke="#d1d5db"/><path fill="#dc2626" d="M16 6l8 10-8 10-8-10 8-10z"/><text x="16" y="18.5" text-anchor="middle" font-size="6.8" font-weight="900" fill="#ffffff" font-family="Arial">tsmc</text></svg>',
-  META: '<svg viewBox="0 0 32 32"><path fill="none" stroke="#0668E1" stroke-width="3.2" stroke-linecap="round" d="M16 14.5c2.2-3.4 4.4-5.2 6.7-5.2 3.1 0 5.3 2.7 5.3 6.5 0 3.7-2 6.2-4.7 6.2-2.2 0-4.1-1.7-7.3-6.7-3.2 5-5.1 6.7-7.3 6.7C6 22 4 19.5 4 15.8c0-3.8 2.2-6.5 5.3-6.5 2.3 0 4.5 1.8 6.7 5.2z"/></svg>',
-  TSLA: '<svg viewBox="0 0 32 32"><rect x="3" y="3" width="26" height="26" rx="6" fill="#e82127"/><path fill="#ffffff" d="M16 25.5l2.3-13c2.4 0 3.2.3 3.4 1.3 0 0 1.7-.6 2.5-1.9-3.2-1.5-6.4-1.6-6.4-1.6L16 12.4l-1.8-2.1s-3.2.1-6.4 1.6c.8 1.3 2.5 1.9 2.5 1.9.2-1 1-1.3 3.4-1.3l2.3 13zM16 8.6c3.2 0 6.8.5 9.4 1.7.4-.8.6-1.2.6-1.2C22.9 7.8 19.5 7.2 16 7.2S9.1 7.8 6 9.1c0 0 .2.4.6 1.2 2.6-1.2 6.2-1.7 9.4-1.7z"/></svg>',
-  NFLX: '<svg viewBox="0 0 32 32"><rect x="3" y="3" width="26" height="26" rx="6" fill="#111111"/><path fill="#e50914" d="M10 6h4l8 20h-4l-8-20zm0 0h3.8v20H10V6zm8.2 0H22v20h-3.8V6z"/></svg>'
-};
-
-const CMC_COMPANIES = [
-  { ticker: 'AAPL', name: 'Apple', sharesB: 14.53, price: 354.05, chg: 1.31, revB: 412.5, earnB: 121.4, emp: 164000, pe: 34.8, div: 0.42, country: 'USA', flag: '🇺🇸', mv: 0, color: '#111111', spark: [350.7,348.5,355.6,354.9,356.3,352.8,351.9,352.5,349.2,342.6,349.1,354.1,355.6,358.5,354.0,351.2,351.0,346.9,345.9,349.5,354.05] },
-  { ticker: 'MSFT', name: 'Microsoft', sharesB: 7.425, price: 476.88, chg: 3.99, revB: 278.4, earnB: 104.2, emp: 228000, pe: 33.9, div: 0.71, country: 'USA', flag: '🇺🇸', mv: 1, color: '#00a4ef', spark: [545.2,533.2,521.1,523.0,523.9,518.0,506.2,508.3,498.3,484.5,492.5,496.1,489.9,492.9,487.2,475.5,476.5,467.1,450.0,458.6,476.88] },
-  { ticker: 'GOOG', name: 'Alphabet (Google)', sharesB: 12.29, price: 280.06, chg: -1.38, revB: 365.8, earnB: 112.6, emp: 183323, pe: 26.4, div: 0.45, country: 'USA', flag: '🇺🇸', mv: -1, color: '#4285F4', spark: [298.4,285.1,284.0,286.2,285.5,283.1,281.9,282.4,284.7,283.2,279.5,278.1,276.4,279.8,277.3,276.9,281.5,283.9,282.1,283.9,280.06] },
-  { ticker: 'NVDA', name: 'NVIDIA', sharesB: 24.14, price: 129.86, chg: -0.77, revB: 148.5, earnB: 82.9, emp: 32600, pe: 38.2, div: 0.03, country: 'USA', flag: '🇺🇸', mv: 0, color: '#76b900', spark: [146.2,144.8,141.9,140.5,139.2,137.4,136.0,134.8,133.1,131.5,128.4,132.7,131.9,131.2,130.6,129.8,130.9,130.4,130.8,130.87,129.86] },
-  { ticker: 'AMZN', name: 'Amazon', sharesB: 10.81, price: 259.43, chg: 1.63, revB: 651.2, earnB: 63.8, emp: 1551000, pe: 39.5, div: 0, country: 'USA', flag: '🇺🇸', mv: 0, color: '#ff9900', spark: [251.0,253.4,248.9,255.2,258.1,256.4,261.0,262.4,257.8,259.9,254.2,251.8,256.7,260.2,258.9,255.4,253.8,256.1,255.3,255.27,259.43] },
-  { ticker: 'SPCX', name: 'SpaceX', sharesB: 13.58, price: 135.12, chg: 5.40, revB: 15.8, earnB: 3.4, emp: 13000, pe: 0, div: 0, country: 'USA', flag: '🇺🇸', mv: 1, privateCo: true, color: '#111111', spark: [137.2,135.8,132.4,126.5,134.8,135.9,134.1,136.2,131.0,127.4,130.2,128.9,131.8,127.1,129.5,131.4,128.6,130.9,128.2,128.2,135.12] },
-  { ticker: 'TSM', name: 'TSMC', sharesB: 5.186, price: 337.64, chg: -0.93, revB: 98.4, earnB: 43.1, emp: 76478, pe: 28.6, div: 1.38, country: 'Taiwan', flag: '🇹🇼', mv: -1, color: '#dc2626', spark: [352.0,348.2,344.5,351.8,350.1,346.4,342.9,345.2,341.0,339.4,335.8,338.1,334.6,333.9,336.2,335.0,338.4,339.7,340.8,340.81,337.64] },
-  { ticker: 'META', name: 'Meta Platforms', sharesB: 2.53, price: 618.40, chg: 1.12, revB: 171.4, earnB: 64.9, emp: 74067, pe: 25.7, div: 0.34, country: 'USA', flag: '🇺🇸', mv: 0, color: '#0668E1', spark: [595,601,598,604,610,607,612,609,615,611,608,614,617,613,619,616,620,614,611,611.5,618.4] },
-  { ticker: 'AVGO', name: 'Broadcom', sharesB: 4.68, price: 238.50, chg: 1.85, revB: 56.2, earnB: 18.7, emp: 37000, pe: 42.1, div: 1.08, country: 'USA', flag: '🇺🇸', mv: 1, color: '#cc092f', spark: [221,224,223,227,229,226,231,233,230,228,232,235,234,236,233,235,237,234,233,234.1,238.5] },
-  { ticker: 'BRK-B', name: 'Berkshire Hathaway', sharesB: 2.16, price: 472.10, chg: 0.44, revB: 371.4, earnB: 89.5, emp: 396500, pe: 14.8, div: 0, country: 'USA', flag: '🇺🇸', mv: -1, color: '#1e3a8a', spark: [462,464,463,465,468,467,469,470,468,466,469,471,470,472,471,469,470,471,470,470.0,472.1] },
-  { ticker: 'TSLA', name: 'Tesla', sharesB: 3.21, price: 312.40, chg: 2.45, revB: 102.3, earnB: 12.8, emp: 140473, pe: 74.5, div: 0, country: 'USA', flag: '🇺🇸', mv: 0, color: '#e82127', spark: [288,292,295,291,298,304,301,299,305,308,303,300,306,310,307,304,308,306,304,304.9,312.4] },
-  { ticker: 'LLY', name: 'Eli Lilly', sharesB: 0.95, price: 842.30, chg: -0.62, revB: 48.9, earnB: 13.6, emp: 46000, pe: 58.4, div: 0.68, country: 'USA', flag: '🇺🇸', mv: 0, color: '#d52b1e', spark: [865,860,858,862,855,851,854,849,846,850,848,845,847,843,846,844,848,849,847,847.5,842.3] },
-  { ticker: 'WMT', name: 'Walmart', sharesB: 8.03, price: 96.80, chg: 0.88, revB: 681.0, earnB: 21.4, emp: 2100000, pe: 36.2, div: 0.92, country: 'USA', flag: '🇺🇸', mv: 0, color: '#0071ce', spark: [91.5,92.1,92.4,93.0,92.8,93.5,94.1,93.9,94.6,95.0,94.7,95.2,95.8,95.5,96.0,95.7,96.1,95.8,96.0,95.95,96.8] },
-  { ticker: 'JPM', name: 'JPMorgan Chase', sharesB: 2.82, price: 254.60, chg: 0.95, revB: 177.6, earnB: 58.5, emp: 316000, pe: 13.4, div: 2.05, country: 'USA', flag: '🇺🇸', mv: 0, color: '#115e9c', spark: [244,246,245,247,249,248,250,251,249,248,251,252,250,253,252,251,253,252,252,252.2,254.6] },
-  { ticker: 'V', name: 'Visa', sharesB: 1.98, price: 328.90, chg: 0.54, revB: 37.8, earnB: 20.4, emp: 31600, pe: 31.8, div: 0.74, country: 'USA', flag: '🇺🇸', mv: 0, color: '#1a1f71', spark: [318,319,321,320,322,324,323,325,324,326,325,327,326,328,327,326,327,328,327,327.1,328.9] },
-  { ticker: 'ORCL', name: 'Oracle', sharesB: 2.79, price: 186.40, chg: 1.74, revB: 56.8, earnB: 12.4, emp: 159000, pe: 41.2, div: 0.91, country: 'USA', flag: '🇺🇸', mv: 1, color: '#f80000', spark: [176,178,177,180,182,181,183,182,184,183,181,183,185,184,186,184,185,183,183,183.2,186.4] },
-  { ticker: 'MA', name: 'Mastercard', sharesB: 0.92, price: 542.10, chg: 0.61, revB: 29.1, earnB: 13.4, emp: 33400, pe: 37.1, div: 0.56, country: 'USA', flag: '🇺🇸', mv: -1, color: '#eb001b', spark: [528,530,529,532,535,534,536,538,537,535,538,540,539,541,540,538,539,540,539,538.8,542.1] },
-  { ticker: 'NFLX', name: 'Netflix', sharesB: 0.428, price: 968.50, chg: 1.42, revB: 41.2, earnB: 9.6, emp: 14000, pe: 44.6, div: 0, country: 'USA', flag: '🇺🇸', mv: 0, color: '#e50914', spark: [915,922,928,925,934,940,938,945,949,944,951,956,953,960,958,954,959,957,955,954.9,968.5] },
-  { ticker: 'XOM', name: 'Exxon Mobil', sharesB: 4.38, price: 114.20, chg: -0.48, revB: 344.6, earnB: 33.7, emp: 61500, pe: 14.2, div: 3.42, country: 'USA', flag: '🇺🇸', mv: 0, color: '#d91e2a', spark: [118,117.5,117,116.8,117.2,116.5,116,115.8,116.2,115.5,115,115.4,114.9,115.1,114.8,115.2,114.9,114.7,114.8,114.75,114.2] },
-  { ticker: 'COST', name: 'Costco', sharesB: 0.444, price: 988.20, chg: 0.73, revB: 264.1, earnB: 7.8, emp: 333000, pe: 55.4, div: 0.49, country: 'USA', flag: '🇺🇸', mv: 0, color: '#005daa', spark: [955,958,962,960,966,970,968,972,975,973,978,981,979,983,980,982,984,981,981,981.0,988.2] },
-  { ticker: 'ASML', name: 'ASML', sharesB: 0.393, price: 742.60, chg: -1.14, revB: 31.8, earnB: 8.4, emp: 43600, pe: 34.9, div: 0.94, country: 'Netherlands', flag: '🇳🇱', mv: 0, color: '#0f238c', spark: [768,764,760,762,758,755,759,754,750,752,748,751,747,749,746,748,751,750,751,751.2,742.6] },
-  { ticker: 'SAP', name: 'SAP', sharesB: 1.166, price: 274.30, chg: 0.84, revB: 37.9, earnB: 6.2, emp: 108100, pe: 49.2, div: 0.89, country: 'Germany', flag: '🇩🇪', mv: 1, color: '#008fd3', spark: [262,264,263,266,268,267,269,270,268,267,270,272,271,273,272,270,272,271,272,272.0,274.3] },
-  { ticker: 'AMD', name: 'AMD', sharesB: 1.623, price: 158.40, chg: -0.92, revB: 27.6, earnB: 3.1, emp: 26000, pe: 46.8, div: 0, country: 'USA', flag: '🇺🇸', mv: -1, color: '#009966', spark: [168,166,165,167,164,163,165,162,160,161,159,162,160,161,159,160,161,160,159.9,159.87,158.4] },
-  { ticker: 'PLTR', name: 'Palantir', sharesB: 2.28, price: 94.20, chg: 3.18, revB: 3.4, earnB: 0.72, emp: 3936, pe: 165.0, div: 0, country: 'USA', flag: '🇺🇸', mv: 2, color: '#111827', spark: [78,80,82,81,84,86,85,88,87,89,88,90,91,89,92,90,91,90,91.3,91.3,94.2] },
-  { ticker: 'BABA', name: 'Alibaba', sharesB: 2.39, price: 108.60, chg: 1.95, revB: 136.4, earnB: 16.8, emp: 198162, pe: 15.6, div: 1.12, country: 'China', flag: '🇨🇳', mv: 0, color: '#ff6a00', spark: [101,102,100,103,104,103,105,104,106,105,104,106,107,106,108,107,106,107,106.5,106.52,108.6] },
-  { ticker: 'CRM', name: 'Salesforce', sharesB: 0.962, price: 332.40, chg: 0.67, revB: 38.5, earnB: 6.4, emp: 72682, pe: 48.1, div: 0.51, country: 'USA', flag: '🇺🇸', mv: 0, color: '#00a1e0', spark: [321,323,322,325,327,326,328,329,327,326,329,330,328,331,330,329,331,330,330.2,330.18,332.4] },
-  { ticker: 'BAC', name: 'Bank of America', sharesB: 7.68, price: 46.80, chg: 0.52, revB: 103.2, earnB: 27.9, emp: 213000, pe: 13.1, div: 2.24, country: 'USA', flag: '🇺🇸', mv: 0, color: '#012169', spark: [45.1,45.3,45.2,45.6,45.8,45.7,46.0,46.1,45.9,45.8,46.2,46.4,46.3,46.5,46.4,46.3,46.5,46.6,46.55,46.56,46.8] },
-  { ticker: 'CHKP', name: 'Check Point', sharesB: 0.111, price: 214.50, chg: 0.89, revB: 2.6, earnB: 0.88, emp: 6400, pe: 26.8, div: 0, country: 'Israel', flag: '🇮🇱', mv: 1, color: '#e11d48', spark: [206,207,208,207,209,210,209,211,210,212,211,213,212,214,213,212,213,212,212.6,212.6,214.5] },
-  { ticker: 'TEVA', name: 'Teva Pharmaceutical', sharesB: 1.14, price: 21.85, chg: 1.39, revB: 16.5, earnB: 1.4, emp: 37000, pe: 17.8, div: 0, country: 'Israel', flag: '🇮🇱', mv: 0, color: '#0d9488', spark: [20.1,20.4,20.3,20.6,20.8,20.7,21.0,20.9,21.2,21.1,21.3,21.4,21.2,21.5,21.4,21.3,21.5,21.6,21.55,21.55,21.85] },
-  { ticker: 'WIX', name: 'Wix.com', sharesB: 0.055, price: 224.10, chg: 1.64, revB: 1.82, earnB: 0.19, emp: 5300, pe: 62.4, div: 0, country: 'Israel', flag: '🇮🇱', mv: 0, color: '#111111', spark: [210,212,211,214,216,215,218,217,219,218,220,221,219,222,221,220,221,220,220.5,220.48,224.1] }
-];
-
-const CMC_STATE = {
-  rankBy: 'mcap',
-  sortCol: 'metric',
-  sortDir: 'desc',
-  query: '',
-  showMore: false,
-  onlyStars: false,
-  quotes: {},
-  fetchedAt: 0,
-  loading: false
-};
-
-function cmcStarsGet() {
-  try { return JSON.parse(localStorage.getItem('bw_cmc_stars') || '{}') || {}; } catch (e) { return {}; }
-}
-function cmcStarToggle(ev, ticker) {
-  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-  const map = cmcStarsGet();
-  if (map[ticker]) delete map[ticker]; else map[ticker] = 1;
-  try { localStorage.setItem('bw_cmc_stars', JSON.stringify(map)); } catch (e) {}
-  cmcPaintTable();
-}
-
-function cmcFmtCap(billions) {
-  const b = Number(billions) || 0;
-  if (b >= 1000) return '$ ' + (b / 1000).toFixed(3) + ' T';
-  if (b >= 1) return '$ ' + b.toFixed(2) + ' B';
-  return '$ ' + (b * 1000).toFixed(0) + ' M';
-}
-
-function cmcLogoHTML(c) {
-  if (CMC_LOGOS[c.ticker]) return `<span class="cmc-logo">${CMC_LOGOS[c.ticker]}</span>`;
-  const ini = c.ticker.replace(/[^A-Z]/g, '').slice(0, 3) || c.name.slice(0, 2);
-  return `<span class="cmc-logo" style="background:${c.color || '#1f2937'};color:#fff;font-size:10.5px;font-weight:800;letter-spacing:-0.3px;">${escHtml(ini)}</span>`;
-}
-
-function cmcSparkSVG(arr) {
-  const pts = Array.isArray(arr) && arr.length >= 2 ? arr : [100, 100];
-  let min = pts[0], max = pts[0];
-  for (let i = 1; i < pts.length; i++) {
-    if (pts[i] < min) min = pts[i];
-    if (pts[i] > max) max = pts[i];
-  }
-  const span = (max - min) || 1;
-  const w = 124, h = 32, pad = 3;
-  const coords = pts.map((v, i) => {
-    const x = ((i / (pts.length - 1)) * (w - 4) + 2).toFixed(1);
-    const y = (h - pad - ((v - min) / span) * (h - pad * 2)).toFixed(1);
-    return `${x},${y}`;
-  }).join(' ');
-  const up = pts[pts.length - 1] >= pts[0];
-  const stroke = up ? '#16a34a' : '#dc2626';
-  return `<svg class="cmc-spark" viewBox="0 0 ${w} ${h}" fill="none" aria-hidden="true"><polyline points="${coords}" stroke="${stroke}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-}
-
-function cmcRowData(c) {
-  const q = CMC_STATE.quotes[c.ticker];
-  const price = q && typeof q.price === 'number' ? q.price : c.price;
-  const chg = q && typeof q.changePct === 'number' ? q.changePct : c.chg;
-  const spark = q && Array.isArray(q.spark) && q.spark.length >= 3 ? q.spark : c.spark;
-  const mcapB = price * c.sharesB;
-  const gainB = mcapB * (chg / (100 + chg || 100));
-  return { ...c, livePrice: price, liveChg: chg, liveSpark: spark, mcapB, gainB };
-}
-
-function cmcMetricLabel() {
-  switch (CMC_STATE.rankBy) {
-    case 'earnings': return 'Earnings';
-    case 'revenue': return 'Revenue';
-    case 'employees': return 'Employees';
-    case 'pe': return 'P/E ratio';
-    case 'dividend': return 'Dividend %';
-    case 'gain': return 'Mkt Cap gain';
-    default: return 'Market Cap';
-  }
-}
-
-function cmcMetricVal(r) {
-  switch (CMC_STATE.rankBy) {
-    case 'earnings': return r.earnB;
-    case 'revenue': return r.revB;
-    case 'employees': return r.emp;
-    case 'pe': return r.pe || 0;
-    case 'dividend': return r.div || 0;
-    case 'gain': return r.gainB;
-    default: return r.mcapB;
-  }
-}
-
-function cmcMetricFmt(r) {
-  switch (CMC_STATE.rankBy) {
-    case 'earnings': return cmcFmtCap(r.earnB);
-    case 'revenue': return cmcFmtCap(r.revB);
-    case 'employees': return Number(r.emp || 0).toLocaleString('en-US');
-    case 'pe': return r.pe > 0 ? r.pe.toFixed(1) : 'N/A';
-    case 'dividend': return r.div > 0 ? r.div.toFixed(2) + '%' : '—';
-    case 'gain': {
-      const sign = r.gainB >= 0 ? '+' : '-';
-      return sign + cmcFmtCap(Math.abs(r.gainB)).replace('$ ', '$');
-    }
-    default: return cmcFmtCap(r.mcapB);
-  }
-}
-
-function cmcSetRankBy(mode) {
-  CMC_STATE.rankBy = mode;
-  CMC_STATE.sortCol = 'metric';
-  CMC_STATE.sortDir = 'desc';
-  cmcPaintAll();
-}
-
-function cmcSortBy(col) {
-  if (CMC_STATE.sortCol === col) {
-    CMC_STATE.sortDir = CMC_STATE.sortDir === 'desc' ? 'asc' : 'desc';
-  } else {
-    CMC_STATE.sortCol = col;
-    CMC_STATE.sortDir = (col === 'name' || col === 'country' || col === 'rank') ? 'asc' : 'desc';
-  }
-  cmcPaintTable();
-}
-
-function cmcToggleMore() {
-  CMC_STATE.showMore = !CMC_STATE.showMore;
-  cmcPaintAll();
-  if (CMC_STATE.showMore) {
-    setTimeout(() => { const inp = document.getElementById('cmc-q-in'); if (inp) inp.focus(); }, 30);
-  }
-}
-
-function cmcToggleWatchlist() {
-  CMC_STATE.onlyStars = !CMC_STATE.onlyStars;
-  cmcPaintAll();
-}
-
-function cmcOnSearch(val) {
-  CMC_STATE.query = String(val || '');
-  cmcPaintTable();
-}
-
-function cmcExportCsv() {
-  const rows = CMC_COMPANIES.map(cmcRowData).sort((a, b) => b.mcapB - a.mcapB);
-  const lines = ['Rank,Ticker,Name,MarketCap_USD_B,Price_USD,Today_Pct,Country'];
-  rows.forEach((r, idx) => {
-    lines.push(`${idx + 1},${r.ticker},"${r.name.replace(/"/g, '""')}",${r.mcapB.toFixed(2)},${r.livePrice.toFixed(2)},${r.liveChg.toFixed(2)},${r.country}`);
-  });
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'largest-companies-marketcap.csv';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
-
-function cmcOpenDetail(ticker) {
-  const base = CMC_COMPANIES.find(c => c.ticker === ticker);
-  if (!base) return;
-  const r = cmcRowData(base);
-  document.getElementById('cmc-detail-modal')?.remove();
-  const isDark = document.documentElement.classList.contains('theme-dark');
-  const chgCls = r.liveChg >= 0 ? 'up' : 'dn';
-  // דף חברה מלא (לא חלון מעל הרשימה): מחליף את תוכן העמוד, עם כפתור חזרה לרשימה
-  const asPage = typeof mainContent !== 'undefined' && !!mainContent;
-  const modal = document.createElement('div');
-  modal.id = 'cmc-detail-modal';
-  modal.className = asPage ? 'cmc-detail-page' : 'cmc-modal';
-  if (!asPage) modal.onclick = ev => { if (ev.target === modal) modal.remove(); };
-  const closeJs = asPage ? 'stocksOpen()' : "document.getElementById('cmc-detail-modal').remove()";
-  modal.innerHTML = `
-    ${asPage ? `<div class="cmc-detail-back"><button type="button" class="cmc-pill" onclick="stocksOpen()">← Back to Largest Companies by Marketcap</button></div>` : ''}
-    <div class="cmc-modal-card"${asPage ? '' : ' role="dialog" aria-modal="true"'}>
-      <div class="cmc-modal-head">
-        <div class="cmc-co">
-          ${cmcLogoHTML(r)}
-          <div class="cmc-co-txt">
-            <span class="cmc-co-n" style="font-size:18px;">${escHtml(r.name)} <span style="color:#9ca3af;font-weight:500;font-size:14px;">(${escHtml(r.ticker)})</span></span>
-            <span class="cmc-co-t">${r.flag} ${escHtml(r.country)}${r.privateCo ? ' · Private Valuation' : ' · Live Market Data'}</span>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="cmc-modal-x" onclick="${closeJs}" aria-label="Close">×</button>
-        </div>
-      </div>
-      <div class="cmc-modal-stats">
-        <div class="cmc-mstat"><small>Market Cap</small><b>${cmcFmtCap(r.mcapB)}</b></div>
-        <div class="cmc-mstat"><small>Share Price</small><b>$${r.livePrice.toFixed(2)}</b></div>
-        <div class="cmc-mstat"><small>Today</small><b><span class="cmc-chg ${chgCls}"><i>${r.liveChg >= 0 ? '▲' : '▼'}</i> ${Math.abs(r.liveChg).toFixed(2)}%</span></b></div>
-        <div class="cmc-mstat"><small>Revenue (TTM)</small><b>${cmcFmtCap(r.revB)}</b></div>
-        <div class="cmc-mstat"><small>Earnings</small><b>${cmcFmtCap(r.earnB)}</b></div>
-        <div class="cmc-mstat"><small>P/E · Employees</small><b>${r.pe > 0 ? r.pe.toFixed(1) : '—'} · ${Number(r.emp).toLocaleString('en-US')}</b></div>
-      </div>
-      ${r.privateCo ? '' : `<div id="cmc-fin" class="cmc-fin"><div class="cmc-fin-load">Loading financial statements…</div></div>`}
-      ${r.privateCo ? `<div style="height:400px;background:${isDark ? '#0d1117' : '#ffffff'};"><div style="padding:36px 28px;text-align:center;"><div style="font-size:14px;color:#6b7280;margin-bottom:14px;">30-Day Secondary Market Valuation Trend (${escHtml(r.name)})</div><div style="max-width:520px;margin:0 auto;transform:scale(1.6);transform-origin:top center;">${cmcSparkSVG(r.liveSpark)}</div></div></div>` : ''}
-    </div>`;
-  if (asPage) {
-    mainContent.innerHTML = '';
-    const wrap = document.createElement('div');
-    wrap.className = 'stk-page';
-    wrap.appendChild(modal);
-    mainContent.appendChild(wrap);
-    window.scrollTo(0, 0);
-  } else document.body.appendChild(modal);
-  if (!r.privateCo) { CMC_FIN.row = r; cmcFinLoad(r.ticker, r.name); }
-}
-
-// ============================================================
-// דוחות כספיים בעמוד החברה (מ-/api/financials, נתוני SEC): תזרים מזומנים חופשי, הכנסות / רווח / רווח נקי.
-// שנתי — לכולם. רבעוני והורדת CSV — למנויי Plus (המנהל תמיד; משתמש עם users/{uid}/plus = true)
-// ============================================================
-const CMC_FIN = { ticker: '', name: '', data: null, fcfPeriod: 'yearly', incPeriod: 'yearly', showAll: false, series: { revenue: true, earnings: true, netIncome: true } };
-const CMC_SERIES = { revenue: ['Revenue', '#2f7bd9'], earnings: ['Earnings', '#ec6a3a'], netIncome: ['Net profit', '#1fae7a'] };
-let cmcPlusFlag = null;
-async function cmcPlusOn() {
-  if (typeof isAdmin === 'function' && isAdmin()) return true;
-  const u = auth.currentUser;
-  if (!u || u.isAnonymous) return false;
-  if (cmcPlusFlag && cmcPlusFlag.uid === u.uid) return cmcPlusFlag.on;
-  let on = false;
-  try { on = (await get(ref(db, `website/users/${u.uid}/plus`))).val() === true; } catch (e) {}
-  cmcPlusFlag = { uid: u.uid, on };
-  return on;
-}
-function cmcMoney(v, cur, digits) {
-  const sym = cur === 'USD' ? '$' : (cur + ' ');
-  const a = Math.abs(v), sign = v < 0 ? '-' : '';
-  const d = digits === undefined ? 2 : digits;
-  if (a >= 1e12) return sign + sym + (a / 1e12).toFixed(d) + ' T';
-  if (a >= 1e9) return sign + sym + (a / 1e9).toFixed(d) + ' B';
-  if (a >= 1e6) return sign + sym + (a / 1e6).toFixed(d) + ' M';
-  return sign + sym + a.toLocaleString('en-US');
-}
-const cmcPeriodLbl = (end, period) => { const d = new Date(end + 'T00:00:00Z'); return period === 'quarterly' ? d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }) + ' ' + d.getUTCFullYear() : String(d.getUTCFullYear()); };
-// שרת הדוחות רץ רק באתר החי — מכל כתובת אחרת (שרת במחשב, Firebase, בלי www) פונים אליו ישירות
-const CMC_FIN_BASE = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname) ? 'https://dirtysecret.online' : '';
-// מצב טעינה: שלד של גרף עם עמודות מהבהבות
-function cmcFinSkeleton(name) {
-  const bars = [18, 26, 22, 34, 30, 42, 38, 50, 46, 58, 54, 66, 62, 74, 70, 86];
-  return `<div class="cmc-fin-skel" aria-busy="true">
-    <div class="cmc-fin-skel-h">Free cash flow${name ? ' for ' + escHtml(name) : ''}</div>
-    <div class="cmc-fin-skel-sub"><span></span></div>
-    <div class="cmc-fin-skel-bars">${bars.map((h, i) => `<i style="height:${h}%;animation-delay:${(i * 0.06).toFixed(2)}s"></i>`).join('')}</div>
-    <div class="cmc-fin-skel-note">Loading financial statements from SEC filings…</div>
-  </div>`;
-}
-// מטמון דוחות כספיים: זיכרון + localStorage ל-12 שעות, וטעינה מוקדמת כשעוברים/נוגעים בשורה —
-// כך עמוד החברה נפתח מיד, בלי שלד טעינה ובלי "קפיצה" של רענון
-const CMC_FIN_CACHE = new Map();
-const CMC_FIN_TTL = 12 * 3600e3;
-function cmcFinHasData(d) { return d && ['fcf', 'revenue', 'earnings', 'netIncome'].some(k => d[k] && d[k].yearly && d[k].yearly.length); }
-function cmcFinCached(ticker) {
-  const m = CMC_FIN_CACHE.get(ticker);
-  if (m && m.data) return m.data;
-  try {
-    const raw = localStorage.getItem('bw_fin_' + ticker);
-    if (raw) {
-      const o = JSON.parse(raw);
-      if (o && Date.now() - o.at < CMC_FIN_TTL && cmcFinHasData(o.data)) { CMC_FIN_CACHE.set(ticker, { data: o.data }); return o.data; }
-      localStorage.removeItem('bw_fin_' + ticker);
-    }
-  } catch (e) {}
-  return null;
-}
-function cmcFinStore(ticker, data) {
-  CMC_FIN_CACHE.set(ticker, { data });
-  try {
-    localStorage.setItem('bw_fin_' + ticker, JSON.stringify({ at: Date.now(), data }));
-  } catch (e) {
-    // אין מקום: מנקים דוחות ישנים ומנסים פעם אחת
-    try { Object.keys(localStorage).filter(k => k.startsWith('bw_fin_')).forEach(k => localStorage.removeItem(k)); localStorage.setItem('bw_fin_' + ticker, JSON.stringify({ at: Date.now(), data })); } catch (e2) {}
-  }
-}
-function cmcFinFetch(ticker) {
-  const m = CMC_FIN_CACHE.get(ticker);
-  if (m && m.p) return m.p;
-  const p = (async () => {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
-      try {
-        const r = await fetch(`${CMC_FIN_BASE}/api/financials?ticker=${encodeURIComponent(ticker)}`, { signal: ctl.signal });
-        if (!r.ok) throw new Error('status ' + r.status);
-        const d = await r.json();
-        if (cmcFinHasData(d)) cmcFinStore(ticker, d); else CMC_FIN_CACHE.delete(ticker);
-        return d;
-      } catch (e) { if (attempt === 0) await new Promise(r => setTimeout(r, 1200)); }
-      finally { clearTimeout(t); }
-    }
-    CMC_FIN_CACHE.delete(ticker);
-    return null;
-  })();
-  CMC_FIN_CACHE.set(ticker, { p });
-  return p;
-}
-function cmcFinPrefetch(ticker) {
-  if (!ticker || cmcFinCached(ticker)) return;
-  const base = typeof CMC_COMPANIES !== 'undefined' && CMC_COMPANIES.find(c => c.ticker === ticker);
-  if (base && base.privateCo) return;
-  cmcFinFetch(ticker);
-}
-window.cmcFinPrefetch = cmcFinPrefetch;
-// טעינה מוקדמת: מעבר עכבר / נגיעה בשורה בטבלת המניות
-document.addEventListener('pointerover', ev => {
-  const tr = ev.target.closest && ev.target.closest('.cmc-tbl tbody tr[onclick]');
-  if (!tr || tr._finPf) return;
-  tr._finPf = 1;
-  const m = /cmcOpenDetail\('([^']+)'\)/.exec(tr.getAttribute('onclick') || '');
-  if (m) setTimeout(() => cmcFinPrefetch(m[1]), 60);
-}, { passive: true });
-document.addEventListener('touchstart', ev => {
-  const tr = ev.target.closest && ev.target.closest('.cmc-tbl tbody tr[onclick]');
-  const m = tr && /cmcOpenDetail\('([^']+)'\)/.exec(tr.getAttribute('onclick') || '');
-  if (m) cmcFinPrefetch(m[1]);
-}, { passive: true });
-
-async function cmcFinLoad(ticker, name) {
-  Object.assign(CMC_FIN, { ticker, name, data: null, fcfPeriod: 'yearly', incPeriod: 'yearly', showAll: false });
-  const box = () => document.getElementById('cmc-fin');
-  // כבר בזיכרון: מציירים מיד, בלי שלד טעינה
-  const cached = cmcFinCached(ticker);
-  if (cached) { CMC_FIN.data = cached; cmcFinRender(); return; }
-  if (box()) box().innerHTML = cmcFinSkeleton(name);
-  const get = async () => {
-    const d = await cmcFinFetch(ticker);
-    if (!d) throw new Error('no data');
-    return d;
-  };
-  const getOld = async () => {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
-    try {
-      const r = await fetch(`${CMC_FIN_BASE}/api/financials?ticker=${encodeURIComponent(ticker)}`, { signal: ctl.signal });
-      if (!r.ok) throw new Error('status ' + r.status);
-      return await r.json();
-    } finally { clearTimeout(t); }
-  };
-  let data = null;
-  for (let attempt = 0; attempt < 2 && !data; attempt++) {
-    try { data = await get(); } catch (e) { if (attempt === 0) await new Promise(r => setTimeout(r, 1200)); }
-    if (CMC_FIN.ticker !== ticker) return;
-  }
-  if (data && ['fcf', 'revenue', 'earnings', 'netIncome'].some(k => data[k] && data[k].yearly && data[k].yearly.length)) {
-    CMC_FIN.data = data;
-    cmcFinRender();
-    return;
-  }
-  // לא הצליח (או שאין לחברה דוחות ב-SEC): כרטיס מעוצב עם אפשרות לנסות שוב
-  if (box()) box().innerHTML = `<div class="cmc-fin-empty">
-    <div class="cmc-fin-empty-ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></svg></div>
-    <div class="cmc-fin-empty-t">${data ? `No SEC financial filings for ${escHtml(name || ticker)}` : 'Couldn’t load the financial statements'}</div>
-    <div class="cmc-fin-empty-s">${data ? 'This company doesn’t file yearly reports with the SEC, so there are no charts to show.' : 'The connection to the filings server was interrupted. It usually works on the next try.'}</div>
-    ${data ? '' : `<button type="button" class="cmc-fin-retry" onclick="cmcFinLoad('${escHtml(ticker)}', ${escHtml(JSON.stringify(name || ''))})">↻ Try again</button>`}
-  </div>`;
-}
-// גרף עמודות (אחד או כמה מדדים זה ליד זה), עם קווי רשת, ערכים בצד ותוויות שנים
-function cmcBarsSVG(labels, groups, cur) {
-  const W = 960, H = 380, L = 72, R = 12, T = 64, B = 40;   // רווח למעלה — לערך ולשנה שמופיעים במעבר עם העכבר
-  const vals = groups.flatMap(g => g.vals).filter(v => typeof v === 'number');
-  if (!vals.length) return '<div class="cmc-fin-load">No data</div>';
-  let max = Math.max(0, ...vals), min = Math.min(0, ...vals);
-  const raw = (max - min) / 4 || 1, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
-  max = Math.ceil(max / step) * step; min = Math.floor(min / step) * step;
-  const y = v => T + (max - v) / (max - min || 1) * (H - T - B);
-  const n = labels.length, slot = (W - L - R) / n, gw = Math.min(slot * 0.72, groups.length * 26), bw = gw / groups.length;
-  let s = `<svg class="cmc-bars" viewBox="0 0 ${W} ${H}" role="img">`;
-  for (let v = min; v <= max + step / 2; v += step) s += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="${v === 0 ? 'zero' : 'grid'}"/><text x="${L - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" class="ax">${v === 0 ? '0' : cmcMoney(v, cur, 0).replace(' ', '')}</text>`;
-  const every = Math.ceil(n / 12);
-  labels.forEach((lb, i) => {
-    const x0 = L + i * slot + (slot - gw) / 2, cx = L + i * slot + slot / 2;
-    // כל עמודה (או קבוצת עמודות) בתוך אזור שלם: מעבר עם העכבר או נגיעה מציגים למעלה את הערך והתקופה, עם קו ונקודה
-    const present = groups.map(g => g.vals[i]).filter(v => typeof v === 'number');
-    const topV = present.length ? Math.max(...present.map(v => Math.max(v, 0))) : 0;
-    const anchor = cx > W - 90 ? 'end' : cx < L + 60 ? 'start' : 'middle', tx = anchor === 'end' ? cx + 4 : anchor === 'start' ? cx - 4 : cx;
-    const tipVal = groups.length === 1 ? cmcMoney(present[0], cur).replace(' ', '') : groups.map(g => typeof g.vals[i] === 'number' ? cmcMoney(g.vals[i], cur, 1).replace(' ', '') : '').filter(Boolean).join(' · ');
-    s += `<g class="slot" onclick="this.parentNode.querySelectorAll('.slot.on').forEach(e=>{if(e!==this)e.classList.remove('on')});this.classList.toggle('on')">`;
-    s += `<rect class="hit" x="${(L + i * slot).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${H - B}" fill="transparent"/>`;
-    groups.forEach((g, k) => {
-      const v = g.vals[i]; if (typeof v !== 'number') return;
-      const top = y(Math.max(v, 0)), h = Math.max(1, Math.abs(y(v) - y(0)));
-      s += `<rect x="${(x0 + k * bw + 1).toFixed(1)}" y="${top.toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${g.color}"/>`;
-    });
-    if (present.length) s += `<g class="tip"><line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${T - 4}" y2="${y(topV).toFixed(1)}"/><circle cx="${cx.toFixed(1)}" cy="${y(topV).toFixed(1)}" r="4"/><text x="${tx.toFixed(1)}" y="${T - 32}" text-anchor="${anchor}" class="tv">${escHtml(tipVal)}</text><text x="${tx.toFixed(1)}" y="${T - 12}" text-anchor="${anchor}" class="tl">${escHtml(lb)}</text></g>`;
-    s += '</g>';
-    if (i === n - 1 || (i % every === 0 && n - 1 - i >= every)) s += `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" class="ax">${escHtml(lb)}</text>`;
-  });
-  return s + '</svg>';
-}
-function cmcFinToggle(which, period) {
-  const lock = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
-  return `<div class="cmc-seg"><button type="button" class="${period === 'yearly' ? 'on' : ''}" onclick="cmcFinPeriod('${which}','yearly')">Yearly</button><button type="button" class="${period === 'quarterly' ? 'on' : ''}" onclick="cmcFinPeriod('${which}','quarterly')">Quarterly <i class="cmc-lock">${lock}</i></button></div>`;
-}
-function cmcFinRender() {
-  const box = document.getElementById('cmc-fin'), d = CMC_FIN.data; if (!box || !d) return;
-  const cur = d.currency || 'USD', name = escHtml(CMC_FIN.name || d.name), tk = escHtml(CMC_FIN.ticker);
-  // תזרים מזומנים חופשי
-  const fcf = d.fcf[CMC_FIN.fcfPeriod] || [], fy = d.fcf.yearly || [], last = fy[fy.length - 1];
-  const fcfChart = cmcBarsSVG(fcf.map(x => cmcPeriodLbl(x.end, CMC_FIN.fcfPeriod)), [{ name: 'Free cash flow', color: '#f5a300', vals: fcf.map(x => x.val) }], cur);
-  const rows = fy.map((x, i) => ({ ...x, chg: i && fy[i - 1].val ? (x.val - fy[i - 1].val) / Math.abs(fy[i - 1].val) * 100 : null })).reverse();
-  const shown = CMC_FIN.showAll ? rows : rows.slice(0, 5);
-  const lock = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
-  const table = `<div class="cmc-fin-th"><h3>Free cash flow by year</h3><button type="button" class="cmc-csv" onclick="cmcFinCsv()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>Download CSV <i class="cmc-lock">${lock}</i></button></div>
-    <table class="cmc-fin-tbl"><thead><tr><th>Year</th><th class="r">Period end</th><th class="r">Free cash flow</th><th class="r">Change</th></tr></thead><tbody>
-    ${shown.map(x => `<tr><td>${new Date(x.end + 'T00:00:00Z').getUTCFullYear()}</td><td class="r">${new Date(x.end + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</td><td class="r">${cmcMoney(x.val, cur)}</td><td class="r ${x.chg === null ? '' : x.chg >= 0 ? 'up' : 'dn'}">${x.chg === null ? '—' : x.chg.toFixed(2) + '%'}</td></tr>`).join('')}
-    </tbody></table>
-    ${rows.length > 5 ? `<div class="cmc-fin-more"><button type="button" onclick="CMC_FIN.showAll=!CMC_FIN.showAll;cmcFinRender()">${CMC_FIN.showAll ? 'Show less' : 'Show all'}</button></div>` : ''}`;
-  // הכנסות / רווח / רווח נקי
-  const ip = CMC_FIN.incPeriod, keys = Object.keys(CMC_SERIES).filter(k => CMC_FIN.series[k]);
-  const ends = [...new Set(keys.flatMap(k => (d[k][ip] || []).map(x => x.end)))].sort();
-  const endsUse = ip === 'yearly' ? ends.slice(-20) : ends.slice(-16);
-  const groups = keys.map(k => { const m = new Map((d[k][ip] || []).map(x => [x.end, x.val])); return { name: CMC_SERIES[k][0], color: CMC_SERIES[k][1], vals: endsUse.map(e => m.has(e) ? m.get(e) : null) }; });
-  const legend = Object.keys(CMC_SERIES).map(k => CMC_FIN.series[k]
-    ? `<span class="cmc-lg"><i style="background:${CMC_SERIES[k][1]}"></i>${CMC_SERIES[k][0]}<button type="button" aria-label="Hide ${CMC_SERIES[k][0]}" onclick="cmcFinSeries('${k}')">×</button></span>` : '').join('')
-    + (Object.keys(CMC_SERIES).some(k => !CMC_FIN.series[k]) ? `<button type="button" class="cmc-lg-add" onclick="cmcFinSeries('*')">+ Add</button>` : '');
-  box.innerHTML = `
-    ${''/* מפת הרווחים הוסרה מעמוד החברה לבקשת הבעלים — נשארה בכפתור Profit map. להחזרה: cmcPmHTML(d, CMC_FIN.name || d.name, CMC_FIN.ticker) */}
-    <section class="cmc-fin-sec">
-      <div class="cmc-fin-head"><div><h2>Free cash flow for ${name} (${tk})</h2>${last ? `<div class="cmc-fin-sub">Free cash flow in ${new Date(last.end + 'T00:00:00Z').getUTCFullYear()}: <mark>${cmcMoney(last.val, cur).replace(' B', ' Billion').replace(' T', ' Trillion').replace(' M', ' Million')} ${escHtml(cur)}</mark></div>` : ''}</div>${cmcFinToggle('fcf', CMC_FIN.fcfPeriod)}</div>
-      ${fcfChart}
-      ${table}
-    </section>
-    <p class="cmc-fin-src">Source: SEC EDGAR filings (10-K / 10-Q / 20-F). Free cash flow = operating cash flow − capital expenditures.</p>`;
-  // טבלת 8 הפילרים הוסרה מהדף לבקשת הבעלים (הפונקציות cmcValHTML/cmcValCalc נשארו, להחזרה: להוסיף ${cmcValHTML(d)} כאן ו-cmcValCalc())
-}
-
-// ============================================================
-// ניתוח 8 הפילרים בתוך דף החברה: היסטוריה מדוחות ה-SEC + הנחות (שמרני/בינוני/אופטימי) → מחיר יעד ותשואה צפויה
-// ============================================================
-function cmcValHist(d) {
-  const by = k => new Map(((d[k] && d[k].yearly) || []).map(x => [x.end.slice(0, 4), x.val]));
-  const rev = by('revenue'), ni = by('netIncome'), fcf = by('fcf');
-  const years = [...rev.keys()].sort();
-  const n = years.length, lastY = years[n - 1];
-  const cagr = span => { if (n < 2) return null; const a = rev.get(years[Math.max(0, n - 1 - span)]), b = rev.get(lastY), s = Math.min(span, n - 1); return a > 0 && b > 0 ? (Math.pow(b / a, 1 / s) - 1) * 100 : null; };
-  const avgMargin = (m, span) => { const ys = years.slice(-span).filter(y => m.has(y) && rev.get(y) > 0); return ys.length ? ys.reduce((s, y) => s + m.get(y) / rev.get(y), 0) / ys.length * 100 : null; };
-  return {
-    lastRev: rev.get(lastY) || 0,
-    g: [cagr(1), cagr(5), cagr(10)],
-    pm: [avgMargin(ni, 1), avgMargin(ni, 5), avgMargin(ni, 10)],
-    fcf: [avgMargin(fcf, 1), avgMargin(fcf, 5), avgMargin(fcf, 10)]
-  };
-}
-function cmcValDefaults(h, r) {
-  const rnd = v => Math.round(v), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const g5 = h.g[1] ?? h.g[0] ?? 8, pm = h.pm[1] ?? h.pm[0] ?? 10, fm = h.fcf[1] ?? h.fcf[0] ?? 8;
-  const gBase = clamp(g5, 2, 30), pmBase = clamp(pm, 1, 60), fmBase = clamp(fm, 1, 60);
-  const pe = r && r.pe > 0 ? clamp(r.pe, 8, 45) : 20;
-  return {
-    g: [rnd(gBase * 0.6), rnd(gBase * 0.85), rnd(gBase * 1.1)].map(v => Math.max(1, v)),
-    pm: [rnd(pmBase * 0.85), rnd(pmBase), rnd(pmBase * 1.1)].map(v => Math.max(1, v)),
-    fcf: [rnd(fmBase * 0.85), rnd(fmBase), rnd(fmBase * 1.1)].map(v => Math.max(1, v)),
-    pe: [rnd(pe * 0.65), rnd(pe * 0.8), rnd(pe)],
-    pfcf: [rnd(pe * 0.65), rnd(pe * 0.8), rnd(pe)],
-    ret: [9, 9, 9]
-  };
-}
-function cmcValHTML(d) {
-  const r = CMC_FIN.row; if (!r || !(r.livePrice > 0) || !(r.sharesB > 0)) return '';
-  const h = cmcValHist(d); if (!(h.lastRev > 0)) return '';
-  if (!CMC_FIN.val || CMC_FIN.val.ticker !== CMC_FIN.ticker) CMC_FIN.val = { ticker: CMC_FIN.ticker, ...cmcValDefaults(h, r) };
-  CMC_FIN.hist = h;
-  const v = CMC_FIN.val, pct = x => x === null || x === undefined || !isFinite(x) ? '-' : x.toFixed(2) + '%';
-  const inp = (k, i, sfx) => `<td class="cmc-val-in"><input type="number" inputmode="decimal" step="any" value="${v[k][i]}" oninput="cmcValSet('${k}',${i},this.value)" aria-label="${k} ${['שמרני', 'בינוני', 'אופטימי'][i]}">${sfx ? '<small>%</small>' : ''}</td>`;
-  const row = (label, hist, k, sfx) => `<tr><th scope="row">${label}</th>${(hist || [null, null, null]).map(x => `<td class="cmc-val-h">${hist ? pct(x) : '-'}</td>`).join('')}${[0, 1, 2].map(i => inp(k, i, sfx)).join('')}</tr>`;
-  const card = (i, cls, title) => `<div class="cmc-val-card ${cls}" id="cmc-val-c${i}">
-      <div class="cmc-val-ct">${title}</div>
-      <div class="cmc-val-cs">מחיר יעד לפי מכפיל רווח</div><div class="cmc-val-p" data-k="pe">—</div>
-      <div class="cmc-val-cs">מחיר יעד לפי מכפיל תזרים</div><div class="cmc-val-p" data-k="fcf">—</div>
-      <div class="cmc-val-cs">תשואה שנתית צפויה במחיר הנוכחי</div><div class="cmc-val-r">—</div>
-      <span class="cmc-val-tag">—</span>
-    </div>`;
-  return `<section class="cmc-fin-sec cmc-val" dir="rtl">
-    <div class="cmc-val-banner"><span>ניתוח מניות ושיווי משקל</span><span>הנחות היסוד שלי</span></div>
-    <div class="cmc-val-scroll"><table class="cmc-val-tbl">
-      <thead><tr><th>מדד פיננסי</th><th>שנה 1</th><th>5 שנים</th><th>10 שנים</th><th>שמרני</th><th>בינוני</th><th>אופטימי</th></tr></thead>
-      <tbody>
-        ${row('צמיחה בהכנסות (%)', h.g, 'g', true)}
-        ${row('שולי רווח נקי (%)', h.pm, 'pm', true)}
-        ${row('שולי תזרים מזומנים חופשי (%)', h.fcf, 'fcf', true)}
-        ${row('מכפיל רווח צפוי (P/E)', null, 'pe', false)}
-        ${row('מכפיל תזרים מזומנים צפוי (P/FCF)', null, 'pfcf', false)}
-        ${row('תשואה שנתית מבוקשת (%)', null, 'ret', true)}
-      </tbody>
-    </table></div>
-    <div class="cmc-val-btnw"><button type="button" class="cmc-val-btn" onclick="cmcValCalc(true)">נתח מניה ומצא מחיר קנייה יעד</button>
-      <button type="button" class="cmc-val-reset" onclick="CMC_FIN.val=null;cmcFinRender()">↺ איפוס להנחות מהדוחות</button></div>
-    <div class="cmc-val-cards">${card(0, 'low', 'תרחיש שמרני (LOW)')}${card(1, 'mid', 'תרחיש בינוני (MID)')}${card(2, 'high', 'תרחיש אופטימי (HIGH)')}</div>
-    <p class="cmc-val-note">מחיר נוכחי $${r.livePrice.toFixed(2)} · הכנסות אחרונות ${cmcMoney(h.lastRev, 'USD')} · ${r.sharesB.toFixed(2)} מיליארד מניות. הנתונים ההיסטוריים מחושבים מהדוחות; ההנחות ניתנות לעריכה.</p>
-  </section>`;
-}
-function cmcValSet(k, i, val) {
-  if (!CMC_FIN.val) return;
-  const n = parseFloat(val);
-  if (isFinite(n)) { CMC_FIN.val[k][i] = n; cmcValCalc(); }
-}
-// אותה נוסחה כמו במחשבון: הכנסות בעוד 10 שנים × שולי רווח/תזרים × מכפיל ÷ מניות, מהוון בתשואה המבוקשת
-function cmcValCalc(flash) {
-  const r = CMC_FIN.row, v = CMC_FIN.val, h = CMC_FIN.hist; if (!r || !v || !h) return;
-  const price = r.livePrice, revB = h.lastRev / 1e9, shares = r.sharesB;
-  [0, 1, 2].forEach(i => {
-    const el = document.getElementById('cmc-val-c' + i); if (!el) return;
-    const g = v.g[i] / 100, ret = v.ret[i] / 100, rev10 = revB * Math.pow(1 + g, 10);
-    const p10pe = rev10 * (v.pm[i] / 100) * v.pe[i] / shares, p10fcf = rev10 * (v.fcf[i] / 100) * v.pfcf[i] / shares;
-    const buyPe = p10pe / Math.pow(1 + ret, 10), buyFcf = p10fcf / Math.pow(1 + ret, 10);
-    const exp = p10pe > 0 ? (Math.pow(p10pe / price, 1 / 10) - 1) * 100 : -100;
-    el.querySelector('[data-k=pe]').textContent = '$' + buyPe.toFixed(2);
-    el.querySelector('[data-k=fcf]').textContent = '$' + buyFcf.toFixed(2);
-    const rv = el.querySelector('.cmc-val-r'); rv.textContent = exp.toFixed(2) + '%'; rv.className = 'cmc-val-r ' + (exp >= 0 ? 'up' : 'dn');
-    const tag = el.querySelector('.cmc-val-tag');
-    const state = price <= Math.min(buyPe, buyFcf) ? ['under', 'מחיר חסר (Undervalued)'] : price <= Math.max(buyPe, buyFcf) ? ['fair', 'מחיר הוגן (Fair Value)'] : ['over', 'מחיר יתר (Overvalued)'];
-    tag.className = 'cmc-val-tag ' + state[0]; tag.textContent = state[1];
-    if (flash) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
-  });
-}
-// ============================================================
-// מפת רווחים (Sankey) — דוח רווח והפסד של תקופה מהדוחות ב-SEC:
-// הכנסות → רווח גולמי / עלות המכר → רווח תפעולי / הוצאות תפעול (מו״פ, שיווק והנהלה, אחר) → רווח נקי (מס, ריבית ואחר)
-// ============================================================
-const CMC_PM = { period: 'quarterly', idx: -1 };
-const CMC_PM_C = { g: '#3f9a36', gl: 'rgba(76,163,64,.42)', r: '#c0312b', rl: 'rgba(214,96,88,.5)', k: '#111111', kl: 'rgba(140,140,140,.55)' };
-function cmcPmVal(d, k, p, end) {
-  const src = k === 'revenue' || k === 'netIncome' ? d[k] : (d.is && d.is[k]);
-  const f = src && (src[p] || []).find(x => x.end === end);
-  return f ? f.val : null;
-}
-function cmcPmModel(d, p, end) {
-  if (!end) return null;
-  const v = k => cmcPmVal(d, k, p, end);
-  const rev = v('revenue'); if (!(rev > 0)) return null;
-  let cost = v('costRev'), gross = v('gross');
-  if (gross == null && cost != null) gross = rev - cost;
-  if (cost == null && gross != null) cost = rev - gross;
-  if (gross == null || gross > rev * 1.001 || cost < 0) { gross = rev; cost = 0; }   // בלי עלות מכר (בנקים וכו׳)
-  const pretax = v('pretax'), net = v('netIncome');
-  let tax = v('tax'), op = v('opIncome');
-  if (net == null) return null;
-  if (tax == null) tax = pretax != null ? pretax - net : 0;
-  if (op == null || op > gross * 1.001) op = pretax != null ? pretax : net + tax;
-  const opex = Math.max(0, gross - op);
-  let rnd = Math.max(0, v('rnd') || 0), sga = v('sga');
-  if (sga == null) sga = (v('sm') || 0) + (v('ga') || 0);
-  sga = Math.max(0, sga || 0);
-  if (rnd + sga > opex * 1.02) { rnd = 0; sga = 0; }
-  const other = Math.max(0, opex - rnd - sga);
-  const nonOp = (pretax != null ? pretax : net + tax) - op;
-  return { end, rev, cost, gross, op, opex, rnd, sga, other, tax, nonOp, net };
-}
-function cmcPmPrev(d, p, end) {
-  const t = new Date(end).getTime() - 365 * 864e5;
-  let best = null;
-  (d.revenue[p] || []).forEach(x => { const dd = Math.abs(new Date(x.end).getTime() - t); if (dd < 25 * 864e5 && (!best || dd < best.dd)) best = { end: x.end, dd }; });
-  return best ? cmcPmModel(d, p, best.end) : null;
-}
-function cmcPmEnds(d, p) { return (d.revenue[p] || []).map(x => x.end).filter(e => cmcPmModel(d, p, e)); }
-function cmcPmLabel(d, p, end) {
-  const f = d.fiscal && d.fiscal[(p === 'yearly' ? 'y|' : 'q|') + end];
-  if (f) return f;
-  const dt = new Date(end + 'T00:00:00Z');
-  return p === 'yearly' ? 'FY' + String(dt.getUTCFullYear()).slice(-2) : dt.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }) + ' ' + dt.getUTCFullYear();
-}
-// השרטוט: עמודות (צמתים) ופסים מעוקלים ביניהן, בעובי לפי הסכום
-function cmcSankeySVG(m, pv, cur) {
-  const C = CMC_PM_C, NW = 32, W = 1080;
-  const k = 300 / m.rev, h = v => v > 0 ? Math.max(2, v * k) : 0;
-  const sym = cur === 'USD' ? '$' : cur + ' ';
-  const fm = v => { const a = Math.abs(v); return sym + (a >= 1e12 ? (a / 1e12).toFixed(1) + 'T' : a >= 1e9 ? (a / 1e9).toFixed(1) + 'B' : (a / 1e6).toFixed(0) + 'M'); };
-  const neg = v => '(' + fm(v) + ')';
-  const pct = (a, b) => b ? a / b * 100 : 0;
-  const pp = (key) => { if (!pv) return ''; const x = pct(m[key], m.rev) - pct(pv[key], pv.rev); const r = Math.round(x); return (r < 0 ? '(' + Math.abs(r) + 'pp)' : '+' + r + 'pp') + ' Y/Y'; };
-  const yoy = (a, b) => { if (!b) return ''; const x = Math.round((a - b) / Math.abs(b) * 100); return (x < 0 ? '(' + Math.abs(x) + '%)' : '+' + x + '%') + ' Y/Y'; };
-  const band = (xa, ya, xb, yb, th, col) => { if (!(th > 0.4)) return ''; const mx = (xa + xb) / 2; return `<path d="M${xa},${ya.toFixed(1)} C${mx},${ya.toFixed(1)} ${mx},${yb.toFixed(1)} ${xb},${yb.toFixed(1)} L${xb},${(yb + th).toFixed(1)} C${mx},${(yb + th).toFixed(1)} ${mx},${(ya + th).toFixed(1)} ${xa},${(ya + th).toFixed(1)} Z" fill="${col}"/>`; };
-  const node = (x, y, hh, col, w) => hh > 0 ? `<rect x="${x}" y="${y.toFixed(1)}" width="${w || NW}" height="${hh.toFixed(1)}" fill="${col}"/>` : '';
-  // תווית: שורות (טקסט, מחלקה) — n=שם, v=סכום, s=שורה משנית
-  const label = (x, y, anchor, lines) => lines.filter(l => l && l[0]).map((l, i) => `<text x="${x}" y="${(y + lines.slice(0, i).filter(q => q && q[0]).reduce((a, q) => a + (q[1] === 's' ? 19 : 25), 0)).toFixed(1)}" text-anchor="${anchor}" class="pm-${l[1]}${l[2] ? ' ' + l[2] : ''}">${escHtml(l[0])}</text>`).join('');
-  const x0 = 70, x1 = 350, x2 = 620, x3 = 860;
-  let s = '', maxY = 0;
-  const bottom = y => { maxY = Math.max(maxY, y); };
-
-  // הכנסות
-  const yRev = 210, hRev = h(m.rev);
-  s += label(x0 + NW / 2, yRev - 66, 'middle', [['Revenue', 'n'], [fm(m.rev), 'v'], [pv ? yoy(m.rev, pv.rev) : '', 's']]);
-  const hasCost = m.cost > 0;
-  // רווח גולמי ועלות המכר
-  const yGross = 180, hGross = h(m.gross), yCost = yGross + hGross + 110, hCost = h(m.cost);
-  const G = hasCost ? { x: x1, y: yGross, h: hGross } : { x: x0, y: yRev, h: hRev };
-  if (hasCost) {
-    s += band(x0 + NW, yRev, x1, yGross, hGross, C.gl) + band(x0 + NW, yRev + hGross, x1, yCost, hCost, C.rl);
-    s += label(x1 + NW / 2, yGross - 86, 'middle', [['Gross profit', 'n', 'g'], [fm(m.gross), 'v', 'g'], [Math.round(pct(m.gross, m.rev)) + '% margin', 's'], [pp('gross'), 's']]);
-    s += label(x1 + NW / 2, yCost + hCost + 26, 'middle', [['Cost of revenue', 'n', 'r'], [neg(m.cost), 'v', 'r']]);
-    bottom(yCost + hCost + 60);
-  }
-  // רווח תפעולי והוצאות תפעול
-  const opPos = m.op > 0, hOp = opPos ? h(m.op) : 0, yOp = 120;
-  // צד הרווח: מה יוצא מהרווח התפעולי (מס, ריבית) ומה נכנס לרווח הנקי (ריבית/הכנסות אחרות, הטבת מס)
-  const taxOut = m.tax > 0 ? m.tax : 0, taxIn = m.tax < 0 ? -m.tax : 0;
-  const nonOut = m.nonOp < 0 ? -m.nonOp : 0, nonIn = m.nonOp > 0 ? m.nonOp : 0;
-  const toNet = opPos ? Math.max(0, m.op - taxOut - nonOut) : 0;
-  const netPos = m.net > 0;
-  const yNet = 90, hNetFlow = h(toNet) + h(nonIn) + h(taxIn), hNet = netPos ? Math.max(hNetFlow, 2) : 0;
-  let yAfterNet = yNet + hNet + 60;
-  if (opPos) {
-    s += label(x2 + NW / 2, yOp - 86, 'middle', [['Operating profit', 'n', 'g'], [fm(m.op), 'v', 'g'], [Math.round(pct(m.op, m.rev)) + '% margin', 's'], [pp('op'), 's']]);
-    if (netPos) {
-      // ריבית והכנסות אחרות (נכנס) — צומת קטן מעל
-      if (nonIn > 0) { const xs = x2 + 120, ys = yNet - 34; s += node(xs, ys, h(nonIn), C.g, 22) + band(xs + 22, ys, x3, yNet, h(nonIn), C.gl) + label(xs + 11, ys - 52, 'middle', [['Interest & other', 's', 'g b'], [fm(nonIn), 's', 'g']]); }
-      s += band(x2 + NW, yOp, x3, yNet + h(nonIn), h(toNet), C.gl);
-      if (taxIn > 0) { const xs = x2 + 120, ys = yNet + hNet + 26; s += node(xs, ys, h(taxIn), C.g, 22) + band(xs + 22, ys, x3, yNet + h(nonIn) + h(toNet), h(taxIn), C.gl) + label(xs + 11, ys + h(taxIn) + 22, 'middle', [['Tax benefit', 's', 'g b'], [fm(taxIn), 's', 'g']]); yAfterNet = Math.max(yAfterNet, ys + h(taxIn) + 70); }
-    }
-    // מס וריבית (יוצא) — צמתים אדומים מתחת לרווח הנקי
-    let yo = yOp + h(toNet), yt = yAfterNet;
-    [[taxOut, 'Tax'], [nonOut, 'Interest & other']].forEach(([val, nm]) => {
-      if (!(val > 0)) return;
-      s += band(x2 + NW, yo, x3, yt, h(val), C.rl) + node(x3, yt, h(val), C.r);
-      s += label(x3 + NW + 12, yt + h(val) / 2 - 4, 'start', [[nm, 'n', 'r'], [neg(val), 's', 'r'], [Math.round(pct(val, m.rev)) + '% of revenue', 's']]);
-      yo += h(val); yt += h(val) + 70;
-    });
-    yAfterNet = yt;
-  } else {
-    s += label(x2 + NW / 2, yOp, 'middle', [['Operating loss', 'n', 'r'], [neg(m.op), 'v', 'r']]);
-  }
-  if (netPos) {
-    s += node(x3, yNet, hNet, C.g);
-    s += label(x3 + NW + 12, yNet + 8, 'start', [['Net profit', 'n', 'g'], [fm(m.net), 'v', 'g'], [Math.round(pct(m.net, m.rev)) + '% margin', 's'], [pp('net'), 's']]);
-  } else {
-    s += label(x3 + NW / 2, yNet + 10, 'middle', [['Net loss', 'n', 'r'], [neg(m.net), 'v', 'r']]);
-  }
-  // הוצאות תפעול ופירוטן
-  const hOpex = h(m.opex);
-  const yOpex = Math.max(G.y + hOp + 120, yOp + hOp + 150);
-  if (m.opex > 0) {
-    s += band(G.x + NW, G.y + hOp, x2, yOpex, Math.min(hOpex, G.h - hOp), C.rl) + node(x2, yOpex, hOpex, C.r);
-    s += label(x2 + NW / 2, yOpex + hOpex + 26, 'middle', [['Operating expenses', 'n', 'r'], [neg(m.opex), 'v', 'r']]);
-    bottom(yOpex + hOpex + 70);
-    // פירוט רק כשיש (מו״פ / שיווק והנהלה); בלי פירוט — אין טעם בצומת כפול
-    const kids = m.rnd || m.sga ? [[m.rnd, 'R&D', 'rnd'], [m.sga, 'SG&A', 'sga'], [m.other, 'Other', 'other']].filter(x => x[0] > m.rev * 0.004) : [];
-    let yc = Math.max(yOpex - 20, yAfterNet), yo = yOpex;
-    kids.forEach(([val, nm, key]) => {
-      s += band(x2 + NW, yo, x3, yc, h(val), C.rl) + node(x3, yc, h(val), C.r);
-      s += label(x3 + NW + 12, yc + h(val) / 2 - 18, 'start', [[nm, 'n', 'r'], [neg(val), 's', 'r'], [Math.round(pct(val, m.rev)) + '% of revenue', 's'], [pv ? pp(key) : '', 's']]);
-      yo += h(val); yc += h(val) + 84;
-      bottom(yc);
-    });
-  }
-  // צמתי העמודות (מצוירים אחרי הפסים, שיהיו מעליהם)
-  s += node(x0, yRev, hRev, C.k);
-  if (hasCost) s += node(x1, yGross, hGross, C.g) + node(x1, yCost, hCost, C.r);
-  if (opPos) s += node(x2, yOp, hOp, C.g);
-  bottom(yRev + hRev + 40);
-  const TOP = 50;   // מקום לתוויות שמעל הצמתים העליונים
-  const H = Math.ceil(maxY + 20 + TOP);
-  return `<svg class="pm-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Income statement flow"><g transform="translate(0,${TOP})">${s}</g></svg>`;
-}
-function cmcPmHTML(d, name, ticker) {
-  if (!d || !d.revenue) return '';
-  const p = CMC_PM.period, ends = cmcPmEnds(d, p);
-  if (!ends.length) return '';
-  const idx = CMC_PM.idx < 0 || CMC_PM.idx >= ends.length ? ends.length - 1 : CMC_PM.idx;
-  const end = ends[idx], m = cmcPmModel(d, p, end), pv = cmcPmPrev(d, p, end);
-  const lbl = cmcPmLabel(d, p, end);
-  const seg = `<div class="cmc-seg"><button type="button" class="${p === 'quarterly' ? 'on' : ''}" onclick="cmcPmSet('quarterly')">Quarterly</button><button type="button" class="${p === 'yearly' ? 'on' : ''}" onclick="cmcPmSet('yearly')">Yearly</button></div>`;
-  const nav = `<div class="pm-nav"><button type="button" ${idx <= 0 ? 'disabled' : ''} onclick="cmcPmStep(-1)" aria-label="Previous period">‹</button><span>${escHtml(lbl)}</span><button type="button" ${idx >= ends.length - 1 ? 'disabled' : ''} onclick="cmcPmStep(1)" aria-label="Next period">›</button></div>`;
-  CMC_PM.idx = idx;
-  return `<section class="cmc-fin-sec pm-sec" id="cmc-pm">
-    <div class="pm-top">${nav}${seg}</div>
-    <h2 class="pm-title">${escHtml(name)} ${escHtml(lbl)} Income Statement</h2>
-    <div class="pm-sub">Period ended ${new Date(end + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })} · ${escHtml(ticker)} · ${escHtml(d.currency || 'USD')}</div>
-    <div class="pm-scroll">${cmcSankeySVG(m, pv, d.currency || 'USD')}</div>
-    <p class="pm-note">Source: SEC filings (10-Q / 10-K). Y/Y compares to the same period a year earlier.</p>
-  </section>`;
-}
-// רינדור מחדש — בדף החברה או בעמוד "Profit map"
-function cmcPmRerender() {
-  if (document.getElementById('cmc-pm-page')) return cmcPmPageRender();
-  cmcFinRender();
-}
-function cmcPmSet(p) { CMC_PM.period = p; CMC_PM.idx = -1; cmcPmRerender(); }
-function cmcPmStep(dlt) { CMC_PM.idx += dlt; cmcPmRerender(); }
-// עמוד מלא "Profit map": בחירת חברה מהרשימה + המפה
-const CMC_PM_PAGE = { ticker: 'AAPL', data: null, cache: {} };
-async function cmcOpenProfitMap(ticker) {
-  if (typeof mainContent === 'undefined' || !mainContent) return;
-  CMC_PM_PAGE.ticker = ticker || CMC_PM_PAGE.ticker || 'AAPL';
-  CMC_PM.idx = -1;
-  const opts = CMC_COMPANIES.filter(c => !c.privateCo).map(c => `<option value="${escHtml(c.ticker)}"${c.ticker === CMC_PM_PAGE.ticker ? ' selected' : ''}>${escHtml(c.name)} (${escHtml(c.ticker)})</option>`).join('');
-  mainContent.innerHTML = `<div class="stk-page"><div class="cmc-detail-page" id="cmc-pm-page">
-    <div class="cmc-detail-back pm-pagebar"><button type="button" class="cmc-pill" onclick="stocksOpen()">← Back to Largest Companies by Marketcap</button>
-      <select class="pm-pick" onchange="cmcOpenProfitMap(this.value)" aria-label="Company">${opts}</select></div>
-    <div class="cmc-modal-card"><div id="cmc-pm-box">${cmcFinSkeleton('')}</div></div>
-  </div></div>`;
-  window.scrollTo(0, 0);
-  const t = CMC_PM_PAGE.ticker;
-  let data = CMC_PM_PAGE.cache[t] || null;
-  for (let attempt = 0; attempt < 2 && !data; attempt++) {
-    try { const r = await fetch(`${CMC_FIN_BASE}/api/financials?ticker=${encodeURIComponent(t)}`); if (r.ok) data = await r.json(); } catch (e) {}
-    if (!data && attempt === 0) await new Promise(r => setTimeout(r, 1200));
-  }
-  if (CMC_PM_PAGE.ticker !== t) return;
-  if (data) CMC_PM_PAGE.cache[t] = data;
-  CMC_PM_PAGE.data = data;
-  cmcPmPageRender();
-}
-function cmcPmPageRender() {
-  const box = document.getElementById('cmc-pm-box'); if (!box) return;
-  const d = CMC_PM_PAGE.data, co = CMC_COMPANIES.find(c => c.ticker === CMC_PM_PAGE.ticker);
-  const html = d ? cmcPmHTML(d, co ? co.name : d.name, CMC_PM_PAGE.ticker) : '';
-  box.innerHTML = html || `<div class="cmc-fin-empty"><div class="cmc-fin-empty-t">${d ? 'No income statement in SEC filings for this company' : 'Couldn’t load the financial statements'}</div>${d ? '' : `<button type="button" class="cmc-fin-retry" onclick="cmcOpenProfitMap('${escHtml(CMC_PM_PAGE.ticker)}')">↻ Try again</button>`}</div>`;
-}
-
-async function cmcFinPeriod(which, period) {
-  if (period === 'quarterly' && !(await cmcPlusOn())) { cmcPlusOpen(); return; }
-  CMC_FIN[which === 'fcf' ? 'fcfPeriod' : 'incPeriod'] = period;
-  cmcFinRender();
-}
-function cmcFinSeries(k) {
-  if (k === '*') Object.keys(CMC_FIN.series).forEach(x => { CMC_FIN.series[x] = true; });
-  else CMC_FIN.series[k] = false;
-  cmcFinRender();
-}
-async function cmcFinCsv() {
-  if (!(await cmcPlusOn())) { cmcPlusOpen(); return; }
-  const d = CMC_FIN.data; if (!d) return;
-  const lines = ['Period,Period end,Revenue,Earnings,Net profit,Free cash flow'];
-  ['yearly', 'quarterly'].forEach(p => {
-    const ends = [...new Set(['revenue', 'earnings', 'netIncome', 'fcf'].flatMap(k => (d[k][p] || []).map(x => x.end)))].sort();
-    const val = (k, e) => { const x = (d[k][p] || []).find(y => y.end === e); return x ? x.val : ''; };
-    ends.forEach(e => lines.push(`${p === 'yearly' ? 'Year' : 'Quarter'},${e},${val('revenue', e)},${val('earnings', e)},${val('netIncome', e)},${val('fcf', e)}`));
-  });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
-  a.download = `${CMC_FIN.ticker}-financials.csv`; document.body.appendChild(a); a.click(); a.remove();
-}
-// חלון Plus: מה כלול, שנתי מול חודשי — "Get Plus" מוביל לעמוד המנוי של האתר
-const CMC_PLUS_PRICE = { get year() { return typeof PRO_YEAR_ILS !== 'undefined' ? PRO_YEAR_ILS : 192; }, get month() { return typeof PRO_MONTH_ILS !== 'undefined' ? PRO_MONTH_ILS : 20; } };   // אותם מחירים כמו בעמוד המנוי
-function cmcPlusOpen() {
-  document.getElementById('cmc-plus')?.remove();
-  const save = Math.round((1 - CMC_PLUS_PRICE.year / (CMC_PLUS_PRICE.month * 12)) * 100);
-  const ok = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  const m = document.createElement('div'); m.id = 'cmc-plus'; m.className = 'cmc-plus';
-  m.onclick = e => { if (e.target === m) m.remove(); };
-  m.innerHTML = `<div class="cmc-plus-card" role="dialog" aria-modal="true" aria-label="Plus">
-    <button type="button" class="cmc-plus-x" onclick="document.getElementById('cmc-plus').remove()" aria-label="Close">×</button>
-    <h2>Shituf Ra'ayonot Plus</h2>
-    <p>This is part of Plus.</p>
-    <ul>${['Quarterly financials', 'Revenue, earnings and cash flow charts by quarter', 'CSV download of the tables', 'Watchlist and screener on detailed financials', 'No ads'].map(t => `<li>${ok}${t}</li>`).join('')}</ul>
-    <div class="cmc-plans">
-      <div class="cmc-plan best"><b>Yearly <span>Save ${save}%</span></b><div class="pr">₪${CMC_PLUS_PRICE.year} <small>per year</small></div><small>₪${(CMC_PLUS_PRICE.year / 12).toFixed(2)} per month, billed yearly</small><button type="button" onclick="cmcPlusGo('year')">Get Plus</button></div>
-      <div class="cmc-plan"><b>Monthly</b><div class="pr">₪${CMC_PLUS_PRICE.month} <small>per month</small></div><small>3-day free trial, then ₪${CMC_PLUS_PRICE.month} every month</small><button type="button" onclick="cmcPlusGo('month')">Get Plus</button></div>
-    </div>
-    <p class="cmc-plus-fine">Cancel anytime.</p>
-  </div>`;
-  document.body.appendChild(m);
-  // כללים כלליים באתר מזיזים את כפתור הסגירה — מקבעים אותו בפינה הימנית העליונה
-  const px = m.querySelector('.cmc-plus-x');
-  if (px) { px.style.setProperty('position', 'absolute', 'important'); px.style.setProperty('right', '12px', 'important'); px.style.setProperty('left', 'auto', 'important'); px.style.setProperty('top', '12px', 'important'); }
-}
-function cmcPlusGo(plan) {
-  document.getElementById('cmc-plus')?.remove();
-  document.getElementById('cmc-detail-modal')?.remove();
-  try { localStorage.setItem('bw_plus_plan', plan); } catch (e) {}
-  if (typeof navigateToPage === 'function') navigateToPage('page-subscription-main');
-}
-Object.assign(window, { cmcPmSet, cmcPmStep, cmcOpenProfitMap, cmcFinLoad, cmcValSet, cmcValCalc, cmcFinPeriod, cmcFinSeries, cmcFinCsv, cmcFinRender, cmcPlusOpen, cmcPlusGo, CMC_FIN });
-
-function cmcOpenCalculator(ticker) {
-  if (typeof mainContent === 'undefined' || !mainContent) return;
-  mainContent.innerHTML = `<div class="stk-page"><div style="max-width:1150px;margin:0 auto;padding:8px 20px 0;direction:ltr;"><button type="button" class="cmc-pill" onclick="stocksOpen()">← Back to Largest Companies by Marketcap</button></div>${window.buildEverythingMoneyPage()}</div>`;
-  const inp = document.getElementById('em-ticker');
-  if (inp && ticker) inp.value = ticker;
-  try { window.fetchStockData(ticker || 'AAPL'); } catch (e) {}
-  try { window.calculateEMValuation(); } catch (e) {}
-}
-
-function cmcPaintTable() {
-  const tbody = document.getElementById('cmc-tbody');
-  const thead = document.getElementById('cmc-thead');
-  if (!tbody || !thead) return;
-  const stars = cmcStarsGet();
-
-  // דירוג בסיס לפי המדד הנבחר ב-"Rank by"
-  const ranked = CMC_COMPANIES.map(cmcRowData)
-    .sort((a, b) => cmcMetricVal(b) - cmcMetricVal(a))
-    .map((r, idx) => ({ ...r, rank: idx + 1 }));
-
-  // עדכון שווי השוק הכולל בכותרת (145.839T בסיס עולמי מעודכן עם תזוזת המובילות)
-  const topSumT = ranked.reduce((s, r) => s + r.mcapB, 0) / 1000;
-  const globalCapEl = document.getElementById('cmc-total-cap');
-  if (globalCapEl) globalCapEl.textContent = '$' + (112.4 + topSumT).toFixed(3) + ' T';
-
-  const q = CMC_STATE.query.trim().toLowerCase();
-  let list = ranked.filter(r => {
-    if (CMC_STATE.onlyStars && !stars[r.ticker]) return false;
-    if (!q) return true;
-    return r.name.toLowerCase().includes(q) || r.ticker.toLowerCase().includes(q) || r.country.toLowerCase().includes(q);
-  });
-
-  const dir = CMC_STATE.sortDir === 'asc' ? 1 : -1;
-  list.sort((a, b) => {
-    switch (CMC_STATE.sortCol) {
-      case 'rank': return (a.rank - b.rank) * dir;
-      case 'name': return a.name.localeCompare(b.name) * dir;
-      case 'price': return (a.livePrice - b.livePrice) * dir;
-      case 'today': return (a.liveChg - b.liveChg) * dir;
-      case 'country': return a.country.localeCompare(b.country) * dir;
-      default: return (cmcMetricVal(a) - cmcMetricVal(b)) * dir;
-    }
-  });
-
-  const th = (col, lbl, cls = '') => {
-    const on = CMC_STATE.sortCol === col;
-    // חיצי מיון קטנים בצמוד לכותרת (SVG — בלי אימוג׳י ↕ שנראה כמו ריבוע באייפון)
-    const up = on && CMC_STATE.sortDir === 'asc', dn = on && CMC_STATE.sortDir !== 'asc';
-    const arr = `<svg viewBox="0 0 8 12" aria-hidden="true"><path d="M4 1L7 4.5H1z" fill="currentColor" opacity="${up ? 1 : on ? .25 : .45}"/><path d="M4 11L1 7.5h6z" fill="currentColor" opacity="${dn ? 1 : on ? .25 : .45}"/></svg>`;
-    return `<th class="${cls}${on ? ' sorted' : ''}" onclick="cmcSortBy('${col}')"><span class="cmc-thl">${lbl}<span class="cmc-arr">${arr}</span></span></th>`;
-  };
-
-  thead.innerHTML = `<tr>
-    <th class="no-sort" style="width:38px;"></th>
-    ${th('rank', 'Rank', 'cmc-th-r')}
-    ${th('name', 'Name')}
-    ${th('metric', cmcMetricLabel(), 'cmc-th-r')}
-    ${th('price', 'Price', 'cmc-th-r')}
-    ${th('today', 'Today', 'cmc-th-r')}
-    <th class="cmc-th-c no-sort">Price (30 days)</th>
-    ${th('country', 'Country')}
-  </tr>`;
-
-  if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="8" style="padding:36px;text-align:center;color:#6b7280;">No matching companies found.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = list.map(r => {
-    const starred = !!stars[r.ticker];
-    const mvHTML = r.mv > 0
-      ? `<span class="cmc-mv up">▲${r.mv}</span>`
-      : r.mv < 0
-        ? `<span class="cmc-mv dn">▼${Math.abs(r.mv)}</span>`
-        : '';
-    const isUp = r.liveChg >= 0;
-    return `<tr onclick="cmcOpenDetail('${escHtml(r.ticker)}')">
-      <td class="cmc-td-star" onclick="cmcStarToggle(event,'${escHtml(r.ticker)}')"><button type="button" class="cmc-star${starred ? ' on' : ''}" aria-label="Watchlist">${starred ? '★' : '☆'}</button></td>
-      <td class="cmc-td-rank">${mvHTML}${r.rank}</td>
-      <td class="cmc-td-name"><div class="cmc-co">${cmcLogoHTML(r)}<div class="cmc-co-txt"><span class="cmc-co-n">${escHtml(r.name)}</span><span class="cmc-co-t">${escHtml(r.ticker)}</span></div></div></td>
-      <td class="cmc-td-cap">${cmcMetricFmt(r)}</td>
-      <td class="cmc-td-price"><span class="cmc-px">$${r.livePrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><span class="cmc-px-chg ${isUp ? 'up' : 'dn'}">${isUp ? '▲' : '▼'} ${Math.abs(r.liveChg).toFixed(2)}%</span></td>
-      <td class="cmc-td-today"><span class="cmc-chg ${isUp ? 'up' : 'dn'}"><i>${isUp ? '▲' : '▼'}</i> ${Math.abs(r.liveChg).toFixed(2)}%</span></td>
-      <td class="cmc-td-spark">${cmcSparkSVG(r.liveSpark)}</td>
-      <td class="cmc-td-country"><span class="cmc-flag">${r.flag}</span>${escHtml(r.country)}</td>
-    </tr>`;
-  }).join('');
-  cmcRepaint(tbody);
-}
-// ספארי (אייפון ומק) לפעמים לא מצייר תוכן שנוסף לדף ארוך — נשאר אזור לבן עד גלילה.
-// מכריחים חישוב וציור מחדש של הטבלה ושל אזור התוכן אחרי כל עדכון.
-function cmcRepaint(el) {
-  try {
-    const card = el && el.closest ? (el.closest('.cmc-card') || el) : null;
-    const mc = document.getElementById('mainContent');
-    [card, mc].forEach(x => { if (x) { x.style.webkitTransform = 'translateZ(0)'; void x.offsetHeight; } });
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      [card, mc].forEach(x => { if (x) x.style.webkitTransform = ''; });
-      window.dispatchEvent(new Event('resize'));
-    }));
-  } catch (e) {}
-}
-
-function cmcPaintAll() {
-  const host = document.getElementById('cmc-root');
-  if (!host) return;
-  const pill = (id, lbl) => `<button type="button" class="cmc-pill${CMC_STATE.rankBy === id && !CMC_STATE.onlyStars ? ' on' : ''}" onclick="CMC_STATE.onlyStars=false;cmcSetRankBy('${id}')">${lbl}</button>`;
-  host.innerHTML = `
-    <div class="cmc-hero">
-      <h1>Largest Companies by Marketcap</h1>
-      <div class="cmc-sub">
-        <span>Companies: <b>11,124</b></span>
-        <span>total market cap: <b class="cmc-cap-u" id="cmc-total-cap">$145.839 T</b></span>
-        <span class="cmc-tools">
-          <button type="button" class="cmc-ic-btn" onclick="cmcFetchLive(true)" title="Refresh live prices" aria-label="Refresh live prices">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
-          </button>
-          <button type="button" class="cmc-ic-btn" onclick="cmcExportCsv()" title="Download CSV" aria-label="Download CSV">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          </button>
-        </span>
-      </div>
-      <div class="cmc-rankby">
-        <span class="cmc-rankby-lbl">Rank by</span>
-        ${pill('mcap', 'Market Cap')}
-        ${pill('earnings', 'Earnings')}
-        ${pill('revenue', 'Revenue')}
-        ${pill('employees', 'Employees')}
-        ${pill('pe', 'P/E ratio')}
-        ${pill('dividend', 'Dividend %')}
-        ${pill('gain', 'Market Cap gain')}
-        <button type="button" class="cmc-pill" onclick="cmcOpenProfitMap('AAPL')">Profit map</button>
-        <button type="button" class="cmc-pill${CMC_STATE.onlyStars ? ' on' : ''}" onclick="cmcToggleWatchlist()">★ Watchlist</button>
-        <button type="button" class="cmc-pill${CMC_STATE.showMore ? ' on' : ''}" onclick="cmcToggleMore()">More +</button>
-      </div>
-      ${CMC_STATE.showMore ? `<div class="cmc-search-row"><input id="cmc-q-in" type="search" class="cmc-search-in" placeholder="Search company, ticker or country..." value="${escHtml(CMC_STATE.query)}" oninput="cmcOnSearch(this.value)"></div>` : ''}
-    </div>
-    <div class="cmc-card">
-      <table class="cmc-tbl">
-        <thead id="cmc-thead"></thead>
-        <tbody id="cmc-tbody"></tbody>
-      </table>
-    </div>`;
-  cmcPaintTable();
-}
-
-async function cmcFetchLive(force = false) {
-  if (CMC_STATE.loading) return;
-  if (!force && CMC_STATE.fetchedAt && Date.now() - CMC_STATE.fetchedAt < 45000) return;
-  CMC_STATE.loading = true;
-  try {
-    const pubTickers = CMC_COMPANIES.filter(c => !c.privateCo).map(c => c.ticker).join(',');
-    const res = await fetch(`${API_BASE}/api/stocks?tickers=${encodeURIComponent(pubTickers)}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.quotes && typeof data.quotes === 'object') {
-        CMC_STATE.quotes = { ...CMC_STATE.quotes, ...data.quotes };
-        CMC_STATE.fetchedAt = Date.now();
-        cmcPaintTable();
-      }
-    }
-  } catch (e) {}
-  CMC_STATE.loading = false;
-}
-
-function stocksOpen() {
-  if (typeof mainContent === 'undefined' || !mainContent) return;
-  window.__detailOpen = false;
-  if (typeof rentUI !== 'undefined') Object.assign(rentUI, { open: null, seller: null });
-  mainContent.innerHTML = `<div class="stk-page"><div id="cmc-root" class="cmc-wrap"></div></div>`;
-  cmcPaintAll();
-  cmcFetchLive(false);
-  try { window.scrollTo(0, 0); } catch (e) {}
-  setTimeout(() => { try { if (typeof mtSync === 'function') mtSync(); } catch (e) {} }, 50);
-}
-Object.assign(window, {
-  stocksOpen, cmcSetRankBy, cmcSortBy, cmcStarToggle, cmcToggleMore,
-  cmcToggleWatchlist, cmcOnSearch, cmcExportCsv, cmcOpenDetail, cmcOpenCalculator, cmcFetchLive, CMC_STATE
-});
 
 let shopImgData = '';
 
@@ -9089,7 +7749,11 @@ async function loginImageRemove() {
   catch (e) { showCopyToast('לא הצלחנו להסיר את התמונה'); }
 }
 Object.assign(window, { loginImagePick, loginImageRemove });
+// בכניסה לאתר נכנסים ישר למסך הבית — חלון ההתחברות לא נפתח מעצמו.
+// הוא נפתח רק כשהגולש לוחץ על התחברות או עושה פעולה שדורשת חשבון.
+const ENTRY_LOGIN_AUTO = false;
 (function entryLoginWatch() {
+  if (!ENTRY_LOGIN_AUTO) return;
   const stop = onAuthStateChanged(auth, (user) => {
     stop();
     let seen = false;
@@ -26898,7 +25562,7 @@ Object.assign(UI_EN, {
   'הודעות פרטיות ללא הגבלה': 'Unlimited private messages', 'צ׳אט חופשי עם כל הקהילה': 'Free chat with the whole community', 'גישה ראשונה לפיצ׳רים חדשים': 'Early access to new features',
   'מנסים חידושים לפני כולם': 'Try new things before everyone', 'תמיכה VIP': 'VIP support', 'מענה מהיר ואישי מהצוות': 'Fast, personal replies from the team', 'לסל': 'To cart',
   // ממשק חדש: ניווט, קבצים נעולים, מפעלים ו-3D, ניהול ומכירות, תקנון ודיווחים
-  'רעיונות למוצרים': 'Product Ideas', 'חיפוש בשוק...': 'Search marketplace...', 'במעקב': 'Following', 'עסקאות': 'Deals', 'אישי': 'Personal', 'מניות': 'Stocks',
+  'רעיונות למוצרים': 'Product Ideas', 'חיפוש בשוק...': 'Search marketplace...', 'במעקב': 'Following', 'עסקאות': 'Deals', 'אישי': 'Personal',
   'מלאי וחנות': 'Inventory & Store', 'מפעלים ו-3D': 'Factories & 3D', 'מפיצים ושליחים': 'Distributors & Couriers',
   'מאחורי הקלעים · מלאי וחנות': 'Backstage · Inventory & Store', 'תקנון האתר': 'Site Terms', 'הסטורי שלך': 'Your Story',
   'קבצים ומדריכים': 'Files & Guides', 'מדריך וקבצים': 'Guides & Files', 'הכנס קוד גישה…': 'Enter access code…',
@@ -26989,7 +25653,6 @@ Object.assign(UI_EN, {
   '⚡ Gemini 3.5 Flash-Lite (ברירת מחדל)': '⚡ Gemini 3.5 Flash-Lite (Default)', 'Gemini 3.5 Flash-Lite (ברירת מחדל)': 'Gemini 3.5 Flash-Lite (Default)',
   '🧠 SmolLM2 (חינמי ומהיר)': '🧠 SmolLM2 (Free & Fast)', 'SmolLM2 (חינמי ומהיר)': 'SmolLM2 (Free & Fast)',
   '✨ עוזר האתר (מיידי)': '✨ Site Assistant (Instant)', 'עוזר האתר (מיידי)': 'Site Assistant (Instant)',
-  'היכרויות לקשר רציני — אנשים אמיתיים, שיחות אמיתיות': 'Serious dating — real people, real conversations',
   'היכרויות לקשר רציני — אנשים אמיתיים, שיחות אמיתיות': 'Serious dating — real people, real conversations',
   '+ העלה רעיון': '+ Post Idea', 'הכול': 'All', 'חדש': 'New', 'הנחה': 'Discount', 'מחיר': 'Price',
   'סגירת פתיח': 'Close intro', 'סינון ומיון': 'Filter & Sort',
@@ -27857,7 +26520,7 @@ function shopListHTML() {
       <button type="button" class="sp-x" onclick="if(typeof navigateToPage==='function')navigateToPage('page-rent-main')" aria-label="${enUi ? 'Close' : 'סגירה'}">×</button>
       <h2>${enUi ? "Shituf Ra'ayonot Plus" : 'שיתוף רעיונות Plus'}</h2>
       <p class="sp-lead">${enUi ? 'Everything in Plus:' : 'מה כלול ב-Plus:'}</p>
-      <ul class="sp-perks">${perks.concat(enUi ? ['Quarterly financials and CSV download in Stocks'] : ['דוחות רבעוניים והורדת CSV במניות']).map(t => `<li>${ok}<span>${t}</span></li>`).join('')}</ul>
+      <ul class="sp-perks">${perks.map(t => `<li>${ok}<span>${t}</span></li>`).join('')}</ul>
       <div class="sp-plans">
         <div class="sp-plan best">
           <b class="sp-pn">${enUi ? 'Yearly' : 'שנתי'} <span class="sp-badge">${enUi ? 'Save ' + save + '%' : 'חיסכון ' + save + '%'}</span></b>
@@ -34855,7 +33518,7 @@ function lvHeroSubmit() {
   }
 }
 window.lvHeroSubmit = lvHeroSubmit;
-    top.innerHTML = (mode === 'd' ? lvHeroHTML() : '') + (typeof storiesBarHTML === 'function' ? storiesBarHTML() : '');
+    top.innerHTML = lvHeroHTML() + (typeof storiesBarHTML === 'function' ? storiesBarHTML() : '');   // גם במובייל — מסך הבית זהה במחשב ובנייד
     mc.prepend(top);
     if (typeof avatarHydrate === 'function') avatarHydrate(top);
     const on = top.querySelector('.hx-tab.on');
@@ -38195,14 +36858,26 @@ const RENT_SITE_FEE = 0.05;   // עמלת האתר על כל השכרה (5%), מ
 // דוגמאות: ציוד אצל גולשים (מוצגות בכל קטגוריה כל עוד אין בה מודעות אמיתיות). תמונות: Wikimedia Commons, בתיקייה rent/
 const RENT_DEMO = [];
 let rentData = null, rentUnsub = null;
+// מטמון מקומי של המודעות: בכניסה לאתר הבית מצויר מיד מהעותק השמור, ואז מתעדכן מהשרת (בלי לחכות לחיבור)
+const RENT_CACHE_KEY = 'bw_rentals_cache_v1';
+const rentFromVal = v => Object.entries(v || {}).map(([id, r]) => Object.assign({ id }, r)).filter(r => r && r.title && r.active !== false);
+function rentCacheLoad() {
+  try { const c = JSON.parse(localStorage.getItem(RENT_CACHE_KEY) || 'null'); if (c && c.v && Date.now() - (Number(c.at) || 0) < 14 * 864e5) return c.v; } catch (e) {}
+  return null;
+}
+function rentCacheSave(v) {
+  try { const str = JSON.stringify({ at: Date.now(), v }); if (str.length < 2.5e6) localStorage.setItem(RENT_CACHE_KEY, str); else localStorage.removeItem(RENT_CACHE_KEY); } catch (e) {}
+}
 const rentUI = { sec: 'all', cat: 'all', q: '', city: 'all', sort: 'new', offer: 'all', owner: 'all', min: null, max: null, pk: 'all', pa: 'all', pd: 'all', dept: 'all', since: 0, fPrice: false, fStock: false, fPhoto: false, fVideo: false };
 function rentSubscribe() {
   if (rentUnsub) return;
   try { if (typeof subscribeUserSubmissions === 'function') subscribeUserSubmissions(); } catch (e) {}
+  if (rentData === null) { const c = rentCacheLoad(); if (c) rentData = rentFromVal(c); }
   try {
     rentUnsub = onValue(ref(db, 'website/rentals'), snap => {
       const v = snap.val() || {};
-      rentData = Object.entries(v).map(([id, r]) => Object.assign({ id }, r)).filter(r => r && r.title && r.active !== false);
+      rentCacheSave(v);
+      rentData = rentFromVal(v);
       mktPurgeExpired();
       rentRender();
       try { apvRefresh(); } catch (e) {}
@@ -39044,7 +37719,7 @@ function libHTML() {
     <div class="beeg-row beeg-tags">${beegTags.map(([, lbl, on, act]) => `<button type="button" class="beeg-tag${on ? ' on' : ''}" onclick="${act}">${escHtml(lbl)}</button>`).join('')}</div>
   </div>`;
   return `<header class="lib-head"><span class="lib-brand"><img src="./logo.png?v=2" alt=""><b>ספרייה</b></span><button type="button" class="lib-theme" onclick="toggleSiteTheme()" title="בהיר / כהה" aria-label="בהיר / כהה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button><button type="button" class="lib-cta" onclick="mkPubOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>פרסום מודעה</button></header>
-    <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" class="on" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" data-t="stocks" onclick="mtTab('stocks')">מניות</button><button type="button" class="mt-other-tab" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav>${homeViewSwHTML()}</div>
+    <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" class="on" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" class="mt-other-tab" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav>${homeViewSwHTML()}</div>
     ${(() => {
       let introOff = false;
       try { introOff = localStorage.getItem('bw_intro_off') === '1'; } catch (e) {}
@@ -39065,11 +37740,19 @@ function libHTML() {
     ${vids.length ? libRowHTML('lib-vid', 'מודעות עם סרטון', vids.map(r => libCardHTML(r)).join('')) : ''}
     ${biz.length ? libRowHTML('lib-biz', 'עסקים מובילים', biz.map(r => libCardHTML(r)).join('')) : ''}`}`}`;
 }
+// התמונות הראשונות במסך הבית נטענות מיד ובעדיפות גבוהה (השאר נטענות בגלילה)
+function libBoostImgs(root) {
+  if (!root) return;
+  const imgs = root.querySelectorAll('img[loading="lazy"]');
+  for (let i = 0; i < imgs.length && i < 8; i++) { const im = imgs[i]; im.loading = 'eager'; try { im.fetchPriority = 'high'; } catch (e) {} }
+}
 function libOpen() {
   if (typeof mainContent === 'undefined' || !mainContent) return;
   try { rentSubscribe(); } catch (e) {}
   window.__detailOpen = false;
-  mainContent.innerHTML = `<div class="lib-page"><div class="lib-main">${libHTML()}</div></div>`;
+  const html = libHTML();
+  mainContent.innerHTML = `<div class="lib-page"><div class="lib-main">${html}</div></div>`;
+  const lm = mainContent.querySelector('.lib-main'); if (lm) { lm.__libHtml = html; libBoostImgs(lm); }
   if (typeof window.__mTabsSync === 'function') { try { window.__mTabsSync(); } catch (e) {} }
   document.querySelectorAll('.lib-desk-nav button').forEach(b => b.classList.toggle('on', b.dataset.t === 'home'));
   clearInterval(libTimer); libTimer = setInterval(() => libHero(1), 6500);
@@ -39080,7 +37763,7 @@ function openOtherShowcasePage() {
   try { rentSubscribe(); } catch (e) {}
   window.__detailOpen = false;
   mainContent.innerHTML = `<div class="lib-page other-showcase-page"><div class="lib-main">
-    <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" data-t="stocks" onclick="mtTab('stocks')">מניות</button><button type="button" class="mt-other-tab on" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav></div>
+    <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" class="mt-other-tab on" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav></div>
     ${deskCharsStageHTML()}
     ${dcShelvesHTML()}
   </div></div>`;
@@ -39177,7 +37860,7 @@ function openOther2RoomPage(filter) {
   });
 
   mainContent.innerHTML = `<div class="lib-page other2-room-page"><div class="lib-main">
-    <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" data-t="stocks" onclick="mtTab('stocks')">מניות</button><button type="button" class="mt-other-tab" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab on" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav></div>
+    <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" class="mt-other-tab" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab on" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav></div>
     <section class="other2-room-wrap" dir="rtl">
       <div class="other2-room-head">
         <div>
@@ -39754,8 +38437,11 @@ function libDdOpen(btn, key) {
 Object.assign(window, { libSet, libDdOpen });
 function libRefresh() {
   const m = document.querySelector('.lib-page .lib-main'); if (!m || document.querySelector('.lib-menu')) return;
+  const html = libHTML();
+  if (m.__libHtml === html) return;   // אין שינוי — לא מציירים מחדש (כך התמונות לא מהבהבות)
   const h = m.querySelector('.lib-hero'), i = h ? Number(h.dataset.i) || 0 : 0;
-  m.innerHTML = libHTML();
+  m.innerHTML = html; m.__libHtml = html;
+  libBoostImgs(m);
   if (i) libHero(0, i);
 }
 function libScroll(id, dir) { const t = document.getElementById(id); if (t) t.scrollBy({ left: dir * t.clientWidth * .8, behavior: 'smooth' }); }
@@ -43518,7 +42204,7 @@ Object.assign(window, { phoneVerifyOpen, pvSend, pvBack, pvClose });
           <button type="button" class="mt-circ mt-theme" onclick="openMobileMenu()" aria-label="תפריט" title="תפריט">${ic('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>
         </div>
       </div>
-      <nav class="mt-tabs"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" data-t="cart" class="mt-cart-tab" onclick="mtTab('cart')">עגלה</button><button type="button" data-t="stocks" onclick="mtTab('stocks')">מניות</button><button type="button" data-t="ai" class="mt-ai-tab" onclick="if(typeof window._siteAiToggle==='function')window._siteAiToggle(true)">AI חינמי</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button><span class="mt-count" aria-live="polite"></span></nav>`;
+      <nav class="mt-tabs"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" data-t="cart" class="mt-cart-tab" onclick="mtTab('cart')">עגלה</button><button type="button" data-t="ai" class="mt-ai-tab" onclick="if(typeof window._siteAiToggle==='function')window._siteAiToggle(true)">AI חינמי</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button><span class="mt-count" aria-live="polite"></span></nav>`;
     document.body.appendChild(el);
     document.documentElement.classList.add('has-mtop');
     mtSync();
@@ -43622,11 +42308,11 @@ function mtSync() {
   const isUserProf = !!(document.querySelector('.user-page') || (typeof rentUI !== 'undefined' && rentUI.seller));
   const hideTabs = isListing || isUserProf;
   document.documentElement.classList.toggle('mt-hide-tabs', hideTabs);
-  const stk = !prf && !!document.querySelector('.stk-page');
+  const stk = false;
   const svd = !prf && !!document.querySelector('.svd-page'), crt = !prf && !!document.querySelector('.crt-page'), dls = !prf && !svd && !crt && !!document.querySelector('.dls-page'), apv = !prf && !!document.querySelector('.apv-page'), dash = !prf && !!document.querySelector('.ua-page'), feed = !prf && !svd && !crt && !apv && !dls && !dash && !stk && !!document.querySelector('.fd-page'), home = !prf && !svd && !crt && !feed && !apv && !dls && !dash && !stk && !!document.querySelector('.lib-page');
   const other = !!document.querySelector('.other-showcase-page');
   const other2 = !!document.querySelector('.other2-room-page');
-  document.querySelectorAll('#m-top .mt-tabs button, .lib-desk-nav button').forEach(b => b.classList.toggle('on', (b.dataset.t === 'other' && other) || (b.dataset.t === 'other2' && other2) || (!other && !other2 && ((b.dataset.t === 'feed' && feed) || (b.dataset.t === 'home' && home) || (b.dataset.t === 'apv' && apv) || (b.dataset.t === 'deals' && dls) || (b.dataset.t === 'dash' && dash) || (b.dataset.t === 'saved' && svd) || (b.dataset.t === 'cart' && crt) || (b.dataset.t === 'details' && prf) || (b.dataset.t === 'stocks' && stk)))));
+  document.querySelectorAll('#m-top .mt-tabs button, .lib-desk-nav button').forEach(b => b.classList.toggle('on', (b.dataset.t === 'other' && other) || (b.dataset.t === 'other2' && other2) || (!other && !other2 && ((b.dataset.t === 'feed' && feed) || (b.dataset.t === 'home' && home) || (b.dataset.t === 'apv' && apv) || (b.dataset.t === 'deals' && dls) || (b.dataset.t === 'dash' && dash) || (b.dataset.t === 'saved' && svd) || (b.dataset.t === 'cart' && crt) || (b.dataset.t === 'details' && prf)))));
   const dmUnread = (typeof dmUnreadCount === 'function' ? dmUnreadCount() : 0) > 0;
   const hdrDm = document.getElementById('hdr-dm-btn');
   if (hdrDm) hdrDm.classList.toggle('has-unread', dmUnread);
@@ -43678,7 +42364,6 @@ function mtTab(t) {
   else if (t === 'saved') { if (typeof svdOpen === 'function') svdOpen(); }
   else if (t === 'cart') { if (typeof cartPageOpen === 'function') cartPageOpen(); }
   else if (t === 'details') { if (typeof detailsOpen === 'function') detailsOpen(); }
-  else if (t === 'stocks') { if (typeof stocksOpen === 'function') stocksOpen(); }
   else { if (typeof fbReset === 'function' && typeof rentUI !== 'undefined') Object.assign(rentUI, { open: null, seller: null }); goToHomePage(); }
   try { window.scrollTo({ top: 0 }); } catch (e) {}
   setTimeout(mtSync, 200);

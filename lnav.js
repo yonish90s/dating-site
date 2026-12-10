@@ -125,7 +125,7 @@
     var nav = document.createElement('nav');
     nav.id = 'bw-lnav';
     nav.setAttribute('aria-label', 'תפריט ראשי');
-    var html = '<button type="button" class="bwl-brand" data-act="home" aria-label="לדף הבית" title="דף הבית" style="cursor:pointer;background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:inherit;"><img class="bwl-logo" src="./logo.png?v=3" alt="" width="28" height="28"><span>רעיונות למוצרים</span></button>';
+    var html = '<button type="button" class="bwl-brand" data-act="home" aria-label="לדף הבית" title="דף הבית" style="cursor:pointer;background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:inherit;"><img class="bwl-logo" src="./logo.png?v=3" alt="" width="28" height="28"><span>Dirty Secret</span></button>';
     ITEMS.forEach(function (i) {
       var cls = i.id === 'new' ? 'bwl-row bwl-new' : 'bwl-row';
       html += '<button type="button" class="' + cls + '" data-id="' + i.id + '"><span class="bwl-ic">' + svg(i.ic) + '</span><span>' + i.he + '</span></button>';
@@ -748,8 +748,7 @@
     { t: 'במעקב', key: 'feed', go: function () { run('mktFeedOpen'); } },
     { t: 'עסקאות', key: 'deals', go: function () { run('dlsOpen'); } },
     { t: 'אישי', key: 'details', go: function () { run('detailsOpen'); } },
-    { t: 'עגלה', key: 'cart', go: function () { run('cartOpen'); } },
-    { t: 'מניות', key: 'stocks', go: function () { run('stocksOpen'); } }
+    { t: 'עגלה', key: 'cart', go: function () { run('cartOpen'); } }
   ];
   // טאבים למנהל: ניהול מלאי/מכירות (תובנות) ובקשות לאישור
   var ADMIN_TABS = [
