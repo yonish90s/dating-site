@@ -40,6 +40,11 @@
   html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) #mainContent > .site-top > .lv-hero .lv-ask-bar { display: none !important; }
 }
 
+/* מובייל: בלי כפתורי החלפת תצוגה בפיד — תמיד רשימה */
+@media (max-width: 900px) {
+  html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) .mfb .mfb-view { display: none !important; }
+}
+
 /* חלון העוגיות במובייל: המתגים נשארים בגודל מתג (כלל "אזור מגע מוגדל" הכללי של הכפתורים הפך אותם לעיגולים שחורים) */
 html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) #cookie-card .ck-sw { width: 44px !important; height: 24px !important; min-width: 44px !important; min-height: 24px !important; max-height: 24px !important; padding: 0 !important; margin: 0 !important; flex: 0 0 44px !important; border-radius: 999px !important; box-sizing: border-box !important; font-size: 0 !important; }
 html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) #cookie-card .ck-sw::after { inset: auto !important; top: 2.5px !important; inset-inline-start: 3px !important; width: 16px !important; height: 16px !important; min-width: 0 !important; min-height: 0 !important; border-radius: 50% !important; }

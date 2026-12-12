@@ -7153,7 +7153,12 @@ let mfbSel = { size: [], color: [], season: [], style: [] }; // נשמר בזי�
 let mfbSheetKind = null;
 
 // שני מצבים לפיד: גדול (כרטיס מלא) או רשימה קומפקטית כמו טבלת המניות — לחיצה על שורה פותחת את המודעה המלאה
-function feedListOn() { try { return localStorage.getItem('bw_feed_mode') === 'list'; } catch (e) { return false; } }
+// מובייל: תמיד רשימה (כפתור התצוגה הגדולה מוסתר). מחשב: תצוגה גדולה כברירת מחדל בכל כניסה; בחירה ברשימה נשמרת רק עד סגירת הלשונית
+function feedIsMobile() { try { return window.matchMedia('(max-width: 900px)').matches; } catch (e) { return false; } }
+function feedListOn() {
+  if (feedIsMobile()) return true;
+  try { return sessionStorage.getItem('bw_feed_mode') === 'list'; } catch (e) { return false; }
+}
 function feedViewSync() {
   const on = feedListOn();
   // שם ייחודי: 'fd-list' כבר קיים באתר (max-height:50vh) וחתך את כל העמוד
@@ -7162,7 +7167,7 @@ function feedViewSync() {
   document.querySelectorAll('.mfb-vbtn').forEach(b => b.classList.toggle('on', (b.dataset.v === 'list') === on));
 }
 function feedViewSet(v) {
-  try { localStorage.setItem('bw_feed_mode', v === 'list' ? 'list' : 'big'); } catch (e) {}
+  try { localStorage.removeItem('bw_feed_mode'); sessionStorage.setItem('bw_feed_mode', v === 'list' ? 'list' : 'big'); } catch (e) {}
   feedViewSync();
   // מציירים מחדש את הפיד במצב החדש
   const libMain = document.querySelector('.lib-page .lib-main');
@@ -7187,7 +7192,7 @@ function mfbBarHTML() {
       <div class="mfb-pills">
         <button type="button" class="mfb-pill${g !== 'הכל' && g !== 'הפופולארים' ? ' on' : ''}" onclick="mfbOpen('sort')">${g === 'הכל' ? 'מומלץ' : escHtml(g)} <svg class="mfb-dd-ic" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5L5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button type="button" class="mfb-pill is-soon" onclick="mfbSoon('מחיר')">מחיר <svg class="mfb-sort-ic" viewBox="0 0 8 12" aria-hidden="true"><path d="M4 1L7 4.5H1z" fill="currentColor"/><path d="M4 11L1 7.5h6z" fill="currentColor"/></svg></button>
-        <span class="mfb-view" role="group" aria-label="תצוגת הפיד">
+        <span class="mfb-view" role="group" aria-label="תצוגת הפיד"${feedIsMobile() ? ' hidden style="display:none!important"' : ''}>
           <button type="button" class="mfb-vbtn${feedListOn() ? '' : ' on'}" data-v="big" onclick="feedViewSet('big')" aria-label="תצוגה גדולה" title="תצוגה גדולה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9h10M7 13h6"/></svg></button>
           <button type="button" class="mfb-vbtn${feedListOn() ? ' on' : ''}" data-v="list" onclick="feedViewSet('list')" aria-label="תצוגת רשימה" title="תצוגת רשימה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="4" height="4" rx="1"/><rect x="3" y="15.5" width="4" height="4" rx="1"/><path d="M10 6.5h11M10 17.5h11"/></svg></button>
         </span>
