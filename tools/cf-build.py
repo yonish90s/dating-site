@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'dist')
 # לא מוגשים לגולשים
 SKIP_DIRS = {'.git', '.github', '.claude', '.firebase', '.vercel', '.wrangler', 'tools', 'api', 'functions', 'server', 'test', 'dist', 'node_modules'}
-SKIP_FILES = ['.firebaserc', '.gitignore', '.vercelignore', 'vercel.json', 'firebase.json', 'database.rules.json',
+SKIP_FILES = ['.git', '.env*', '.firebaserc', '.gitignore', '.vercelignore', 'vercel.json', 'firebase.json', 'database.rules.json',
               'wrangler.toml', 'wrangler.jsonc', 'package.json', 'package-lock.json', '.dev.vars', '*.md', 'VeniceAI_*.png', '.DS_Store']
 
 SECURITY = '''/*
