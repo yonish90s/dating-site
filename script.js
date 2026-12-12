@@ -21258,6 +21258,8 @@ ${P} .tg-messages{background:var(--ds-bg)!important;padding:18px 14px 12px!impor
 ${P} .ds-intro{text-align:center!important;margin:4px auto 14px!important;max-width:420px!important;animation:dsUp .5s both!important}
 ${P} .ds-intro-av{width:84px!important;height:84px!important;border-radius:50%!important;margin:0 auto 10px!important;display:grid!important;place-items:center!important;border:3px solid #3a312b!important;background:linear-gradient(135deg,#d98bb4,#edc55f)!important;padding:0!important;cursor:pointer!important;overflow:hidden!important;font-size:30px!important;color:#2a1a22!important}
 ${P} .ds-intro h3{font-size:17px!important;font-weight:500!important;color:var(--ds-ink)!important;margin:0!important}
+${P} .ds-intro h3 b{color:var(--ds-gold)!important;font-weight:700!important}
+${P} .ds-shuffle{opacity:1!important}
 ${P} .ds-intro-meta{color:var(--ds-ink)!important;opacity:.85!important;font-size:14px!important;margin:4px 0 0!important}
 ${P} .ds-intro-bio{color:var(--ds-mut)!important;font-size:13.5px!important;margin:6px 0 0!important;line-height:1.5!important}
 ${P} .ds-intro-note{color:var(--ds-mut)!important;font-size:12.5px!important;margin:4px 0 0!important}
