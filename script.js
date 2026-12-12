@@ -7225,7 +7225,7 @@ function mfbBarHTML() {
     <div class="mfb" aria-label="סינון">
       <div class="mfb-pills">
         <button type="button" class="mfb-pill${g !== 'הכל' && g !== 'הפופולארים' ? ' on' : ''}" onclick="mfbOpen('sort')">${g === 'הכל' ? 'מומלץ' : escHtml(g)} <svg class="mfb-dd-ic" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5L5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button type="button" class="mfb-pill is-soon" onclick="mfbSoon('מחיר')">מחיר <svg class="mfb-sort-ic" viewBox="0 0 8 12" aria-hidden="true"><path d="M4 1L7 4.5H1z" fill="currentColor"/><path d="M4 11L1 7.5h6z" fill="currentColor"/></svg></button>
+        <button type="button" class="mfb-pill mfb-geo${typeof mkGeo !== 'undefined' && mkGeo ? ' on' : ''}" onclick="homeGeoToggle()" aria-pressed="${typeof mkGeo !== 'undefined' && mkGeo ? 'true' : 'false'}" title="הקרובים אליי קודם"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>${typeof mkGeo !== 'undefined' && mkGeo ? 'קרוב אליי' : 'מיקום'}</button>
         <span class="mfb-view" role="group" aria-label="תצוגת הפיד"${feedIsMobile() ? ' hidden style="display:none!important"' : ''}>
           <button type="button" class="mfb-vbtn${feedListOn() ? '' : ' on'}" data-v="big" onclick="feedViewSet('big')" aria-label="תצוגה גדולה" title="תצוגה גדולה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9h10M7 13h6"/></svg></button>
           <button type="button" class="mfb-vbtn${feedListOn() ? ' on' : ''}" data-v="list" onclick="feedViewSet('list')" aria-label="תצוגת רשימה" title="תצוגת רשימה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="4" height="4" rx="1"/><rect x="3" y="15.5" width="4" height="4" rx="1"/><path d="M10 6.5h11M10 17.5h11"/></svg></button>
@@ -29590,6 +29590,8 @@ html.theme-dark .pfa-card small,html.theme-dark .pfa-card .pfa-link{color:#e5e5e
 .pfa-card .pfa-likes{display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin:0 0 12px!important}
 .pfa-card .pfa-likes span{padding:5px 11px!important;border-radius:99px!important;background:#1a1a1a!important;border:1px solid #333!important;color:#fff!important;font-size:13px!important}
 html.theme-dark .cookie-bar,html.theme-dark .ck-btns{color:#fff!important}
+.mfb-pill.mfb-geo{display:inline-flex!important;align-items:center!important;gap:5px!important;opacity:1!important}
+.mfb-pill.mfb-geo.on{color:#edc55f!important}
 .home-pager{display:flex!important;justify-content:center!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important;margin:18px auto 28px!important;padding:0 12px!important;direction:rtl!important}
 .home-pager .hp-b{min-width:44px!important;height:44px!important;padding:0 12px!important;border-radius:14px!important;border:1px solid #333!important;background:#111!important;color:#fff!important;font:inherit!important;font-size:16px!important;font-weight:700!important;cursor:pointer!important;transition:transform .15s,background .2s!important}
 .home-pager .hp-b:active{transform:scale(.93)!important}
@@ -37895,8 +37897,9 @@ const CITY_GEO = {
   'צפון': [32.80, 35.30], 'מרכז': [32.08, 34.85], 'דרום': [31.25, 34.79], 'שרון': [32.25, 34.88], 'שפלה': [31.85, 34.85]
 };
 let mkGeo = (() => { try { const g = JSON.parse(localStorage.getItem('bw_geo') || 'null'); return g && isFinite(g.lat) && isFinite(g.lng) ? g : null; } catch (e) { return null; } })();
+const CITY_GEO_N = (() => { const n = s => String(s || '').replace(/[-–_.,()'"׳״]/g, ' ').replace(/\s+/g, ' ').trim(); const m = {}; Object.entries(CITY_GEO).forEach(([k, v]) => { m[n(k)] = v; }); m[n('תל אביב - יפו')] = CITY_GEO['תל אביב']; m[n('מודיעין-מכבים-רעות')] = CITY_GEO['מודיעין']; m[n('הרצלייה')] = CITY_GEO['הרצליה']; m[n('נהרייה')] = CITY_GEO['נהריה']; m[n('פתח תקוה')] = CITY_GEO['פתח תקווה']; return { n, m }; })();
 function mkKmTo(city) {
-  const c = mkGeo && CITY_GEO[String(city || '').trim()]; if (!c) return null;
+  const c = mkGeo && (CITY_GEO[String(city || '').trim()] || CITY_GEO_N.m[CITY_GEO_N.n(city)]); if (!c) return null;
   const R = 6371, rad = d => d * Math.PI / 180, dLat = rad(c[0] - mkGeo.lat), dLng = rad(c[1] - mkGeo.lng);
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(mkGeo.lat)) * Math.cos(rad(c[0])) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
@@ -37924,6 +37927,49 @@ function mkGeoToggle() {
   }, () => glassBanner({ title: 'לא קיבלנו גישה למיקום', sub: 'אפשר לאשר מיקום בהגדרות הדפדפן', icon: 'del', ms: 2600 }), { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
 }
 window.mkGeoToggle = mkGeoToggle;
+// כפתור "מיקום" בדף הבית: מפעיל מיקום, ואז ב"מומלץ" המודעות הקרובות אליך עולות קדימה. לחיצה נוספת מכבה
+function homeGeoRefresh(skipLoad) {
+  homeFeedPage = 1;
+  const libMain = document.querySelector('.lib-page .lib-main');
+  if (libMain) { libMain.innerHTML = libHTML(); if (typeof avatarHydrate === 'function') avatarHydrate(libMain); }
+  if (!skipLoad && mkGeo) homeLoadProfCities();
+}
+// עיר המגורים מהפרופיל של כל מפרסם (למודעות בלי עיר) — נטען פעם אחת וממיין מחדש
+let _profCityLoading = false;
+async function homeLoadProfCities() {
+  if (_profCityLoading) return; _profCityLoading = true;
+  window.__profCity = window.__profCity || {};
+  try {
+    const uids = [...new Set((typeof mktAll === 'function' ? mktAll() : []).map(r => r && r.uid).filter(u => u && !(u in window.__profCity)))].slice(0, 60);
+    await Promise.all(uids.map(async uid => {
+      try { window.__profCity[uid] = ((await get(ref(db, `website/users/${uid}/profile/aboutCity`))).val()) || ''; } catch (e) { window.__profCity[uid] = ''; }
+    }));
+    if (uids.length && mkGeo && document.querySelector('.lib-page .lib-main')) homeGeoRefresh(true);
+  } finally { _profCityLoading = false; }
+}
+setTimeout(() => { try { if (mkGeo) homeLoadProfCities(); } catch (e) {} }, 3000);
+function homeGeoToggle() {
+  if (mkGeo) {
+    mkGeo = null; try { localStorage.removeItem('bw_geo'); } catch (e) {}
+    homeGeoRefresh();
+    glassBanner({ title: 'המיקום כובה', icon: 'ok', ms: 1600 });
+    return;
+  }
+  if (!navigator.geolocation) { glassBanner({ title: 'הדפדפן לא תומך במיקום', icon: 'del' }); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    mkGeo = { lat: Math.round(pos.coords.latitude * 1000) / 1000, lng: Math.round(pos.coords.longitude * 1000) / 1000 };
+    try { localStorage.setItem('bw_geo', JSON.stringify(mkGeo)); } catch (e) {}
+    homeGeoRefresh();
+    glassBanner({ title: 'המיקום הופעל', sub: 'הקרובים אליך מופיעים ראשונים', icon: 'ok', ms: 2200 });
+  }, () => glassBanner({ title: 'לא קיבלנו גישה למיקום', sub: 'אפשר לאשר מיקום בהגדרות הדפדפן', icon: 'del', ms: 2600 }), { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+}
+// מרחק של מודעה ממני: לפי עיר המודעה, ואם אין — לפי העיר שבפרופיל של המפרסם (כשנטען)
+function homeKmOf(r) {
+  let km = mkKmTo(r && r.city);
+  if (km === null && r && r.uid && typeof avatarCache !== 'undefined') { const pc = (window.__profCity || {})[r.uid]; if (pc) km = mkKmTo(pc); }
+  return km === null ? Infinity : km;
+}
+window.homeGeoToggle = homeGeoToggle;
 // במובייל: שורה אחת מתחת לתמונה — המשתמש, צפיות ולייקים בקטן, והמחיר
 function mkMobStatHTML(x) {
   const rk = rentCommentsKey(x), lk = x.shId || rk, sv = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -38292,7 +38338,9 @@ function fdListRowHTML(r) {
   const src = r.img || (r.images || []).find(x => typeof x === 'string' && x) || '';
   const title = String(r.title || '').split(/\s*[·•]\s*/)[0].trim() || 'מודעה';
   const when = r.t ? new Date(r.t).toLocaleDateString('he-IL') : '';
-  const who = [mktWho(r), when].filter(Boolean).join(' · ');
+  const kmN = typeof mkGeo !== 'undefined' && mkGeo && typeof homeKmOf === 'function' ? homeKmOf(r) : Infinity;
+  const kmTxt = kmN === Infinity ? '' : kmN < 1 ? 'פחות מק״מ ממך' : Math.round(kmN) + ' ק״מ ממך';
+  const who = [mktWho(r), kmTxt || when].filter(Boolean).join(' · ');
   const thumb = src ? `<img src="${escHtml(src)}" alt="" loading="lazy" decoding="async">` : (typeof rentThumb === 'function' ? rentThumb(r) : '');
   return `<div class="fdl-row" role="button" tabindex="0" data-id="${escHtml(r.id)}" data-uid="${escHtml(r.uid || '')}" onclick="rentOpen('${artEsc(r.id)}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}">
     <span class="fdl-th">${thumb}</span>
@@ -38472,7 +38520,12 @@ function homeDateFeedHTML(baseList) {
     const rnd = homeSeededRandom(HOME_SEED);
     const jitter = new Map();
     arr.forEach(x => jitter.set(x, rnd() * 2.5));
-    arr.sort((a, b) => (libScore(b) + (jitter.get(b) || 0)) - (libScore(a) + (jitter.get(a) || 0)));
+    const score = x => libScore(x) + (jitter.get(x) || 0);
+    if (mkGeo) {
+      // "מומלץ" עם מיקום פעיל: הקרובים קודם (בקבוצות של 5 ק״מ), ובתוך כל קבוצה — לפי ההמלצה הרגילה
+      const band = x => { const km = homeKmOf(x); return km === Infinity ? 1e9 : Math.floor(km / 5); };
+      arr.sort((a, b) => (band(a) - band(b)) || (score(b) - score(a)));
+    } else arr.sort((a, b) => score(b) - score(a));
   }
   // עמודים של 10 מודעות, עם מעבר בין עמודים למטה
   const pages = Math.max(1, Math.ceil(arr.length / HOME_PAGE_SIZE));
