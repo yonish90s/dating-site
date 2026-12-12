@@ -21283,8 +21283,10 @@ ${P} .tg-msg.theirs.ds-new .tg-bubble{animation:dsInThem .35s cubic-bezier(.2,1.
 ${P} .tg-day span{background:#2a231f!important;color:var(--ds-mut)!important;border:1px solid var(--ds-line)!important}
 ${P} .tg-typing-bubble{background:#211b17!important;border:1px solid var(--ds-line)!important;animation:dsPop .3s both!important}
 ${P} .tg-typing-bubble i{background:#9c8e81!important}
-${P} .tg-compose{background:var(--ds-bg)!important;border-top:1px solid var(--ds-line)!important;gap:7px!important;padding:10px 12px!important}
-${P} .tg-compose textarea{background:#191411!important;color:var(--ds-ink)!important;border:1px solid var(--ds-line)!important;border-radius:16px!important;font-size:16px!important}
+${P} .tg-compose{background:var(--ds-bg)!important;border-top:1px solid var(--ds-line)!important;gap:6px!important;padding:8px 10px!important;box-sizing:border-box!important;max-width:100%!important}
+${P} .tg-compose .tg-pdf-btn{display:none!important}
+${P} .tg-compose > *{flex-shrink:0!important}
+${P} .tg-compose textarea{flex:1 1 auto!important;min-width:0!important;width:auto!important;background:#191411!important;color:var(--ds-ink)!important;border:1px solid var(--ds-line)!important;border-radius:16px!important;font-size:16px!important}
 ${P} .tg-compose textarea::placeholder{color:#8d7f72!important}
 ${P} .tg-compose button{background:#221c18!important;color:#e5d9cc!important;border:1px solid var(--ds-line)!important;border-radius:14px!important}
 ${P} .tg-compose .tg-meet{color:var(--ds-gold)!important}
@@ -21299,7 +21301,7 @@ ${P} .tg-empty{color:var(--ds-mut)!important}
   const st = document.createElement('style'); st.id = 'ds-chat-css'; st.textContent = `@layer dschat{${rules}}`;
   document.head.prepend(st);
 }
-Object.assign(window, { dsQuickSend, dsShuffle, dsOpenPeerProfile });
+Object.assign(window, { dsQuickSend, dsShuffle, dsOpenPeerProfile, dsIntroHTML, dsOpenersHTML });
 
 async function dmSendCurrent() {
   const u = auth.currentUser;
