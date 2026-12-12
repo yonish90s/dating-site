@@ -7569,6 +7569,7 @@ function renderPhotoCard(p, options = {}) {
     : (p.isWanted ? `<div style="display:inline-block; background:#111111; color:#ffffff; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px; margin-bottom:4px;">🔎 מחפש/ת · ${(p.offers ? Object.keys(p.offers).length : 0)} הצעות</div>` : ''));
   const infoBlock = `
     <div class="art-row-text photo-card-info">
+      ${p.photoSource ? `<div class="art-photo-src">מקור: ${escHtml(String(p.photoSource))}</div>` : ''}
       ${classActionHTML}
       <h3>${escHtml(p.title)}</h3>
       ${p.summary ? `<p class="card-desc">${escHtml(String(p.summary).trim())}</p>` : ''}
@@ -8239,6 +8240,7 @@ async function qpPublish() {
     videoFile: qpData.videoFile || '',
     videoFileName: qpData.videoFileName || '',
     lockCode: qpData.lockCode || '',
+    photoSource: qpData.photoSource || '',
     projectKind: qpData.projectKind || '',
     projectArea: qpData.projectArea || '',
     dept: qpData.dept || '',
@@ -36172,6 +36174,7 @@ function mkPubOpen() {
       </div>
       <input id="mkpub-sched" class="mkpub-in" type="datetime-local" dir="ltr">
     </div>
+    <label class="mkpub-in-wrap" id="mkpub-source-wrap" ${typeof isAdmin === 'function' && isAdmin() ? '' : 'hidden'}>מקור התמונה (למנהל בלבד)<input id="mkpub-source" class="mkpub-in" type="text" maxlength="80" placeholder="למשל: שם האתר"></label>
     <p class="mkpub-err" id="mkpub-err" hidden></p>
     <div class="mkpub-xbar" role="toolbar" aria-label="אפשרויות פרסום">
       <button type="button" onclick="mkPubAdd()" title="הוספת תמונה" aria-label="הוספת תמונה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
@@ -36789,6 +36792,9 @@ async function mkPubSend() {
   const area = proj ? (document.getElementById('mkpub-area') || {}).value || '' : '';
   const videoTxt = ((document.getElementById('mkpub-video') || {}).value || '').trim(), videoHv = videoTxt ? mkVideoParse(videoTxt) : null;
   if (videoTxt && !videoHv) return fail('אי אפשר להציג סרטון מהקישור הזה — נסו קישור ישיר לסרטון (יוטיוב, טיקטוק, אינסטגרם, פייסבוק, וימאו, אודיסי) או לקובץ וידאו');
+  // מקור התמונה: נשמר רק כשהמנהל מחובר (השדה מוסתר לשאר המשתמשים)
+  const srcWrap = document.getElementById('mkpub-source-wrap');
+  const photoSource = (srcWrap && !srcWrap.hidden && typeof isAdmin === 'function' && isAdmin()) ? ((document.getElementById('mkpub-source') || {}).value || '').trim().slice(0, 80) : '';
   const lockOn = (document.getElementById('mkpub-lock-on') || {}).checked;
   let lockCode = lockOn ? ((document.getElementById('mkpub-lock-code') || {}).value || '').trim().slice(0, 24) : '';
   if (lockOn && (mkPub.pdfData || mkPub.videoFileData || videoHv) && !lockCode) lockCode = mkPubGenCode();
@@ -36814,7 +36820,7 @@ async function mkPubSend() {
   document.getElementById('qp-messages').innerHTML = '';
   qpData = { title, images: mkPub.images.slice(0, 5), summary: desc, communityId: mkPub.communityId || null, type: 'photo', pageSection: 'secondhand', isProduct: true, tags: {}, tagIndex: 0, price: priceTxt === '' ? '' : String(price), offerType: proj ? 'פרויקט' : biz ? 'עסק' : 'מכירה', region: '', stock, publishAt,
     link: proj || biz ? link : '', bizName, video: videoHv ? videoTxt.slice(0, 400) : '', projectKind: proj ? mkPub.pk : '', projectArea: proj ? area : '',
-    pdfData: mkPub.pdfData || '', pdfName: mkPub.pdfName || '', videoFile: mkPub.videoFileData || '', videoFileName: mkPub.videoFileName || '', lockCode };
+    pdfData: mkPub.pdfData || '', pdfName: mkPub.pdfName || '', videoFile: mkPub.videoFileData || '', videoFileName: mkPub.videoFileName || '', lockCode, photoSource };
   { const a = mkPubAutoCalc(); qpData.dept = a.dept; qpData.hashtags = a.tags; }
   await qpPublish();
   const out = document.getElementById('qp-messages').innerText || '';
