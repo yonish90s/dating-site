@@ -20198,6 +20198,15 @@ let dmLastTypingSent = 0;
 let dmAdminUid = '';
 
 function dmConvId(a, b) { return [a, b].sort().join('__'); }
+// שיחה קבוצתית: מזהה שמתחיל ב-g_ ונשמרת ב-website/groups (שיחה פרטית — ב-website/dms)
+const dmIsGroup = id => /^g_/.test(String(id || ''));
+const dmBase = id => dmIsGroup(id) ? `website/groups/${id}` : `website/dms/${id}`;
+let dsDmsRaw = {}, dsGroupsRaw = {}, dsGroupsUnsub = null;
+function dsMergeConvs() {
+  const g = {};
+  Object.entries(dsGroupsRaw || {}).forEach(([gid, x]) => { if (x && dmIsGroup(gid)) g[gid] = { otherUid: '', otherName: x.name || 'קבוצה', lastText: x.lastText || '', lastTime: x.lastTime || 0, unread: !!x.unread, isGroup: true }; });
+  dmConversations = Object.assign({}, dsDmsRaw || {}, g);
+}
 function dmName() { return (typeof liveChatUserName === 'function') ? liveChatUserName() : 'משתמש'; }
 function dmTime(ts) { return ts ? new Date(ts).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : ''; }
 
@@ -20214,9 +20223,23 @@ function subscribeMyDMs() {
   dmConvSeen = false;
   // מביאים את ה-uid של המנהל לשיחה הנעוצה
   try { get(ref(db, 'website/admin_uid')).then(s => { dmAdminUid = s.val() || ''; try { if (dmAdminUid) localStorage.setItem('site_admin_uid', dmAdminUid); } catch (e) {} dmRefreshList(); }).catch(() => {}); } catch (e) {}
+  if (dsGroupsUnsub) { try { dsGroupsUnsub(); } catch (e) {} dsGroupsUnsub = null; }
+  dsDmsRaw = {}; dsGroupsRaw = {};
+  dsGroupsUnsub = onValue(ref(db, `website/user_groups/${u.uid}`), snap => {
+    const prev = dsGroupsRaw || {};
+    dsGroupsRaw = snap.val() || {};
+    Object.entries(dsGroupsRaw).forEach(([gid, x]) => {
+      const p0 = prev[gid];
+      if (x && x.unread && p0 && (x.lastTime || 0) > (p0.lastTime || 0) && !(dmActiveConv && dmActiveConv.convId === gid)) {
+        try { glassBanner({ title: x.name || 'קבוצה', sub: x.lastText || '', icon: 'msg', btn: 'לפתיחה', onBtn: () => { openMessages().then(() => dmOpenConv(gid, '', x.name || 'קבוצה')); } }); } catch (e) {}
+      }
+    });
+    dsMergeConvs(); dmRefreshList(); dmUpdateBadge();
+  }, () => {});
   dmConvUnsub = onValue(ref(db, `website/user_dms/${u.uid}`), snap => {
     const prev = dmConversations, first = !dmConvSeen;
-    dmConversations = snap.val() || {};
+    dsDmsRaw = snap.val() || {};
+    dsMergeConvs();
     dmConvSeen = true;
     if (!first) Object.entries(dmConversations).forEach(([cid, c]) => {
       const p0 = prev && prev[cid];
@@ -20543,7 +20566,7 @@ function dmStopTyping() {
   dmLastTypingSent = 0;
   const u = auth.currentUser;
   if (u && dmActiveConv && dmActiveConv.convId) {
-    try { set(ref(db, `website/dms/${dmActiveConv.convId}/typing/${u.uid}`), null).catch(() => {}); } catch (e) {}
+    try { set(ref(db, `${dmBase(dmActiveConv.convId)}/typing/${u.uid}`), null).catch(() => {}); } catch (e) {}
   }
 }
 
@@ -20627,9 +20650,10 @@ async function dmStartVoice() {
         const now = Date.now();
         const myName = dmName();
         try {
-          await push(ref(db, `website/dms/${convId}/messages`), { from: curU.uid, fromName: myName, text: '', audio: dataUrl, audioDur: durSec, timestamp: now });
+          await push(ref(db, `${dmBase(convId)}/messages`), { from: curU.uid, fromName: myName, text: '', audio: dataUrl, audioDur: durSec, timestamp: now });
           if (typeof trackEvent === 'function') trackEvent('dm_send');
           const last = '🎤 הודעה קולית';
+          if (dmIsGroup(convId)) { await dsGroupTouch(convId, `${myName}: ${last}`); return; }
           await update(ref(db, `website/user_dms/${curU.uid}/${convId}`), { otherUid, otherName, lastText: last, lastTime: now, unread: false });
           await update(ref(db, `website/user_dms/${otherUid}/${convId}`), { otherUid: curU.uid, otherName: myName, lastText: last, lastTime: now, unread: true });
         } catch (e) {
@@ -20756,7 +20780,7 @@ function dmHandleTyping() {
   const now = Date.now();
   if (now - dmLastTypingSent > 1800) {
     dmLastTypingSent = now;
-    try { set(ref(db, `website/dms/${dmActiveConv.convId}/typing/${u.uid}`), now).catch(() => {}); } catch (e) {}
+    try { set(ref(db, `${dmBase(dmActiveConv.convId)}/typing/${u.uid}`), now).catch(() => {}); } catch (e) {}
   }
   if (dmTypingClearTimer) clearTimeout(dmTypingClearTimer);
   dmTypingClearTimer = setTimeout(() => { dmStopTyping(); }, 3500);
@@ -20910,6 +20934,7 @@ async function dmOpenConv(convId, otherUid, otherName, prefill, refObj) {
           <span class="tg-thread-sub" id="dm-thread-sub">הודעה פרטית</span>
         </span>
       </button>
+      <button type="button" class="ds-hmeet" onclick="dsAddPeopleOpen()" aria-label="צירוף עוד אנשים לשיחה" title="צירוף אנשים"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M19 8v6M16 11h6"/></svg></button>
       <button type="button" class="ds-hmeet" onclick="dmMeetOpen()" aria-label="קביעת פגישה" title="קביעת פגישה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
     </header>
     <div class="tg-messages" id="dm-messages"><div class="tg-empty">טוען…</div></div>
@@ -20930,7 +20955,15 @@ async function dmOpenConv(convId, otherUid, otherName, prefill, refObj) {
   if (s) s.classList.add('ds-chat');
   dsChatCSS();
   dsSeen = new Set(); dsSeenReady = false;
-  dsPeer = { uid: otherUid || '', name: otherName || 'משתמש', age: '', city: '', bio: '', looking: '' };
+  dsPeer = { uid: otherUid || '', name: otherName || 'משתמש', age: '', city: '', bio: '', looking: '', group: dmIsGroup(convId), members: {} };
+  if (dsPeer.group) get(ref(db, `website/groups/${convId}`)).then(snap => {
+    const g = snap.val() || {};
+    if (!dmActiveConv || dmActiveConv.convId !== convId) return;
+    dsPeer.members = g.members || {}; if (g.name) dsPeer.name = g.name;
+    dmUpdateTypingUI();
+    const intro = document.querySelector('#dm-messages .ds-intro');
+    if (intro) intro.outerHTML = dsIntroHTML();
+  }).catch(() => {});
   if (otherUid) get(ref(db, `website/users/${otherUid}/profile`)).then(snap => {
     const p = snap.val() || {};
     if (!dmActiveConv || dmActiveConv.convId !== convId) return;
@@ -20943,8 +20976,8 @@ async function dmOpenConv(convId, otherUid, otherName, prefill, refObj) {
   const markReadNow = () => {
     const u = auth.currentUser;
     if (!u || !dmActiveConv || dmActiveConv.convId !== convId) return;
-    try { update(ref(db, `website/user_dms/${u.uid}/${convId}`), { unread: false }).catch(() => {}); } catch (e) {}
-    try { set(ref(db, `website/dms/${convId}/read/${u.uid}`), Date.now()).catch(() => {}); } catch (e) {}
+    try { update(ref(db, dmIsGroup(convId) ? `website/user_groups/${u.uid}/${convId}` : `website/user_dms/${u.uid}/${convId}`), { unread: false }).catch(() => {}); } catch (e) {}
+    try { set(ref(db, `${dmBase(convId)}/read/${u.uid}`), Date.now()).catch(() => {}); } catch (e) {}
   };
   markReadNow();
   if (otherUid) {
@@ -20977,7 +21010,7 @@ async function dmOpenConv(convId, otherUid, otherName, prefill, refObj) {
     if (sub && dmActiveConv && dmActiveConv.convId === convId && k) sub.textContent = '🔒 מוצפן מקצה לקצה';
   }).catch(() => {});
   let initialLoad = true;
-  dmThreadUnsub = onValue(ref(db, `website/dms/${convId}/messages`), async snap => {
+  dmThreadUnsub = onValue(ref(db, `${dmBase(convId)}/messages`), async snap => {
     const val = snap.val() || {};
     const list = Object.entries(val).map(([id, m]) => Object.assign({ _id: id }, m)).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
     await Promise.all(list.map(async m => {
@@ -21016,7 +21049,8 @@ async function dmDeleteMsg(msgId) {
   if (!u || !dmActiveConv || !dmActiveConv.convId || !msgId) return;
   const { convId, otherUid, otherName } = dmActiveConv;
   try {
-    await set(ref(db, `website/dms/${convId}/messages/${msgId}`), null);
+    await set(ref(db, `${dmBase(convId)}/messages/${msgId}`), null);
+    if (dmIsGroup(convId)) { if (typeof showCopyToast === 'function') showCopyToast('ההודעה נמחקה'); return; }
     const rem = dmThreadMessages.filter(x => x._id !== msgId);
     const last = rem[rem.length - 1];
     const lastText = !last ? '' : last.audio ? '🎤 הודעה קולית' : last.img ? '📷 תמונה' : String(last.text || '').slice(0, 60);
@@ -21174,8 +21208,10 @@ function dmMessagesHTML() {
         </div>
       </div>`;
     })() : '';
+    if (m.sys) return `${sep}<div class="ds-sys${fresh(m._id)}">${escHtml(m.text || '')}</div>`;
+    const fromHTML = dsPeer.group && !mine ? `<b class="ds-from">${escHtml(m.fromName || 'משתמש')}</b>` : '';
     return `${sep}<div class="tg-msg ${mine ? 'mine' : 'theirs'}${fresh(m._id)}" data-mid="${escHtml(m._id || '')}" data-mine="${mine ? '1' : '0'}">
-      <div class="tg-bubble${m.img ? ' has-img' : ''}${hasAudio ? ' has-voice' : ''}${refOk ? ' has-ref' : ''}${mt ? ' has-meet' : ''}">${refHTML}${meetHTML}${keyReqHTML}${keyGrantHTML}${pdfMsgHTML}${m.img && /^data:image\/(jpeg|png|webp|gif);base64,/.test(m.img) ? `<img class="tg-img" src="${escHtml(m.img)}" alt="" loading="lazy" onclick="dmViewImg(this.src)">` : ''}${voiceHTML}${m.text ? `${dmRichHTML(m.text)}` : ''}<span class="tg-msg-time">${m.enc ? '<span title="מוצפן מקצה לקצה">🔒 </span>' : ''}${dmTime(m.timestamp)}${tickHTML}</span></div>
+      ${fromHTML}<div class="tg-bubble${m.img ? ' has-img' : ''}${hasAudio ? ' has-voice' : ''}${refOk ? ' has-ref' : ''}${mt ? ' has-meet' : ''}">${refHTML}${meetHTML}${keyReqHTML}${keyGrantHTML}${pdfMsgHTML}${m.img && /^data:image\/(jpeg|png|webp|gif);base64,/.test(m.img) ? `<img class="tg-img" src="${escHtml(m.img)}" alt="" loading="lazy" onclick="dmViewImg(this.src)">` : ''}${voiceHTML}${m.text ? `${dmRichHTML(m.text)}` : ''}<span class="tg-msg-time">${m.enc ? '<span title="מוצפן מקצה לקצה">🔒 </span>' : ''}${dmTime(m.timestamp)}${tickHTML}</span></div>
     </div>`;
   }).join('');
   dsSeenReady = true;
@@ -21189,6 +21225,7 @@ function dmMessagesHTML() {
 let dsPeer = { uid: '', name: '', age: '', city: '', bio: '', likes: [] };
 let dsSeen = new Set(), dsSeenReady = false;
 function dsPeerSub() {
+  if (dsPeer.group) { const n = Object.values(dsPeer.members || {}); return n.length ? `${n.length} משתתפים · ${n.slice(0, 4).join(', ')}` : 'שיחה קבוצתית'; }
   const parts = [dsPeer.age ? String(dsPeer.age) : '', dsPeer.city || ''].filter(Boolean);
   return parts.length ? 'מחובר/ת · ' + parts.join(' · ') : 'הודעה פרטית';
 }
@@ -21197,6 +21234,15 @@ function dsIntroHTML() {
   const meta = [p.age ? String(p.age) : '', p.city || ''].filter(Boolean).join(' · ');
   const chips = (p.likes || []).map((t, i) => `<span class="ds-chip" style="animation-delay:${0.25 + i * 0.07}s">${escHtml(t)}</span>`).join('');
   setTimeout(() => { try { avatarHydrate(document.getElementById('dm-messages')); } catch (e) {} }, 0);
+  if (p.group) {
+    const names = Object.entries(p.members || {});
+    return `<div class="ds-intro">
+    <div class="ds-intro-group">${names.slice(0, 5).map(([uid, n], i) => `<span style="animation-delay:${i * 0.08}s">${dmAvatarHTML(n, uid, 'tg-avatar-sm')}</span>`).join('')}</div>
+    <h3>קבוצה: <b>${escHtml(p.name || 'קבוצה')}</b></h3>
+    ${names.length ? `<p class="ds-intro-meta">${escHtml(names.map(x => x[1]).join(' · '))}</p>` : ''}
+    <p class="ds-intro-note">היו נחמדים, ושמרו פרטים אישיים לעצמכם.</p>
+  </div>`;
+  }
   return `<div class="ds-intro">
     <button type="button" class="ds-intro-av" ${p.uid ? 'onclick="dsOpenPeerProfile()"' : ''} aria-label="לפרופיל">${dmAvatarHTML(p.name || 'משתמש', p.uid || '', 'tg-avatar-sm')}</button>
     <h3>את/ה מדבר/ת עם <b>${escHtml(p.name || 'משתמש')}</b>. תגידו היי!</h3>
@@ -21209,17 +21255,105 @@ function dsIntroHTML() {
 }
 const DS_OPENERS = ['מה הסדרה שהיית רואה שוב ושוב?', 'קפה, תה או אף אחד מהם?', 'מה הצחיק אותך היום?', 'מה המקום האהוב עליך בעיר?', 'ים או צפון?', 'מה השיר האחרון ששמעת?', 'מה הדבר הכי ספונטני שעשית?'];
 function dsOpenersHTML() {
-  const pick = DS_OPENERS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
-  const op = (t, i) => `<button type="button" class="ds-op" style="animation-delay:${0.1 + i * 0.07}s" onclick="dsQuickSend(this.dataset.t)" data-t="${escHtml(t)}">${escHtml(t)}</button>`;
+  const pin = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+  const ppl = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M19 8v6M16 11h6"/></svg>';
   return `<div class="ds-openers">
-    <p class="ds-op-h">צריכים פתיח?</p>
-    ${pick.map(op).join('')}
-    <button type="button" class="ds-shuffle" onclick="dsShuffle(this)" aria-label="רעיונות אחרים"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3.5-1.5 4.5-3.5M14 7h7M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>
-    <p class="ds-op-h">או משחק ביחד</p>
-    <div class="ds-games">${[['🤔', 'זה או זה'], ['🫣', 'שתי אמיתות ושקר'], ['❓', '20 שאלות']].map(([e, g], i) => `<button type="button" class="ds-op" style="animation-delay:${0.35 + i * 0.07}s" onclick="dsQuickSend(this.dataset.t)" data-t="${escHtml(`בוא/י נשחק ${g}! ${e}`)}">${e} ${escHtml(g)}</button>`).join('')}
-      <button type="button" class="ds-op ds-op-meet" style="animation-delay:.56s" onclick="dmMeetOpen()">📍 להציע פגישה</button></div>
+    <div class="ds-games">
+      <button type="button" class="ds-op ds-op-meet" style="animation-delay:.1s" onclick="dmMeetOpen()">${pin}<span>להציע פגישה</span></button>
+      <button type="button" class="ds-op ds-op-add" style="animation-delay:.18s" onclick="dsAddPeopleOpen()">${ppl}<span>לצרף עוד אנשים</span></button>
+    </div>
   </div>`;
 }
+// ---------- שיחה קבוצתית: צירוף עוד אנשים לשיחה ----------
+async function dsGroupTouch(gid, last) {
+  const u = auth.currentUser; if (!u) return;
+  const now = Date.now();
+  let members = {};
+  try { members = (await get(ref(db, `website/groups/${gid}/members`))).val() || {}; } catch (e) {}
+  const name = (dmConversations[gid] && dmConversations[gid].otherName) || dsPeer.name || 'קבוצה';
+  await Promise.all(Object.keys(members).map(uid => update(ref(db, `website/user_groups/${uid}/${gid}`), { name, lastText: String(last || '').slice(0, 80), lastTime: now, unread: uid !== u.uid }).catch(() => {})));
+}
+function dsAddPeopleOpen() {
+  const u = auth.currentUser;
+  if (!u || u.isAnonymous || !dmActiveConv) { if (typeof openLiveChatLogin === 'function') openLiveChatLogin(); return; }
+  const inGroup = dmIsGroup(dmActiveConv.convId);
+  const taken = new Set([u.uid, dmActiveConv.otherUid, ...Object.keys(dsPeer.members || {})].filter(Boolean));
+  const seen = new Set();
+  const people = Object.values(dmConversations || {})
+    .filter(c => c && c.otherUid && !c.isGroup && !taken.has(c.otherUid) && c.otherUid !== dmAdminUid && !seen.has(c.otherUid) && seen.add(c.otherUid))
+    .sort((a, b) => (b.lastTime || 0) - (a.lastTime || 0));
+  const rows = people.map((c, i) => `<label class="dsg-row" style="animation-delay:${i * 0.04}s"><input type="checkbox" value="${escHtml(c.otherUid)}" data-n="${escHtml(c.otherName || 'משתמש')}" onchange="dsAddPeopleCount()">${dmAvatarHTML(c.otherName || 'משתמש', c.otherUid, 'tg-avatar-sm')}<span>${escHtml(c.otherName || 'משתמש')}</span><i class="dsg-chk"></i></label>`).join('');
+  const body = `<div class="dsg">
+    ${inGroup ? '' : `<label class="dsg-name"><span>שם לקבוצה</span><input id="dsg-name" maxlength="40" placeholder="למשל: יציאה ביום חמישי" value="${escHtml([dmName(), dmActiveConv.otherName].filter(Boolean).join(', '))}"></label>`}
+    <p class="dsg-h">${people.length ? 'בחרו מי להוסיף' : 'אין עוד אנשים להוסיף — אפשר להוסיף רק מי שכבר התכתבתם איתו'}</p>
+    <div class="dsg-list">${rows}</div>
+  </div>`;
+  openMSheet(inGroup ? 'צירוף לקבוצה' : 'יצירת שיחה קבוצתית', body, `<button type="button" class="ped-save" id="dsg-go" disabled onclick="dsAddPeopleConfirm()">הוספה</button>`);
+  dsAddCSS();
+  try { avatarHydrate(document.getElementById('m-sheet')); } catch (e) {}
+}
+function dsAddPeopleCount() {
+  const n = document.querySelectorAll('#m-sheet .dsg-list input:checked').length, b = document.getElementById('dsg-go');
+  if (b) { b.disabled = !n; b.textContent = n ? `הוספה (${n})` : 'הוספה'; }
+}
+async function dsAddPeopleConfirm() {
+  const u = auth.currentUser; if (!u || !dmActiveConv) return;
+  const picked = [...document.querySelectorAll('#m-sheet .dsg-list input:checked')].map(x => [x.value, x.dataset.n || 'משתמש']);
+  if (!picked.length) return;
+  const btn = document.getElementById('dsg-go'); if (btn) { btn.disabled = true; btn.textContent = 'מוסיף…'; }
+  const me = dmName(), now = Date.now();
+  try {
+    let gid = dmActiveConv.convId, gname;
+    if (!dmIsGroup(gid)) {
+      gid = 'g_' + now.toString(36) + Math.random().toString(36).slice(2, 8);
+      gname = (((document.getElementById('dsg-name') || {}).value || '').trim() || [me, dmActiveConv.otherName].join(', ')).slice(0, 40);
+      const members = { [u.uid]: me.slice(0, 60) };
+      if (dmActiveConv.otherUid) members[dmActiveConv.otherUid] = String(dmActiveConv.otherName || 'משתמש').slice(0, 60);
+      picked.forEach(([uid, n]) => { members[uid] = n.slice(0, 60); });
+      await set(ref(db, `website/groups/${gid}`), { owner: u.uid, name: gname, createdAt: now, members });
+      await push(ref(db, `website/groups/${gid}/messages`), { from: u.uid, fromName: me, sys: true, text: `${me} יצר/ה את הקבוצה עם ${Object.values(members).filter(n => n !== me).join(', ')}`, timestamp: now });
+    } else {
+      gname = (dmConversations[gid] && dmConversations[gid].otherName) || dsPeer.name || 'קבוצה';
+      for (const [uid, n] of picked) await set(ref(db, `website/groups/${gid}/members/${uid}`), n.slice(0, 60));
+      await push(ref(db, `website/groups/${gid}/messages`), { from: u.uid, fromName: me, sys: true, text: `${me} צירף/ה את ${picked.map(p => p[1]).join(', ')}`, timestamp: now });
+    }
+    await dsGroupTouch(gid, `👥 ${picked.map(p => p[1]).join(', ')} הצטרפו`);
+    dsGroupsRaw = Object.assign({}, dsGroupsRaw, { [gid]: { name: gname, lastTime: now, lastText: '👥' } }); dsMergeConvs();
+    closeMSheet();
+    dmOpenConv(gid, '', gname);
+    if (typeof showCopyToast === 'function') showCopyToast('👥 נוספו לשיחה');
+  } catch (e) {
+    console.error('group add failed', e);
+    if (btn) { btn.disabled = false; btn.textContent = 'הוספה'; }
+    if (typeof showCopyToast === 'function') showCopyToast('לא הצלחנו להוסיף — נסו שוב');
+  }
+}
+function dsAddCSS() {
+  if (document.getElementById('dsg-css')) return;
+  const st = document.createElement('style'); st.id = 'dsg-css';
+  st.textContent = `@layer dsg{#m-sheet .dsg{direction:rtl!important;display:flex!important;flex-direction:column!important;gap:12px!important}
+#m-sheet .dsg-name{display:flex!important;flex-direction:column!important;gap:6px!important;font-weight:700!important;font-size:13.5px!important}
+#m-sheet .dsg-name input{font:inherit!important;font-size:16px!important;font-weight:400!important;padding:12px 14px!important;border:1.5px solid #d4d4d8!important;border-radius:14px!important;outline:none!important;width:100%!important;box-sizing:border-box!important}
+#m-sheet .dsg-h{margin:0!important;color:#6b7280!important;font-size:14px!important}
+#m-sheet .dsg-list{display:flex!important;flex-direction:column!important;gap:6px!important;max-height:50vh!important;overflow:auto!important}
+#m-sheet .dsg-row{display:flex!important;align-items:center!important;gap:12px!important;padding:8px 10px!important;min-height:56px!important;border-radius:16px!important;border:1.5px solid #ececf0!important;cursor:pointer!important;transition:border-color .2s,background .2s,transform .15s!important;animation:dsgIn .35s both}
+#m-sheet .dsg-row:active{transform:scale(.98)!important}
+#m-sheet .dsg-row input{position:absolute!important;opacity:0!important;pointer-events:none!important}
+#m-sheet .dsg-row .tg-avatar-sm{width:40px!important;height:40px!important;border-radius:50%!important;display:grid!important;place-items:center!important;color:#fff!important;font-weight:800!important;flex:none!important}
+#m-sheet .dsg-row span{flex:1!important;font-weight:600!important;font-size:15px!important}
+#m-sheet .dsg-chk{width:24px!important;height:24px!important;border-radius:50%!important;border:2px solid #d4d4d8!important;flex:none!important;display:grid!important;place-items:center!important;transition:all .2s!important}
+#m-sheet .dsg-row:has(input:checked){border-color:#db2777!important;background:#fdf2f8!important}
+#m-sheet .dsg-row:has(input:checked) .dsg-chk{background:#db2777!important;border-color:#db2777!important}
+#m-sheet .dsg-row:has(input:checked) .dsg-chk::after{content:"✓";color:#fff;font-weight:900;font-size:13px}
+#m-sheet .ped-save{width:100%!important;min-height:50px!important;border:0!important;border-radius:16px!important;background:#db2777!important;color:#fff!important;font:inherit!important;font-size:16px!important;font-weight:800!important;cursor:pointer!important}
+#m-sheet .ped-save:disabled{opacity:.5!important}
+html.theme-dark #m-sheet .dsg-row{border-color:#3f3f46!important}
+html.theme-dark #m-sheet .dsg-row:has(input:checked){background:#3b1a2c!important}
+html.theme-dark #m-sheet .dsg-name input{background:#1c1c1f!important;color:#f4f4f5!important;border-color:#3f3f46!important}
+@keyframes dsgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}`;
+  document.head.prepend(st);
+}
+Object.assign(window, { dsAddPeopleOpen, dsAddPeopleCount, dsAddPeopleConfirm });
 function dsShuffle(btn) {
   const box = btn && btn.closest('.ds-openers'); if (!box) return;
   const tmp = document.createElement('div'); tmp.innerHTML = dsOpenersHTML();
@@ -21258,7 +21392,15 @@ ${P} .tg-messages{background:var(--ds-bg)!important;padding:18px 14px 12px!impor
 ${P} .ds-intro{text-align:center!important;margin:4px auto 14px!important;max-width:420px!important;animation:dsUp .5s both!important}
 ${P} .ds-intro-av{width:84px!important;height:84px!important;border-radius:50%!important;margin:0 auto 10px!important;display:grid!important;place-items:center!important;border:3px solid #3a312b!important;background:linear-gradient(135deg,#d98bb4,#edc55f)!important;padding:0!important;cursor:pointer!important;overflow:hidden!important;font-size:30px!important;color:#2a1a22!important}
 ${P} .ds-intro h3{font-size:17px!important;font-weight:500!important;color:var(--ds-ink)!important;margin:0!important}
-${P} .ds-intro h3 b{color:var(--ds-gold)!important;font-weight:700!important}
+${P} .ds-intro h3 b{color:var(--ds-gold)!important;font-weight:700!important;margin-inline-start:4px!important}
+${P} .ds-intro-group{display:flex!important;justify-content:center!important;margin-bottom:10px!important}
+${P} .ds-intro-group span{width:58px!important;height:58px!important;margin-inline-start:-14px!important;border-radius:50%!important;border:3px solid var(--ds-bg)!important;overflow:hidden!important;animation:dsPop .4s both!important}
+${P} .ds-intro-group .tg-avatar-sm{width:100%!important;height:100%!important;display:grid!important;place-items:center!important;color:#fff!important;font-weight:800!important;font-size:20px!important}
+${P} .ds-from{display:block!important;font-size:12px!important;color:var(--ds-gold)!important;margin:0 12px 2px!important;font-weight:700!important}
+${P} .ds-sys{align-self:center!important;font-size:12.5px!important;color:var(--ds-mut)!important;padding:6px 14px!important;border-radius:99px!important;border:1px solid var(--ds-line)!important;background:#221c18!important;margin:6px auto!important;text-align:center!important;max-width:90%!important;animation:dsUp .4s both!important}
+${P} .ds-op{display:inline-flex!important;align-items:center!important;gap:8px!important}
+${P} .ds-op svg{width:20px!important;height:20px!important}
+${P} .ds-op-add{color:var(--ds-pink)!important;border-color:rgba(239,198,221,.4)!important}
 ${P} .ds-shuffle{opacity:1!important}
 ${P} .ds-intro-meta{color:var(--ds-ink)!important;opacity:.85!important;font-size:14px!important;margin:4px 0 0!important}
 ${P} .ds-intro-bio{color:var(--ds-mut)!important;font-size:13.5px!important;margin:6px 0 0!important;line-height:1.5!important}
@@ -21295,6 +21437,49 @@ ${P} .tg-compose .tg-meet{color:var(--ds-gold)!important}
 ${P} .tg-compose .tg-send{background:var(--ds-gold)!important;color:#2a1e08!important;border:0!important;transition:transform .15s!important}
 ${P} .tg-compose .tg-send:active{transform:scale(.9)!important}
 ${P} .tg-empty{color:var(--ds-mut)!important}
+#dm-main .tg-meet-pop{background:#231d19!important;color:#f3ece4!important;border:1px solid #4a3d33!important;border-radius:28px!important;box-shadow:0 24px 60px rgba(0,0,0,.55)!important;padding:16px!important;animation:dsSheet .45s cubic-bezier(.2,1.2,.3,1) both!important;direction:rtl!important;gap:10px!important}
+#dm-main .tg-meet-head{display:flex!important;align-items:flex-start!important;gap:8px!important;background:none!important;border:0!important;padding:0 0 4px!important}
+#dm-main .tg-meet-head b{flex:1!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:0 8px!important;font-size:20px!important;font-weight:800!important;color:#f3ece4!important}
+#dm-main .tg-meet-head b small{flex-basis:100%!important;font-size:13px!important;font-weight:400!important;color:#a8998b!important;margin-top:2px!important}
+#dm-main .dsm-pin{width:30px!important;height:30px!important;border-radius:50% 50% 50% 0!important;transform:rotate(-45deg)!important;background:linear-gradient(135deg,#edc55f,#d99bc0)!important;display:inline-block!important;animation:dsBob 1.6s ease-in-out infinite!important;box-shadow:inset 0 0 0 8px rgba(255,255,255,.0)!important;position:relative!important}
+#dm-main .dsm-pin::after{content:""!important;position:absolute!important;inset:9px!important;border-radius:50%!important;background:#231d19!important}
+@keyframes dsBob{0%,100%{transform:rotate(-45deg) translate(0,0)}50%{transform:rotate(-45deg) translate(3px,-3px)}}
+#dm-main .tg-meet-apple-lnk{color:#edc55f!important;font-size:13px!important;font-weight:600!important;text-decoration:none!important;padding:6px 10px!important;border-radius:99px!important;background:#2e2620!important;white-space:nowrap!important}
+#dm-main .tg-meet-head button{width:36px!important;height:36px!important;border-radius:50%!important;border:0!important;background:#2e2620!important;color:#d8cbbd!important;font-size:15px!important;cursor:pointer!important;transition:transform .25s,background .2s!important}
+#dm-main .tg-meet-head button:hover{transform:rotate(90deg)!important;background:#3a312b!important}
+#dm-main .tg-meet-search{display:flex!important;gap:6px!important;background:none!important;border:0!important;padding:0!important}
+#dm-main .tg-meet-search input{flex:1!important;min-width:0!important;height:46px!important;border-radius:16px!important;border:1px solid #3a312b!important;background:#191411!important;color:#f3ece4!important;font:inherit!important;font-size:16px!important;padding:0 14px!important;outline:none!important}
+#dm-main .tg-meet-search input::placeholder{color:#8d7f72!important}
+#dm-main .tg-meet-search input:focus{border-color:#edc55f!important;box-shadow:0 0 0 3px rgba(237,197,95,.15)!important}
+#dm-main .tg-meet-search button{height:46px!important;min-width:46px!important;padding:0 14px!important;border-radius:16px!important;border:0!important;background:#edc55f!important;color:#2a1e08!important;font:inherit!important;font-weight:800!important;cursor:pointer!important;transition:transform .15s!important}
+#dm-main .tg-meet-search button:last-child{background:#2e2620!important;color:#edc55f!important}
+#dm-main .tg-meet-search button:active{transform:scale(.92)!important}
+#dm-main .tg-meet-cats{display:flex!important;gap:6px!important;overflow-x:auto!important;background:none!important;padding:0!important}
+#dm-main .tg-meet-cats button{flex:none!important;padding:8px 16px!important;min-height:38px!important;border-radius:99px!important;border:1px solid #3a312b!important;background:#2a231f!important;color:#f3ece4!important;font:inherit!important;font-size:14px!important;cursor:pointer!important;transition:transform .2s,background .2s!important;animation:dsPop .35s both!important}
+#dm-main .tg-meet-cats button.on{background:#efc6dd!important;color:#2a1a22!important;border-color:#efc6dd!important;font-weight:700!important}
+#dm-main .tg-meet-cats button:hover{transform:translateY(-2px)!important}
+#dm-main .tg-meet-map{border-radius:22px!important;overflow:hidden!important;border:1px solid #3a312b!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.03)!important;animation:dsUp .5s .1s both!important}
+#dm-main .tg-meet-map .leaflet-marker-icon{filter:hue-rotate(170deg) saturate(1.6) brightness(1.15) drop-shadow(0 6px 6px rgba(0,0,0,.45))!important}
+#dm-main .tg-meet-foot{display:flex!important;flex-direction:column!important;gap:8px!important;background:none!important;border:0!important;padding:0!important}
+#dm-main .tg-meet-place-bar{display:flex!important;align-items:center!important;gap:8px!important;padding:8px!important;border-radius:18px!important;background:#2a231f!important;border:1px solid #3a312b!important;animation:dsUp .5s .15s both!important}
+#dm-main .tg-meet-place-loc{flex:1!important;min-width:0!important;display:flex!important;align-items:center!important;gap:6px!important;background:none!important}
+#dm-main .tg-meet-place-loc input{flex:1!important;min-width:0!important;height:40px!important;border:0!important;border-radius:12px!important;background:#191411!important;color:#f3ece4!important;font:inherit!important;font-size:15px!important;padding:0 10px!important;outline:none!important}
+#dm-main .tg-meet-place-badge{flex:none!important;max-width:45%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;padding:9px 14px!important;border-radius:12px!important;background:#edc55f!important;color:#2a1e08!important;font-weight:800!important;font-size:14px!important;box-shadow:none!important}
+#dm-main .tg-meet-when{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;min-height:48px!important;padding:0 16px!important;border-radius:16px!important;border:1px dashed #594a3f!important;background:#221c18!important;color:#f3ece4!important;font:inherit!important;font-size:15px!important;cursor:pointer!important;transition:border-color .2s,background .2s!important;animation:dsUp .5s .2s both!important}
+#dm-main .tg-meet-when:hover{border-color:#efc6dd!important;background:#2a231f!important}
+#dm-main .tg-meet-go{width:100%!important;min-height:54px!important;border-radius:18px!important;border:0!important;background:linear-gradient(135deg,#edc55f,#f0b4d4)!important;color:#2a1e08!important;font:inherit!important;font-size:17px!important;font-weight:800!important;cursor:pointer!important;box-shadow:0 10px 24px rgba(237,197,95,.22)!important;transition:transform .2s!important;animation:dsUp .5s .25s both!important}
+#dm-main .tg-meet-go:hover{transform:translateY(-2px)!important}
+#dm-main .tg-meet-go:active{transform:scale(.97)!important}
+${P} .tg-meet-card{background:#221c18!important;border:1px solid #4a3d33!important;border-radius:22px!important;color:#f3ece4!important;overflow:hidden!important;animation:dsCard .55s cubic-bezier(.2,1.3,.4,1) both!important}
+${P} .tg-meet-card *{color:inherit!important}
+${P} .tg-meet-stats span,${P} .tg-meet-headtxt small{color:#a8998b!important}
+${P} .tg-meet-st{color:#2a1e08!important;background:#edc55f!important;border-radius:99px!important;padding:2px 8px!important}
+${P} .tg-meet-st.ok{background:#8fe0a8!important}
+${P} .tg-meet-st.no{background:#f19a9a!important}
+${P} .tg-mb{border-radius:14px!important;border:1px solid #3a312b!important;background:#2a231f!important;color:#f3ece4!important;font-weight:700!important}
+${P} .tg-mb.ok{background:#edc55f!important;color:#2a1e08!important;border-color:#edc55f!important}
+@keyframes dsSheet{from{opacity:0;transform:translateY(40px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes dsCard{from{opacity:0;transform:translateY(24px) rotate(-2deg) scale(.9)}to{opacity:1;transform:none}}
 @keyframes dsUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes dsPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 @keyframes dsInMe{from{opacity:0;transform:translateX(26px) scale(.85)}to{opacity:1;transform:none}}
@@ -21323,7 +21508,7 @@ async function dmSendCurrent() {
   const myName = dmName();
   try {
     for (let k = 0; k < imgs.length; k++) {
-      await push(ref(db, `website/dms/${convId}/messages`), { from: u.uid, fromName: myName, text: '', img: imgs[k], timestamp: now + k });
+      await push(ref(db, `${dmBase(convId)}/messages`), { from: u.uid, fromName: myName, text: '', img: imgs[k], timestamp: now + k });
     }
     let sentEnc = false;
     if (text || refObj) {
@@ -21334,10 +21519,11 @@ async function dmSendCurrent() {
         ? { from: u.uid, fromName: myName, text: '', enc, timestamp: now + imgs.length }
         : { from: u.uid, fromName: myName, text: plain, timestamp: now + imgs.length };
       if (refObj) msgRec.refImg = refObj.img;
-      await push(ref(db, `website/dms/${convId}/messages`), msgRec);
+      await push(ref(db, `${dmBase(convId)}/messages`), msgRec);
     }
     if (typeof trackEvent === 'function') trackEvent('dm_send');
     const last = sentEnc ? '🔒 הודעה מוצפנת' : (text ? text.slice(0, 60) : '📷 תמונה');
+    if (dmIsGroup(convId)) { await dsGroupTouch(convId, `${myName}: ${last}`); return; }
     await update(ref(db, `website/user_dms/${u.uid}/${convId}`), { otherUid, otherName, lastText: last, lastTime: now, unread: false });
     await update(ref(db, `website/user_dms/${otherUid}/${convId}`), { otherUid: u.uid, otherName: myName, lastText: last, lastTime: now, unread: true });
   } catch (e) {
@@ -21395,9 +21581,10 @@ function dmPickPdf() {
       const extraText = txtEl ? txtEl.value.trim() : '';
       if (txtEl && extraText) { txtEl.value = ''; dmAutoGrow(txtEl); }
       try {
-        await push(ref(db, `website/dms/${convId}/messages`), {
+        await push(ref(db, `${dmBase(convId)}/messages`), {
           from: u.uid, fromName: myName, text: extraText, pdfData, pdfName, timestamp: now
         });
+        if (dmIsGroup(convId)) { await dsGroupTouch(convId, `${myName}: 📄 ${pdfName}`); return; }
         await update(ref(db, `website/user_dms/${u.uid}/${convId}`), { otherUid, otherName, lastText: '📄 ' + pdfName, lastTime: now, unread: false });
         await update(ref(db, `website/user_dms/${otherUid}/${convId}`), { otherUid: u.uid, otherName: myName, lastText: '📄 ' + pdfName, lastTime: now, unread: true });
       } catch (e) {
@@ -29340,12 +29527,12 @@ function setSiteTheme(mode) {
   applySiteTheme();
 }
 function applySiteTheme() {
-  let mode = document.documentElement.dataset.themeMode || 'light';
-  const dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  // כל האתר בפלטה החומה-ורודה (המצב הכהה), בלי קשר לבחירה קודמת
+  const dark = true;
   const dc = document.getElementById('dark-css'); if (dc) { if (!dc.getAttribute('href')) dc.href = dc.dataset.href; dc.media = dark ? 'all' : 'not all'; }
   document.documentElement.classList.toggle('theme-dark', dark);
   document.body?.classList.toggle('light-mode', !dark);
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#121316' : '#ffffff');
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#1c1714' : '#ffffff');
 }
 applySiteTheme();
 try { window.matchMedia('(max-width: 900px)').addEventListener('change', () => { window.__deskThemeManual = false; applySiteTheme(); }); } catch (e) {}
@@ -44016,8 +44203,9 @@ async function dmMeetOpen() {
   const pop = document.createElement('div');
   pop.id = 'dm-meet-pop';
   pop.className = 'tg-meet-pop';
+  dsChatCSS();
   pop.innerHTML = `<div class="tg-meet-head">
-      <b>קביעת מקום פגישה</b>
+      <b><span class="dsm-pin" aria-hidden="true"></span>בואו ניפגש<small>בחרו מקום על המפה, יום ושעה</small></b>
       <a id="dm-meet-apple" class="tg-meet-apple-lnk" href="https://www.google.com/maps/search/?api=1&query=32.0853,34.7818" target="_blank" rel="noopener">מפות גוגל ↗</a>
       <button type="button" onclick="dmMeetClose()" aria-label="סגירה">✕</button>
     </div>
@@ -44128,13 +44316,14 @@ async function dmMeetSend() {
   dmMeetClose();
   try {
     if (isCounter && oldMsgId) {
-      await update(ref(db, `website/dms/${convId}/messages/${oldMsgId}/meetup`), meetup);
+      await update(ref(db, `${dmBase(convId)}/messages/${oldMsgId}/meetup`), meetup);
     } else {
-      await push(ref(db, `website/dms/${convId}/messages`), { from: u.uid, fromName: myName, text: '', meetup, timestamp: now });
+      await push(ref(db, `${dmBase(convId)}/messages`), { from: u.uid, fromName: myName, text: '', meetup, timestamp: now });
     }
     await set(ref(db, `website/user_meetups/${u.uid}/${meetId}`), meetup);
     if (otherUid) await set(ref(db, `website/user_meetups/${otherUid}/${meetId}`), meetup);
     const last = `${isCounter ? '⇄ הצעת פגישה' : '📍 פגישה'}: ${meetup.label}`.slice(0, 60);
+    if (dmIsGroup(convId)) { await dsGroupTouch(convId, `${myName}: ${last}`); return; }
     await update(ref(db, `website/user_dms/${u.uid}/${convId}`), { otherUid, otherName, lastText: last, lastTime: now, unread: false });
     await update(ref(db, `website/user_dms/${otherUid}/${convId}`), { otherUid: u.uid, otherName: myName, lastText: last, lastTime: now, unread: true });
   } catch (e) { if (typeof showCopyToast === 'function') showCopyToast('שגיאה בשליחת הפגישה'); }
@@ -44147,7 +44336,7 @@ async function dmMeetDecide(msgId, status) {
   const { convId, otherUid } = dmActiveConv;
   const next = Object.assign({}, msg.meetup, { status, lastBy: u.uid, updatedAt: Date.now() });
   try {
-    await update(ref(db, `website/dms/${convId}/messages/${msgId}/meetup`), { status, lastBy: u.uid, updatedAt: next.updatedAt });
+    await update(ref(db, `${dmBase(convId)}/messages/${msgId}/meetup`), { status, lastBy: u.uid, updatedAt: next.updatedAt });
     if (next.id) {
       await set(ref(db, `website/user_meetups/${u.uid}/${next.id}`), next);
       if (otherUid) await set(ref(db, `website/user_meetups/${otherUid}/${next.id}`), next);
