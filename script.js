@@ -29567,6 +29567,14 @@ html.theme-dark .fbs-panel .fbs-h,html.theme-dark .fbs-panel b{color:#fff!import
 html.theme-dark .fbs-panel small{color:#bdbdbd!important}
 html.theme-dark .fbs-panel .fbs-sep{background:#262626!important}
 html.theme-dark .fbs-panel .fbs-x{background:#1a1a1a!important;color:#fff!important}
+@media (max-width:900px){html,body{height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
+#mainContent{overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-x pan-y!important}}
+.home-pager{display:flex!important;justify-content:center!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important;margin:18px auto 28px!important;padding:0 12px!important;direction:rtl!important}
+.home-pager .hp-b{min-width:44px!important;height:44px!important;padding:0 12px!important;border-radius:14px!important;border:1px solid #333!important;background:#111!important;color:#fff!important;font:inherit!important;font-size:16px!important;font-weight:700!important;cursor:pointer!important;transition:transform .15s,background .2s!important}
+.home-pager .hp-b:active{transform:scale(.93)!important}
+.home-pager .hp-b.on{background:#fff!important;color:#000!important;border-color:#fff!important}
+.home-pager .hp-b:disabled{opacity:.3!important;cursor:default!important}
+.home-pager .hp-gap{color:#a3a3a3!important;padding:0 2px!important}
 .fdl-row .fdl-th{width:78px!important;height:104px!important;min-width:78px!important;flex:none!important;background:#0d0d0d!important;border-radius:14px!important;overflow:hidden!important}
 .fdl-row .fdl-th img{width:100%!important;height:100%!important;object-fit:contain!important}
 .mt-dls-n{display:none!important}
@@ -38362,12 +38370,12 @@ function homeDateBarHTML() {
 }
 let homeMediaF = 'all', homeSortF = 'default';
 function homeSetMediaF(f) {
-  homeMediaF = f || 'all';
+  homeMediaF = f || 'all'; homeFeedPage = 1;
   const libMain = document.querySelector('.lib-page .lib-main');
   if (libMain) { libMain.innerHTML = libHTML(); if (typeof avatarHydrate === 'function') avatarHydrate(libMain); }
 }
 function homeSetSortF(s) {
-  homeSortF = s || 'default';
+  homeSortF = s || 'default'; homeFeedPage = 1;
   const libMain = document.querySelector('.lib-page .lib-main');
   if (libMain) { libMain.innerHTML = libHTML(); if (typeof avatarHydrate === 'function') avatarHydrate(libMain); }
 }
@@ -38391,6 +38399,33 @@ function homeFeedMore() {
   window.scrollTo(0, y);
 }
 window.homeFeedMore = homeFeedMore;
+const HOME_PAGE_SIZE = 10;
+let homeFeedPage = 1;
+function homePagerHTML(cur, pages) {
+  const nums = [];
+  for (let i = 1; i <= pages; i++) {
+    if (i === 1 || i === pages || Math.abs(i - cur) <= 1) nums.push(i);
+    else if (nums[nums.length - 1] !== '…') nums.push('…');
+  }
+  const btn = (p, label, aria, dis, on) => `<button type="button" class="hp-b${on ? ' on' : ''}" ${dis ? 'disabled' : `onclick="homeGoPage(${p})"`} aria-label="${aria}"${on ? ' aria-current="page"' : ''}>${label}</button>`;
+  return `<nav class="home-pager" aria-label="עמודים">
+    ${btn(cur - 1, '→', 'העמוד הקודם', cur <= 1)}
+    ${nums.map(n => n === '…' ? '<span class="hp-gap">…</span>' : btn(n, n, `עמוד ${n}`, false, n === cur)).join('')}
+    ${btn(cur + 1, '←', 'העמוד הבא', cur >= pages)}
+  </nav>`;
+}
+function homeGoPage(p) {
+  homeFeedPage = Math.max(1, Number(p) || 1);
+  const libMain = document.querySelector('.lib-page .lib-main');
+  if (libMain) { libMain.innerHTML = libHTML(); if (typeof avatarHydrate === 'function') avatarHydrate(libMain); }
+  const first = libMain && libMain.querySelector('.fdl-row, .tw-post');
+  const mc = document.getElementById('mainContent');
+  try {
+    if (first) first.scrollIntoView({ block: 'start' });
+    if (mc) mc.scrollTop = Math.max(0, mc.scrollTop - 90);
+  } catch (e) {}
+}
+window.homeGoPage = homeGoPage;
 function homeDateFeedHTML(baseList) {
   let arr = homeDateFilter(baseList).slice();
   if (homeMediaF === '3d') {
@@ -38416,8 +38451,11 @@ function homeDateFeedHTML(baseList) {
     arr.forEach(x => jitter.set(x, rnd() * 2.5));
     arr.sort((a, b) => (libScore(b) + (jitter.get(b) || 0)) - (libScore(a) + (jitter.get(a) || 0)));
   }
-  const filtered = arr.slice(0, homeFeedLimit);
-  const moreBtn = arr.length > filtered.length ? `<button type="button" class="tw-feed-more" onclick="homeFeedMore()">הצג עוד מודעות (${arr.length - filtered.length})</button>` : '';
+  // עמודים של 10 מודעות, עם מעבר בין עמודים למטה
+  const pages = Math.max(1, Math.ceil(arr.length / HOME_PAGE_SIZE));
+  if (homeFeedPage > pages) homeFeedPage = pages;
+  const filtered = arr.slice((homeFeedPage - 1) * HOME_PAGE_SIZE, homeFeedPage * HOME_PAGE_SIZE);
+  const moreBtn = pages > 1 ? homePagerHTML(homeFeedPage, pages) : '';
   // המודעות עוד בטעינה (אין עותק שמור ועוד לא הגיעו מהשרת): לא מציגים "אין מודעות" לרגע — רק מקום ריק
   if (!filtered.length && rentData === null) return '<div class="rn-loading" aria-busy="true" style="min-height:60vh"></div>';
   return filtered.length ? filtered.map(twPostHTML).join('') + moreBtn : (homeDateTab === 'all' && homeMediaF === 'all'
@@ -38425,7 +38463,7 @@ function homeDateFeedHTML(baseList) {
     : '<div class="rn-empty">אין מודעות בסינון שנבחר.</div>');
 }
 function homeDateSetTab(t) {
-  homeDateTab = t;
+  homeDateTab = t; homeFeedPage = 1;
   document.querySelectorAll('#m-top .mt-filter, #hdr-filter-btn').forEach(b => b.classList.toggle('is-filtered', homeDateTab !== 'all'));
   const libMain = document.querySelector('.lib-page .lib-main');
   if (libMain) { libMain.innerHTML = libHTML(); if (typeof avatarHydrate === 'function') avatarHydrate(libMain); }
