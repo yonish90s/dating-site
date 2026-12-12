@@ -15239,10 +15239,10 @@ function sideRailHTML() {
         </div>
         <div class="buf-more-lbl">${L('Quick shortcuts', 'קיצורי דרך')}</div>
         <div class="buf-quick-icons">
-          <button type="button" onclick="${go('openOther2RoomPage()')}" title="3D Room">🧊</button>
-          <button type="button" onclick="${go('subPageOpen()')}" title="PRO">💎</button>
-          <button type="button" onclick="${go('openSiteSearch()')}" title="Search">🔍</button>
-          <button type="button" onclick="${go('openSiteSettingsModal()')}" title="Settings">⚙️</button>
+          <button type="button" onclick="${go('openOther2RoomPage()')}" title="חדר תלת־ממד">🧊</button>
+          <button type="button" onclick="${go('subPageOpen()')}" title="מנוי פרו">💎</button>
+          <button type="button" onclick="${go('openSiteSearch()')}" title="חיפוש">🔍</button>
+          <button type="button" onclick="${go('openSiteSettingsModal()')}" title="הגדרות">⚙️</button>
         </div>
       </div>
       <div class="buf-foot">
@@ -15385,7 +15385,7 @@ function bufPublishOpen(view) {
         <span>⊞ ${L('Channels', 'ערוצים')} ⌄</span>
         <span>${L('All Posts', 'כל הפוסטים')} ⌄</span>
         <span>🏷️ ${L('Tags', 'תגיות')} ⌄</span>
-        <span>🌐 Jerusalem ⌄</span>
+        <span>🌐 ירושלים ⌄</span>
       </div>
     </div>
     ${bufPubView === 'calendar' ? calHTML : listHTML}
@@ -25221,13 +25221,10 @@ window.selectLanguage = selectLanguage;
 // ==========================================
 // תרגום ממשק לאנגלית (רק סרגל עליון + סרגלי צד — לא תוכן משתמשים)
 // ==========================================
+// האתר כולו בעברית (החלטת בעל האתר, דצמבר 2026) — התרגום לאנגלית כבוי לכולם
 function getUiLang() {
-  try {
-    const chosen = localStorage.getItem('user_language_chosen');
-    const saved = localStorage.getItem('user_language');
-    if (chosen === '1' && saved === 'he') return 'he';
-    return 'en';
-  } catch (e) { return 'en'; }
+  try { if (localStorage.getItem('user_language') === 'en') localStorage.setItem('user_language', 'he'); } catch (e) {}
+  return 'he';
 }
 
 // מילון: מחרוזת עברית מדויקת -> אנגלית. רק מחרוזות שמופיעות כאן מתורגמות,
@@ -26674,21 +26671,21 @@ function shopCardHTML() {
         <div class="cc-top"><span class="cc-chip"></span><span class="cc-brand" id="cc-brand"></span></div>
         <div class="cc-num" id="cc-num" dir="ltr">•••• •••• •••• ••••</div>
         <div class="cc-bottom" dir="ltr">
-          <div><small>CARD HOLDER</small><b id="cc-name">YOUR NAME</b></div>
-          <div><small>EXPIRES</small><b id="cc-exp">MM/YY</b></div>
+          <div><small>בעל הכרטיס</small><b id="cc-name">השם שלך</b></div>
+          <div><small>תוקף</small><b id="cc-exp">חח/שש</b></div>
         </div>
       </div>
       <div class="cc-face cc-back">
         <div class="cc-stripe"></div>
         <div class="cc-sign" dir="ltr"><span id="cc-cvv">•••</span></div>
-        <small class="cc-back-note">CVV</small>
+        <small class="cc-back-note">קוד אבטחה</small>
       </div>
     </div></div>
     <div class="cc-fields">
       <label class="cc-f cc-wide"><span>מספר כרטיס</span><input id="cc-in-num" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="23" oninput="shopCardInput(this)" onfocus="shopCardFlip(false)"></label>
-      <label class="cc-f cc-wide"><span>שם בעל הכרטיס</span><input id="cc-in-name" autocomplete="cc-name" placeholder="ISRAEL ISRAELI" maxlength="26" oninput="shopCardInput(this)" onfocus="shopCardFlip(false)"></label>
-      <label class="cc-f"><span>תוקף</span><input id="cc-in-exp" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5" oninput="shopCardInput(this)" onfocus="shopCardFlip(false)"></label>
-      <label class="cc-f"><span>CVV</span><input id="cc-in-cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" oninput="shopCardInput(this)" onfocus="shopCardFlip(true)" onblur="shopCardFlip(false)"></label>
+      <label class="cc-f cc-wide"><span>שם בעל הכרטיס</span><input id="cc-in-name" autocomplete="cc-name" placeholder="ישראל ישראלי" maxlength="26" oninput="shopCardInput(this)" onfocus="shopCardFlip(false)"></label>
+      <label class="cc-f"><span>תוקף</span><input id="cc-in-exp" inputmode="numeric" autocomplete="cc-exp" placeholder="חח/שש" maxlength="5" oninput="shopCardInput(this)" onfocus="shopCardFlip(false)"></label>
+      <label class="cc-f"><span>קוד אבטחה (CVV)</span><input id="cc-in-cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" oninput="shopCardInput(this)" onfocus="shopCardFlip(true)" onblur="shopCardFlip(false)"></label>
     </div>
   </div>`;
 }
@@ -29678,14 +29675,13 @@ Object.assign(window, { pd2MoreOpen, pd2MoreDo });
 window.pd2ActionsHTML = pd2ActionsHTML;
 
 
-// ברירת מחדל גלובלית: האתר באנגלית לכולם (אלא אם הגולש בחר עברית ידנית)
-(function autoLanguageByCountry() {
+// האתר כולו בעברית לכולם (גם מי שבעבר קיבל אנגלית כברירת מחדל)
+(function siteHebrewOnly() {
   try {
-    if (localStorage.getItem('user_language_chosen') === '1' && localStorage.getItem('user_language') === 'he') return;
-    localStorage.setItem('user_language', 'en');
-    document.documentElement.lang = 'en';
-    document.documentElement.dir = 'ltr';
-    if (typeof translateChromeToEnglish === 'function') translateChromeToEnglish();
+    localStorage.setItem('user_language', 'he');
+    document.documentElement.lang = 'he';
+    document.documentElement.dir = 'rtl';
+    document.documentElement.removeAttribute('data-lang');
   } catch (e) {}
 })();
 
@@ -33507,13 +33503,13 @@ function lvHeroHTML() {
     <h1 class="lv-hero-t">להכיר<br><span class="lv-rot" aria-label="זוגיות, אנשים אמיתיים, חברים"><span aria-hidden="true">זוגיות</span><span aria-hidden="true">אנשים אמיתיים</span><span aria-hidden="true">חברים</span></span></h1>
     <p class="lv-hero-s">מכירים אנשים אמיתיים, משוחחים, שואלים את העוזר החכם או מעלים פרופיל היכרות בשנייה.</p>
     <form class="lv-ask" onsubmit="event.preventDefault(); lvHeroSubmit();">
-      <input id="lv-ask-in" class="lv-ask-in" type="text" placeholder="Quick post: first line is the title, then details..." autocomplete="off">
+      <input id="lv-ask-in" class="lv-ask-in" type="text" placeholder="פרסום מהיר: בשורה הראשונה הכותרת, ואחריה הפרטים..." autocomplete="off">
       <div id="lv-q-thumbs" class="lv-q-thumbs" hidden></div>
       <div class="lv-q-row">
         <input id="lv-q-img" type="file" accept="image/*" multiple hidden onchange="lvQuickCount(this)">
-        <button type="button" class="lv-q-photos" onclick="document.getElementById('lv-q-img').click()">Add photos</button>
+        <button type="button" class="lv-q-photos" onclick="document.getElementById('lv-q-img').click()">הוספת תמונות</button>
         <span id="lv-q-count" class="lv-q-count"></span>
-        <button type="button" class="lv-q-send" onclick="lvQuickPost()">Send</button>
+        <button type="button" class="lv-q-send" onclick="lvQuickPost()">שליחה</button>
       </div>
       <div class="lv-ask-bar">
         <div class="lv-ask-r">
@@ -39970,10 +39966,10 @@ function rentDetailHTML(r) {
       ${vipLocked ? `<div class="mk-vip-gate" role="dialog" aria-label="תוכן נעול למנויים">
         <div class="mk-vip-card">
           <div class="mk-vip-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-          <h3>This listing is locked</h3>
-          <p>To unlock the details of “${escHtml(r.title || '')}”, the photos, files and contact — activate a VIP subscription.</p>
-          <button type="button" class="mk-vip-go" onclick="subPageOpen()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9z"/></svg><span>Upgrade to unlock</span></button>
-          <button type="button" class="mk-vip-back" onclick="rentBack()">Back</button>
+          <h3>המודעה הזו נעולה</h3>
+          <p>כדי לפתוח את הפרטים של “${escHtml(r.title || '')}”, את התמונות, הקבצים ופרטי הקשר — מפעילים מנוי VIP.</p>
+          <button type="button" class="mk-vip-go" onclick="subPageOpen()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9z"/></svg><span>שדרוג לפתיחה</span></button>
+          <button type="button" class="mk-vip-back" onclick="rentBack()">חזרה</button>
         </div>
       </div>` : ''}
       <div class="rn-det-gal mp-gal">
@@ -40031,8 +40027,8 @@ function rentDetailHTML(r) {
             ${r.uid && auth.currentUser && auth.currentUser.uid === r.uid ? '' : `<button type="button" class="mk-rv-write" onclick="rentRevWrite()">כתיבת ביקורת</button>`}</div>
           <div class="mk-rev-form" data-id="${escHtml(r.id)}" data-uid="${escHtml(r.uid || '')}">
             <div class="mk-rev-pick" role="group" aria-label="דירוג">${[1, 2, 3, 4, 5].map(n => `<button type="button" aria-label="${n} כוכבים" onclick="rentRevPick(this, ${n})">${RENT_STAR}</button>`).join('')}</div>
-            <textarea class="mk-rev-text" rows="2" maxlength="1000" placeholder="How was the deal with ${escHtml(owner)}?"></textarea>
-            <button type="button" class="mk-rev-send" onclick="rentRevSend(this)">Submit review</button>
+            <textarea class="mk-rev-text" rows="2" maxlength="1000" placeholder="איך הייתה העסקה עם ${escHtml(owner)}?"></textarea>
+            <button type="button" class="mk-rev-send" onclick="rentRevSend(this)">שליחת ביקורת</button>
           </div>
           <div class="mk-rev-list"></div>
           <button type="button" class="mk-rv-all bb-allbtn" hidden onclick="this.parentElement.classList.add('all'); this.hidden = true">לכל הביקורות</button>
@@ -46463,7 +46459,7 @@ Object.assign(window, { mgmtOpen, mgmtRender, mgmtToggleMoney, mgmtSetRange, mgm
       <div class="cai-modal-backdrop" onclick="document.getElementById('connect-ai-modal').classList.remove('open')"></div>
       <div class="cai-modal-card">
         <div class="cai-modal-head">
-          <h3>🔌 Connect to your AI — חיבור AI אישי</h3>
+          <h3>🔌 חיבור לעוזר הבינה המלאכותית שלך</h3>
           <button type="button" class="sai-close" onclick="document.getElementById('connect-ai-modal').classList.remove('open')" aria-label="סגירה">✕</button>
         </div>
         <div class="cai-field">

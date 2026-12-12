@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en" dir="ltr">
+<html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8">
     <meta name="robots" content="noai, noimageai">
@@ -44,7 +44,7 @@
   <link rel="modulepreload" href="/fb/firebase-app.js">
   <link rel="modulepreload" href="/fb/firebase-auth.js">
   <link rel="modulepreload" href="/fb/firebase-database.js">
-  <link rel="modulepreload" href="./script.min.js?v=2665">
+  <link rel="modulepreload" href="./script.min.js?v=2666">
   <!-- interact.js לגרירה ושינוי גודל (בדחייה); localforage נטענת אסינכרונית כדי לא לעכב את עליית האתר במובייל -->
   <script defer src="https://cdn.jsdelivr.net/npm/interactjs@1.10.28/dist/interact.min.js"></script>
   <script async src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
@@ -1382,7 +1382,7 @@ html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_
         </nav>
         <div class="right-icons" style="display: flex; gap: 10px; align-items: center;">
           <div id="connect-ai-wrap" class="cai-wrap">
-            <button type="button" id="connect-ai-btn" class="cai-btn" onclick="toggleConnectAiMenu(event)" aria-haspopup="true" aria-expanded="false" title="חבר ל-AI שלך (Connect to your AI)" dir="rtl">
+            <button type="button" id="connect-ai-btn" class="cai-btn" onclick="toggleConnectAiMenu(event)" aria-haspopup="true" aria-expanded="false" title="חבר לעוזר הבינה המלאכותית שלך" dir="rtl">
               <span class="cai-label">חבר ל-AI שלך</span>
               <span class="cai-icons" aria-hidden="true" dir="ltr">
                 <span class="cai-ico cai-ico-openai">
@@ -1405,7 +1405,7 @@ html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
             <small class="hdr-ic-lbl">חיפוש</small>
           </button>
-          <button id="header-lang-btn" class="notif-bell" onclick="openLanguageModal(event)" title="שפה / Language" aria-label="שפה / Language">
+          <button id="header-lang-btn" class="notif-bell" onclick="openLanguageModal(event)" title="שפה" aria-label="שפה">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 9.5h16.4M3.8 14.5h16.4"/><path d="M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5S9.7 5.9 12 3.5z"/></svg>
             <small class="hdr-ic-lbl">שפה</small>
           </button>
@@ -1422,7 +1422,7 @@ html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             <small class="hdr-ic-lbl">דיווח</small>
           </button>
-          <button id="hdr-dm-btn" class="notif-bell" onclick="openMessages()" title="הודעות פרטיות (DM)" aria-label="הודעות פרטיות (DM)">
+          <button id="hdr-dm-btn" class="notif-bell" onclick="openMessages()" title="הודעות פרטיות" aria-label="הודעות פרטיות">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
             <small class="hdr-ic-lbl">פרטי</small>
           </button>
@@ -2308,8 +2308,8 @@ html.theme-dark .pl-bar { background: #2a2f37; }
 </div>
 
 <!-- מודאל בחירת שפה -->
-<div id="language-modal" class="notif-panel lang-panel" style="display:none" role="dialog" aria-label="בחירת שפה / Language">
-  <div class="notif-head">שפה / Language</div>
+<div id="language-modal" class="notif-panel lang-panel" style="display:none" role="dialog" aria-label="בחירת שפה">
+  <div class="notif-head">שפה</div>
   <button type="button" id="lang-btn-he" class="lang-option" onclick="selectLanguage('he')">
     <span>עברית</span>
     <span id="lang-active-he" class="lang-check"></span>
@@ -2409,7 +2409,7 @@ html.theme-dark .pl-bar { background: #2a2f37; }
       maybeShowCookieBanner();
     });
   </script>
-<script src="./lnav.js?v=78" defer></script>
+<script src="./lnav.js?v=79" defer></script>
 <script src="./dist-sort.js?v=2" defer></script>
 <!-- מודאל הוספת פוסט חדשות מ-X -->
 <div id="news-add-modal" style="display:none; position:fixed; inset:0; background:rgba(0, 0, 0, 0.7); z-index:999999; align-items:center; justify-content:center; direction:rtl; padding:20px; backdrop-filter:blur(6px);">
@@ -2493,7 +2493,7 @@ html.theme-dark .pl-bar { background: #2a2f37; }
     </ul>
     <p>ההצטרפות חינם. נרשמים בכמה שניות עם Google או עם אימייל.</p>
   </section>
-  <script type="module" src="./script.min.js?v=2665" onerror="window.__bootError && window.__bootError('module')"></script>
+  <script type="module" src="./script.min.js?v=2666" onerror="window.__bootError && window.__bootError('module')"></script>
   <script type="module" src="./viewer.js?v=8"></script>
   <script defer src="./a11y.js?v=1"></script>
   <script defer src="./perf-offscreen.js?v=1"></script>
