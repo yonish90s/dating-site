@@ -30275,6 +30275,7 @@ async function offerRecord(o) {
     const rec = { kind: o.kind || 'price', itemId: String(o.itemId || '').slice(0, 80), title: String(o.title || '').slice(0, 120), price: Number(o.price) || 0,
       note: String(o.note || '').slice(0, 300), fromUid: u.uid, fromName: String(fromName).slice(0, 60), toUid: o.toUid, toName: String(o.toName || '').slice(0, 60),
       at: now, status, lastBy: u.uid, updatedAt: now, ...(o.share && Object.keys(o.share).length ? { share_from: o.share } : {}),
+      ...(o.kind === 'meet' ? { meetAt: Number(o.meetAt) || 0, place: String(o.place || '').slice(0, 120) } : {}),
       history: [{ by: u.uid, name: String(fromName).slice(0, 60), action: o.kind === 'loan' ? 'signed' : 'offer', price: Number(o.price) || 0, note: String(o.note || '').slice(0, 300), at: now }] };
     await set(ref(db, `website/deals/${id}`), rec);
     await set(ref(db, `website/offers_idx/${u.uid}/${id}`), true);
@@ -30345,6 +30346,217 @@ const OFX_IC = {
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
 };
 const ofxTime = t => { try { return new Date(t).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+
+// ============================================================
+// הצעה להיפגש: מכל שורה בפיד (כפתור 🗓) → בוחרים יום, שעה ומקום → נשמר כ"עסקה" מסוג meet
+// ומופיע בלשונית "עסקאות" של שני הצדדים. הצד השני מאשר, דוחה או מציע מועד אחר.
+// ============================================================
+const MEET_IC = {
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13.5v3M10.5 15h3"/></svg>',
+  msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+function meetFmt(t) {
+  if (!t) return '';
+  const d = new Date(t), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(d) - day(new Date())) / 864e5);
+  const dayTxt = diff === 0 ? 'היום' : diff === 1 ? 'מחר' : d.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'short' });
+  return `${dayTxt} · ${ofxTime(t)}`;
+}
+function meetCss() {
+  if (document.getElementById('meet-css')) return;
+  const s = document.createElement('style'); s.id = 'meet-css';
+  s.textContent = `
+.fdl-acts{display:flex;align-items:center;gap:6px;margin-inline-start:auto;flex:none}
+.fdl-acts .fa-b{width:36px;height:36px;border-radius:50%;border:1px solid #e5e7eb;background:#fff;color:#111;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;transition:background .15s,transform .1s}
+.fdl-acts .fa-b svg{width:18px;height:18px}
+.fdl-acts .fa-b:active{transform:scale(.92)}
+.fdl-acts .fa-b:hover{background:#f5f3ff;border-color:#ddd6fe;color:#6d28d9}
+.fdl-acts .fa-b.meet{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.fdl-acts .fa-b.meet:hover{background:#6d28d9;color:#fff}
+html body .fdl-row .fdl-acts .fa-follow{height:32px;padding:0 12px;border-radius:999px;border:1px solid #111!important;background:#111!important;color:#fff!important;opacity:1!important;font-size:13px!important;font-weight:700!important;line-height:1;display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+html body .fdl-row .fdl-acts .fa-follow svg{width:14px;height:14px;stroke:currentColor}
+html body .fdl-row .fdl-acts .fa-follow.following{background:#fff!important;color:#111!important;border-color:#d1d5db!important}
+html body .fdl-row .fdl-acts .fa-b{color:#111!important;opacity:1!important}
+html body .fdl-row .fdl-acts .fa-b.meet{color:#fff!important;background:#7c3aed!important;border-color:#7c3aed!important}
+.tw-head .tw-meet-acts{display:inline-flex;gap:6px;margin-inline-start:6px}
+.tw-head .tw-meet-acts .fa-b{width:32px;height:32px;border-radius:50%;border:1px solid #e5e7eb;background:#fff;color:#111;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.tw-head .tw-meet-acts .fa-b svg{width:16px;height:16px}
+.tw-head .tw-meet-acts .fa-b.meet{background:#7c3aed;border-color:#7c3aed;color:#fff}
+@media (max-width:420px){.fdl-acts{gap:4px}.fdl-acts .fa-b{width:32px;height:32px}.fdl-acts .fa-follow{padding:0 9px;font-size:12px;height:30px}}
+.dls-meet .dls-img{background:linear-gradient(160deg,#f5f3ff,#ede9fe)!important}
+.mt-cal{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#4c1d95;line-height:1;text-align:center;overflow:hidden}
+.mt-cal small{font-size:10px;font-weight:700;opacity:.75}
+.mt-cal b{font-size:20px;font-weight:800}
+.mt-cal em{display:none}
+.mt-cal i{font-style:normal;font-size:10px;font-weight:800;background:#7c3aed;color:#fff;border-radius:999px;padding:1px 5px}
+.mt-cal svg{width:26px;height:26px}
+.dls-meet .dls-who{display:none}
+.dls-meet .dls-tx small{white-space:normal;line-height:1.35}
+.dls-meet .mt-when{display:none}
+#meet-modal .mt-card{max-width:440px}
+#meet-modal .mt-body{padding:4px 18px 18px;display:flex;flex-direction:column;gap:14px}
+#meet-modal .mt-to{display:flex;align-items:center;gap:10px;font-size:15px}
+#meet-modal .mt-lbl{font-size:13px;font-weight:700;color:#374151;margin-bottom:6px;display:block}
+#meet-modal .mt-chips{display:flex;flex-wrap:wrap;gap:6px}
+#meet-modal .mt-chip{border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:7px 12px;font:600 13px inherit;cursor:pointer;color:#111}
+#meet-modal .mt-chip.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+#meet-modal .mt-row{display:flex;gap:8px}
+#meet-modal input,#meet-modal textarea{width:100%;box-sizing:border-box;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;font:15px inherit;background:#fff;color:#111}
+#meet-modal textarea{resize:vertical;min-height:60px}
+#meet-modal .mt-sum{background:#f5f3ff;color:#4c1d95;border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px;text-align:center}
+#meet-modal .mt-send{width:100%;height:48px;border:0;border-radius:14px;background:#7c3aed;color:#fff;font:700 16px inherit;cursor:pointer}
+#meet-modal .mt-send:disabled{opacity:.5}
+`;
+  document.head.appendChild(s);
+}
+// כפתורי הצד בשורת הפיד: עקוב · הודעה · הצעה להיפגש (לא על מודעה שלי)
+function fdActsHTML(r, compact) {
+  const uid = r && r.uid ? String(r.uid) : '';
+  const me = auth.currentUser ? auth.currentUser.uid : '';
+  if (!uid || uid === me) return '';
+  meetCss();
+  const name = typeof mktWho === 'function' ? mktWho(r) : (r.owner || '');
+  const a = `'${artEsc(uid)}', '${artEsc(name || '')}'`;
+  const on = typeof isFollowing === 'function' && isFollowing(uid);
+  const follow = compact ? '' : `<button type="button" class="fa-follow${on ? ' following' : ''}" style="${fdFollowStyle(on)}" onclick="event.stopPropagation(); fdFollow(${a}, this)" aria-pressed="${on}">${on ? MEET_IC.check + 'עוקב' : MEET_IC.plus + 'עקוב'}</button>`;
+  return `<span class="${compact ? 'tw-meet-acts' : 'fdl-acts'}" onclick="event.stopPropagation()">
+    ${follow}
+    <button type="button" class="fa-b msg" onclick="event.stopPropagation(); dmStartWith(${a})" title="שליחת הודעה" aria-label="שליחת הודעה ל${escHtml(name || 'משתמש')}">${MEET_IC.msg}</button>
+    <button type="button" class="fa-b meet" onclick="event.stopPropagation(); meetOpen({ toUid: '${artEsc(uid)}', toName: '${artEsc(name || '')}', itemId: '${artEsc(r.id || '')}' })" title="הצעה להיפגש" aria-label="הצעה להיפגש עם ${escHtml(name || 'משתמש')}">${MEET_IC.cal}</button>
+  </span>`;
+}
+// צבעים ישירות על הכפתור — כללי העיצוב הכלליים של האתר דורסים אחרת את צבע הטקסט
+function fdFollowStyle(on) {
+  return on ? 'background:#fff!important;color:#111!important;-webkit-text-fill-color:#111!important;border:1px solid #d1d5db!important;opacity:1!important'
+    : 'background:#111!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #111!important;opacity:1!important';
+}
+async function fdFollow(uid, name, btn) {
+  await toggleFollow(uid, name, null);
+  const on = typeof isFollowing === 'function' && isFollowing(uid);
+  document.querySelectorAll('.fdl-acts .fa-follow').forEach(b => {
+    const row = b.closest('[data-uid]'); if (!row || row.dataset.uid !== uid) return;
+    b.classList.toggle('following', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('style', fdFollowStyle(on));
+    b.innerHTML = on ? MEET_IC.check + 'עוקב' : MEET_IC.plus + 'עקוב';
+  });
+}
+// חלון "הצעה להיפגש": יום (היום / מחר / ...), שעה, מקום והודעה קצרה
+let meetState = null;
+function meetOpen(opts) {
+  meetCss();
+  const o = Object.assign({ mode: 'new' }, opts || {});
+  const base = o.meetAt ? new Date(o.meetAt) : null;
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = new Date();
+  const days = [0, 1, 2, 3, 4, 5, 6].map(k => { const d = new Date(); d.setDate(today.getDate() + k); return d; });
+  const dayName = (d, k) => k === 0 ? 'היום' : k === 1 ? 'מחר' : d.toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric' });
+  const times = ['10:00', '13:00', '17:00', '18:30', '19:30', '20:30'];
+  meetState = { o, date: base ? ymd(base) : ymd(days[1]), time: base ? `${pad(base.getHours())}:${pad(base.getMinutes())}` : '19:30' };
+  const title = o.mode === 'new' ? 'הצעה להיפגש' : 'הצעת מועד אחר';
+  let m = document.getElementById('meet-modal'); if (m) m.remove();
+  m = document.createElement('div'); m.id = 'meet-modal'; m.className = 'mkpub-modal';
+  m.innerHTML = `<div class="mkpub-card mt-card" role="dialog" aria-modal="true" aria-label="${title}">
+    <div class="mkpub-head"><b>🗓 ${title}</b><button type="button" class="mkpub-x" onclick="meetClose()" aria-label="סגירה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mt-body">
+      ${o.toName ? `<div class="mt-to">${typeof authorAvHTML === 'function' && o.toUid ? authorAvHTML({ author: o.toName, uid: o.toUid }) : ''}<span>עם&nbsp;<b>${escHtml(o.toName)}</b></span></div>` : ''}
+      <div><span class="mt-lbl">באיזה יום?</span><div class="mt-chips" id="mt-days">${days.map((d, k) => `<button type="button" class="mt-chip${ymd(d) === meetState.date ? ' on' : ''}" data-v="${ymd(d)}" onclick="meetPick('date', this)">${escHtml(dayName(d, k))}</button>`).join('')}</div>
+        <input type="date" id="mt-date" value="${meetState.date}" min="${ymd(today)}" style="margin-top:8px" onchange="meetPick('date', null, this.value)"></div>
+      <div><span class="mt-lbl">באיזו שעה?</span><div class="mt-chips" id="mt-times">${times.map(t => `<button type="button" class="mt-chip${t === meetState.time ? ' on' : ''}" data-v="${t}" onclick="meetPick('time', this)">${t}</button>`).join('')}</div>
+        <input type="time" id="mt-time" value="${meetState.time}" step="900" style="margin-top:8px" onchange="meetPick('time', null, this.value)"></div>
+      <div><span class="mt-lbl">איפה? (לא חובה)</span><input id="mt-place" maxlength="120" placeholder="למשל: בית קפה במרכז העיר" value="${escHtml(o.place || '')}"></div>
+      <div><span class="mt-lbl">הודעה (לא חובה)</span><textarea id="mt-note" maxlength="300" placeholder="משהו קצר — למשל: אשמח להכיר על קפה 🙂"></textarea></div>
+      <div class="mt-sum" id="mt-sum"></div>
+      <button type="button" class="mt-send" onclick="meetSend(this)">${o.mode === 'new' ? 'שליחת ההצעה' : 'שליחת המועד החדש'}</button>
+    </div>
+  </div>`;
+  m.addEventListener('click', e => { if (e.target === m) meetClose(); });
+  document.body.appendChild(m);
+  if (typeof avatarHydrate === 'function') avatarHydrate(m);
+  meetSum();
+}
+function meetAtNow() {
+  if (!meetState) return 0;
+  const [y, mo, d] = meetState.date.split('-').map(Number), [h, mi] = meetState.time.split(':').map(Number);
+  const t = new Date(y, (mo || 1) - 1, d || 1, h || 0, mi || 0).getTime();
+  return isFinite(t) ? t : 0;
+}
+function meetSum() { const el = document.getElementById('mt-sum'); if (el) el.textContent = meetFmt(meetAtNow()); }
+function meetPick(k, btn, val) {
+  if (!meetState) return;
+  const v = btn ? btn.dataset.v : val; if (!v) return;
+  meetState[k] = v;
+  document.querySelectorAll(k === 'date' ? '#mt-days .mt-chip' : '#mt-times .mt-chip').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  const inp = document.getElementById(k === 'date' ? 'mt-date' : 'mt-time'); if (inp && inp.value !== v) inp.value = v;
+  meetSum();
+}
+function meetClose() { const m = document.getElementById('meet-modal'); if (m) m.remove(); meetState = null; }
+async function meetSend(btn) {
+  if (!meetState) return;
+  const o = meetState.o, at = meetAtNow();
+  if (!at || at < Date.now() - 5 * 6e4) { showCopyToast('בחרו יום ושעה שעוד לא עברו'); return; }
+  const place = String((document.getElementById('mt-place') || {}).value || '').trim();
+  const note = String((document.getElementById('mt-note') || {}).value || '').trim();
+  if (btn) btn.disabled = true;
+  if (o.mode === 'demo') {
+    ofxDemoState[o.id] = Object.assign({}, ofxDemoState[o.id], { status: 'counter', meetAt: at, place: place || undefined, updatedAt: Date.now() });
+    meetClose(); offersRerender(); showCopyToast('🗓 הוצע מועד אחר (דוגמה)'); return;
+  }
+  if (o.mode === 'counter') {
+    meetClose(); ofxFadeOut(o.id, () => {});
+    await offerUpdate(o.id, 'counter', 0, note, { meetAt: at, place });
+    return;
+  }
+  if (!auth.currentUser && typeof ensureGuestSignedIn === 'function') await ensureGuestSignedIn();
+  if (!auth.currentUser) { if (btn) btn.disabled = false; if (typeof openLiveChatLogin === 'function') openLiveChatLogin(); return; }
+  await offerRecord({ kind: 'meet', toUid: o.toUid, toName: o.toName, itemId: o.itemId || '', title: 'הצעה להיפגש', price: 0, note, meetAt: at, place });
+  meetClose();
+  showCopyToast(`🗓 ההצעה נשלחה ל${o.toName || 'משתמש'} · ${meetFmt(at)} — מופיעה ב"עסקאות"`);
+}
+// פרטי הצעה לפגישה (לחיצה על ריבוע בלשונית עסקאות)
+function meetDetailOpen(o, demo) {
+  meetCss();
+  const me = auth.currentUser ? auth.currentUser.uid : '';
+  const mine = o.fromUid === '_me' || (me && o.fromUid === me);
+  const other = mine ? (o.toName || 'משתמש') : (o.fromName || 'משתמש'), otherUid = mine ? o.toUid : o.fromUid;
+  const turn = demo ? (o.status === 'pending' && !mine) : offersMyTurn(o);
+  const st = { pending: 'ממתינה לתשובה', counter: 'הוצע מועד אחר', accepted: 'הפגישה נקבעה ✓', rejected: 'לא מתאים' }[o.status] || o.status;
+  const id = o.id;
+  const act = (k, l, fn) => `<button type="button" class="dl-act ${k}" onclick="${fn}">${l}</button>`;
+  const acts = turn ? (demo
+    ? act('no', 'לא מתאים', `dealDetailClose(); ofxDemo('no', '${artEsc(id)}', '', 0)`) + act('deal', 'מועד אחר', `dealDetailClose(); ofxDemo('deal', '${artEsc(id)}', '', 0)`) + act('ok', 'מאשר/ת', `dealDetailClose(); ofxDemo('ok', '${artEsc(id)}', '', 0)`)
+    : act('no', 'לא מתאים', `dealDetailClose(); offerDecide('${artEsc(id)}','rejected')`) + act('deal', 'מועד אחר', `dealDetailClose(); offerCounter('${artEsc(id)}')`) + act('ok', 'מאשר/ת', `dealDetailClose(); offerDecide('${artEsc(id)}','accepted')`)) : '';
+  const cal = o.meetAt ? (() => { const d = new Date(o.meetAt), z = n => String(n).padStart(2, '0'), f = x => `${x.getUTCFullYear()}${z(x.getUTCMonth() + 1)}${z(x.getUTCDate())}T${z(x.getUTCHours())}${z(x.getUTCMinutes())}00Z`;
+    const e = new Date(o.meetAt + 60 * 6e4);
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('פגישה עם ' + other)}&dates=${f(d)}/${f(e)}${o.place ? '&location=' + encodeURIComponent(o.place) : ''}`; })() : '';
+  let m = document.getElementById('deal-modal'); if (m) m.remove();
+  m = document.createElement('div'); m.id = 'deal-modal'; m.className = 'mkpub-modal';
+  m.innerHTML = `<div class="mkpub-card dl-card" role="dialog" aria-modal="true" aria-label="הצעה להיפגש">
+    <div class="mkpub-head"><b>🗓 הצעה להיפגש</b><button type="button" class="mkpub-x" onclick="dealDetailClose()" aria-label="סגירה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dl-who"><span class="dl-av">${demo && typeof demoAvatarSVG === 'function' ? demoAvatarSVG(other) : (typeof authorAvHTML === 'function' ? authorAvHTML({ author: other, uid: otherUid || '' }) : '')}</span>
+      <div><b>${escHtml(other)}${demo ? ' <em class="ofc-demo-tag">דוגמה</em>' : ''}</b><small>${mine ? 'הצעת להיפגש' : 'מציע/ה להיפגש'}</small></div>
+      ${otherUid && !demo ? `<button type="button" class="dl-prof" onclick="dealDetailClose(); openUserPage('${artEsc(otherUid)}','${artEsc(other)}')">לפרופיל</button>` : ''}</div>
+    <div class="dl-grid">
+      <div class="wide"><small>מתי</small><b>${escHtml(meetFmt(o.meetAt) || '—')}</b></div>
+      <div class="wide"><small>איפה</small><b>${escHtml(o.place || 'עוד לא נקבע')}</b></div>
+      <div><small>סטטוס</small><b class="dl-st ${escHtml(o.status || '')}">${escHtml(st)}</b></div>
+      ${o.note ? `<div class="wide"><small>הודעה</small><b class="dl-note">${escHtml(o.note)}</b></div>` : ''}
+    </div>
+    <div class="dl-acts">
+      ${!demo && otherUid ? `<button type="button" class="dl-act deal" onclick="dealDetailClose(); dmStartWith('${artEsc(otherUid)}','${artEsc(other)}')">💬 הודעה</button>` : ''}
+      ${o.status === 'accepted' && cal ? `<a class="dl-act ok" href="${escHtml(cal)}" target="_blank" rel="noopener">הוספה ליומן</a>` : ''}
+      ${o.place ? `<a class="dl-act" href="https://waze.com/ul?q=${encodeURIComponent(o.place)}" target="_blank" rel="noopener">ניווט</a>` : ''}
+    </div>
+    ${acts ? `<div class="dl-acts">${acts}</div>` : ''}
+  </div>`;
+  m.addEventListener('click', e => { if (e.target === m) dealDetailClose(); });
+  document.body.appendChild(m);
+  if (typeof avatarHydrate === 'function') avatarHydrate(m);
+}
+// איפוס הדוגמאות הישנות של עסקאות כספיות ששמורות במכשיר
+try { if (!localStorage.getItem('bw_deals_meet_v1')) { localStorage.removeItem('bw_demo_sent_offers'); localStorage.setItem('bw_deals_meet_v1', '1'); } } catch (e) {}
+Object.assign(window, { meetOpen, meetPick, meetClose, meetSend, fdFollow });
 function ofxDay(t) {
   const d = new Date(t), now = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((day(now) - day(d)) / 864e5);
@@ -30404,9 +30616,10 @@ function demoSentOfferAdd(r, price) {
 }
 function dealDetailOpen(id, demo) {
   const me = auth.currentUser ? auth.currentUser.uid : '';
-  let o = demo ? (CMP_OFX_DEMO().concat(typeof OFX_DEMO === 'function' ? OFX_DEMO() : [], demoSentOffersGet()).find(x => x.id === id)) : (offersMap[id] || null);
+  let o = demo ? (CMP_OFX_DEMO().concat(typeof OFX_DEMO === 'function' ? OFX_DEMO() : [], OFX_DEMO_OUT(), demoSentOffersGet()).find(x => x.id === id)) : (offersMap[id] || null);
   if (!o) return;
   if (demo) o = Object.assign({}, o, (typeof ofxDemoState === 'object' && ofxDemoState[id]) || {}, { share_from: DEAL_DEMO_SHARE[id] || null });
+  if (o.kind === 'meet') { meetDetailOpen(o, demo); return; }
   const mine = demo ? (o.fromUid === '_me' || (me && o.fromUid === me)) : o.fromUid === me;
   const other = mine ? (o.toName || 'משתמש') : (o.fromName || 'משתמש'), otherUid = mine ? o.toUid : o.fromUid;
   const theirShare = (mine ? o.share_to : o.share_from) || null, myShare = (mine ? o.share_from : o.share_to) || null;
@@ -30494,15 +30707,15 @@ function ofxFadeOut(id, then) {
   rows.forEach(r => r.classList.add('ofx-gone'));
   setTimeout(then, rows.length ? 280 : 0);
 }
+// דוגמאות ל"עסקאות": הצעות להיפגש (לא עסקאות כספיות) — מועד, מקום וסטטוס
+const meetDemoAt = (days, hh, mm) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hh, mm || 0, 0, 0); return d.getTime(); };
 const OFX_DEMO = () => { const n = Date.now(), h = 36e5; return [
-  { id: 'd1', fromName: 'דניאל', fromUid: '', toUid: '_me', title: "נינטנדו סוויץ'", price: 850, status: 'pending', at: n - 5 * 6e4 },
-  { id: 'd2', fromName: 'מיכל אברהם', fromUid: '', toUid: '_me', title: 'ספה תלת-מושבית', price: 1100, status: 'accepted', at: n - 2 * h },
-  { id: 'd3', fromName: 'יוסי לוי', fromUid: '', toUid: '_me', title: 'אופני עיר', price: 300, status: 'rejected', at: n - 26 * h },
-  { id: 'd4', fromName: 'נועה כהן', fromUid: '', toUid: '_me', title: 'מקרר Panasonic', price: 1350, status: 'accepted', at: n - 30 * h }
+  { id: 'd1', kind: 'meet', fromName: 'דנה', fromUid: '', toUid: '_me', title: 'קפה ושיחה', meetAt: meetDemoAt(2, 19, 30), place: 'בית קפה בשדרות רוטשילד, תל אביב', note: 'נראה לי שיהיה נחמד להכיר 🙂', status: 'pending', at: n - 5 * 6e4 },
+  { id: 'd2', kind: 'meet', fromName: 'מיכל', fromUid: '', toUid: '_me', title: 'הליכה בטיילת', meetAt: meetDemoAt(4, 18, 0), place: 'טיילת הרצליה', status: 'accepted', at: n - 2 * h }
 ]; };
-// דוגמה אחת להצעה ששלחתי (נשלחה ועדיין ממתינה לתשובה)
+// דוגמה אחת להצעה ששלחתי (מחכה לתשובה)
 const OFX_DEMO_OUT = () => [
-  { id: 's1', fromUid: '_me', toUid: '', fromName: '', toName: 'יוסי לוי', title: 'אופני עיר', price: 280, status: 'counter', at: Date.now() - 3 * 36e5 }
+  { id: 's1', kind: 'meet', fromUid: '_me', toUid: '', fromName: '', toName: 'שירן', title: 'ארוחת ערב', meetAt: meetDemoAt(3, 20, 30), place: 'מסעדה בנמל יפו', status: 'pending', at: Date.now() - 3 * 36e5 }
 ];
 function offersFeedHTML(tab) {
   const me = auth.currentUser ? auth.currentUser.uid : '';
@@ -30629,17 +30842,23 @@ function offersRerender() {
 // לשונית "הצעות" בפרופיל שלי מתעדכנת יחד עם החלון
 function pfOffersRefresh() { document.querySelectorAll('.pf-offers-feed').forEach(el => { el.innerHTML = offersFeedHTML('in'); }); }
 function offersSetTab(t) { offersTab = t; offersRerender(); }
-async function offerUpdate(id, status, price, note) {
+async function offerUpdate(id, status, price, note, meet) {
   const u = auth.currentUser; const o = offersMap[id]; if (!u || !o) return;
   const name = (typeof liveChatUserName === 'function' && liveChatUserName()) || u.displayName || 'אורח';
   const now = Date.now();
-  const hist = (Array.isArray(o.history) ? o.history.slice(-20) : []).concat([{ by: u.uid, name: String(name).slice(0, 60), action: status === 'counter' ? 'counter' : status, price: Number(price) || 0, note: String(note || '').slice(0, 300), at: now }]);
+  const hist = (Array.isArray(o.history) ? o.history.slice(-20) : []).concat([{ by: u.uid, name: String(name).slice(0, 60), action: status === 'counter' ? 'counter' : status, price: Number(price) || 0, note: String(note || '').slice(0, 300), at: now, ...(meet && meet.meetAt ? { meetAt: Number(meet.meetAt) } : {}) }]);
   const upd = { status, lastBy: u.uid, updatedAt: now, history: hist };
   if (status === 'counter') { if (price) upd.price = Number(price); upd.note = String(note || '').slice(0, 300); }
+  if (status === 'counter' && meet && meet.meetAt) { upd.meetAt = Number(meet.meetAt); upd.place = String(meet.place || '').slice(0, 120); }
   try {
     await update(ref(db, `website/deals/${id}`), upd);
     const other = o.fromUid === u.uid ? o.toUid : o.fromUid, otherName = o.fromUid === u.uid ? o.toName : o.fromName;
-    const msg = status === 'accepted' ? `✅ אישרתי את ההצעה על "${o.title}"${o.price ? ` — ₪${Number(o.price).toLocaleString('he-IL')}` : ''}`
+    const meetWhen = o.kind === 'meet' ? meetFmt((meet && meet.meetAt) || o.meetAt) : '';
+    const msg = o.kind === 'meet'
+      ? (status === 'accepted' ? `✅ אישרתי את הפגישה — ${meetWhen}${o.place ? ` · ${o.place}` : ''}`
+        : status === 'rejected' ? '❌ לא מתאים לי להיפגש במועד הזה'
+        : `🗓 הצעתי מועד אחר לפגישה: ${meetWhen}${meet && meet.place ? ` · ${meet.place}` : ''}${note ? ` — ${note}` : ''}`)
+      : status === 'accepted' ? `✅ אישרתי את ההצעה על "${o.title}"${o.price ? ` — ₪${Number(o.price).toLocaleString('he-IL')}` : ''}`
       : status === 'rejected' ? `❌ דחיתי את ההצעה על "${o.title}"`
       : `🟡 הצעה נגדית על "${o.title}"${price ? `: ₪${Number(price).toLocaleString('he-IL')}` : ''}${note ? ` — ${note}` : ''}`;
     offerBanner(status, o.title, status === 'counter' ? price : o.price);
@@ -30695,6 +30914,13 @@ function ofxHaggleCancel(btn) {
 // כפתורי ההצעות לדוגמה: אותן הודעות, בלי לשמור כלום
 function ofxDemo(kind, id, title, price) {
   const done = (st, p) => ofxFadeOut(id, () => { ofxDemoState[id] = { status: st, price: p, updatedAt: Date.now() }; offersRerender(); });
+  const dm = OFX_DEMO().concat(OFX_DEMO_OUT()).find(x => x.id === id);
+  if (dm && dm.kind === 'meet') {
+    if (kind === 'deal') { meetOpen({ mode: 'demo', id, toName: dm.fromName || dm.toName, meetAt: (ofxDemoState[id] || {}).meetAt || dm.meetAt, place: dm.place }); return; }
+    ofxFadeOut(id, () => { ofxDemoState[id] = Object.assign({}, ofxDemoState[id], { status: kind === 'ok' ? 'accepted' : 'rejected', updatedAt: Date.now() }); offersRerender(); });
+    showCopyToast(kind === 'ok' ? '✓ הפגישה אושרה (דוגמה)' : 'הפגישה נדחתה (דוגמה)');
+    return;
+  }
   if (kind === 'deal') mkOfferSheetOpen(title, price, v => { done('counter', v); offerBanner('counter', title + ' (דוגמה)', v); }, 'הצעה נגדית');
   else { done(kind === 'ok' ? 'accepted' : 'rejected', price); offerBanner(kind === 'ok' ? 'accepted' : 'rejected', title + ' (דוגמה)', price); }
 }
@@ -30707,6 +30933,7 @@ function offerDecide(id, status) {
 // שינוי: מחיר משלי (שדה בתוך ההודעה), או שינוי סעיף בהשאלה (חלון מלא)
 function offerCounter(id) {
   const o = offersMap[id]; if (!o) return;
+  if (o.kind === 'meet') { meetOpen({ mode: 'counter', id, toName: o.fromUid === (auth.currentUser || {}).uid ? o.toName : o.fromName, meetAt: o.meetAt, place: o.place }); return; }
   if (o.kind !== 'loan') { mkOfferSheetOpen(o.title, o.price, v => { ofxFadeOut(id, () => {}); offerUpdate(id, 'counter', v, ''); }, 'הצעה נגדית'); return; }
   let m = document.getElementById('offer-modal'); if (m) m.remove();
   m = document.createElement('div'); m.id = 'offer-modal'; m.className = 'rp-modal';
@@ -37516,10 +37743,11 @@ function fdListRowHTML(r) {
   const when = r.t ? new Date(r.t).toLocaleDateString('he-IL') : '';
   const who = [mktWho(r), when].filter(Boolean).join(' · ');
   const thumb = src ? `<img src="${escHtml(src)}" alt="" loading="lazy" decoding="async">` : (typeof rentThumb === 'function' ? rentThumb(r) : '');
-  return `<div class="fdl-row" role="button" tabindex="0" data-id="${escHtml(r.id)}" onclick="rentOpen('${artEsc(r.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+  return `<div class="fdl-row" role="button" tabindex="0" data-id="${escHtml(r.id)}" data-uid="${escHtml(r.uid || '')}" onclick="rentOpen('${artEsc(r.id)}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}">
     <span class="fdl-th">${thumb}</span>
     <span class="fdl-tx"><b>${escHtml(title)}</b><small>${escHtml(who)}</small></span>
     ${priceNum > 0 ? `<span class="fdl-pr">₪${priceNum.toLocaleString('he-IL', { maximumFractionDigits: 2 })}</span>` : ''}
+    ${fdActsHTML(r, false)}
   </div>`;
 }
 function twPostHTML(r) {
@@ -37565,6 +37793,7 @@ function twPostHTML(r) {
       <span class="tw-meta">${escHtml([mkWhereTxt(r), when].filter(Boolean).join(' · '))}</span>
       ${price}
       ${cardFollowHeadHTML({ authorId: r.uid || '', author: mktWho(r) })}
+      ${fdActsHTML(r, true)}
     </header>
     ${isMobCard ? actsHTML : ''}
     <div class="tw-text"><b>${escHtml(mainTitle)}</b>${subMetaTxt ? `<small class="tw-sub-meta">${escHtml(subMetaTxt)}</small>` : ''}${descHTML}</div>
@@ -38489,14 +38718,32 @@ let dlsTab = 'in';
 function dlsList() {
   const u = auth.currentUser, me = u ? u.uid : '';
   let list = me ? Object.values(offersMap).filter(o => (dlsTab === 'out' ? o.fromUid : o.toUid) === me) : [];
-  if (dlsTab === 'out' && typeof demoSentOffersGet === 'function') list = demoSentOffersGet().concat(list);
-  const demo = !list.length && dlsTab === 'in';
-  if (demo) list = OFX_DEMO().map(o => Object.assign({}, o, ofxDemoState[o.id] || {}));
-  const turn = o => demo ? o.status === 'pending' : (o.demo ? false : offersMyTurn(o)), at = o => o.updatedAt || o.at || 0;
+  const demo = !list.length;
+  if (demo) list = (dlsTab === 'out' ? OFX_DEMO_OUT() : OFX_DEMO()).map(o => Object.assign({}, o, ofxDemoState[o.id] || {}));
+  const turn = o => demo ? (o.status === 'pending' && o.fromUid !== '_me') : (o.demo ? false : offersMyTurn(o)), at = o => o.updatedAt || o.at || 0;
   list.sort((a, b) => (turn(b) - turn(a)) || (at(b) - at(a)));
   return { list, demo, me: demo ? '_me' : me, turn };
 }
+// הצעה להיפגש: לוח שנה קטן עם היום והשעה, ובמקום מחיר — מתי ואיפה
+function dlsMeetSqHTML(o, me, demo, myTurn) {
+  const mine = o.fromUid === me || o.fromUid === '_me', other = mine ? (o.toName || 'משתמש') : (o.fromName || 'משתמש'), otherUid = mine ? o.toUid : o.fromUid;
+  const d = o.meetAt ? new Date(o.meetAt) : null;
+  const st = o.status === 'accepted' ? ['נקבעה ✓', 'ok'] : o.status === 'rejected' ? ['לא מתאים', 'no'] : o.status === 'counter' ? ['הוצע מועד אחר', 'deal'] : [myTurn ? 'ממתינה לך' : 'ממתינה לתשובה', 'wait'];
+  const act = (kind, label, fn) => `<button type="button" class="dls-b ${kind}" title="${label}" aria-label="${label}" onclick="event.stopPropagation(); ${fn}">${kind === 'deal' ? MEET_IC.cal : OFX_IC[kind]}<span class="dls-bl">${label}</span></button>`;
+  const dmAct = k => `ofxDemo('${k}', '${artEsc(o.id)}', '', 0)`;
+  const btns = myTurn ? `<span class="dls-acts">${act('no', 'לא מתאים', demo ? dmAct('no') : `offerDecide('${artEsc(o.id)}','rejected')`)}${act('deal', 'מועד אחר', demo ? dmAct('deal') : `offerCounter('${artEsc(o.id)}')`)}${act('ok', 'מאשר/ת', demo ? dmAct('ok') : `offerDecide('${artEsc(o.id)}','accepted')`)}</span>` : '';
+  const cal = d ? `<span class="mt-cal"><small>${escHtml(d.toLocaleDateString('he-IL', { weekday: 'short' }))}</small><b>${d.getDate()}</b><em>${escHtml(d.toLocaleDateString('he-IL', { month: 'short' }))}</em><i>${escHtml(ofxTime(o.meetAt))}</i></span>` : `<span class="mt-cal">${MEET_IC.cal}</span>`;
+  return `<div class="dls-sq dls-meet${myTurn ? ' turn' : ''}" data-oid="${escHtml(o.id || '')}" role="button" tabindex="0" onclick="dealDetailOpen('${artEsc(o.id || '')}', ${demo ? 'true' : 'false'})">
+    <span class="dls-img">${cal}</span>
+    <span class="dls-mid">
+      <span class="dls-tx"><b>${escHtml(o.title || 'הצעה להיפגש')}${demo ? ' <em class="ofc-demo-tag">דוגמה</em>' : ''}</b><small>${mine ? 'הצעת ל' : 'הצעה מ'}${escHtml(other)} · ${escHtml(meetFmt(o.meetAt))}${o.place ? '<br>📍 ' + escHtml(o.place) : ''}</small></span>
+      ${btns}
+    </span>
+    <span class="dls-meta"><em class="dls-st ${st[1]}">${st[0]}</em></span>
+  </div>`;
+}
 function dlsSqHTML(o, me, demo, myTurn) {
+  if (o && o.kind === 'meet') return dlsMeetSqHTML(o, me, demo || !!o.demo, myTurn);
   const isDemo = demo || !!o.demo;
   const mine = o.fromUid === me || o.fromUid === '_me', other = mine ? (o.toName || 'משתמש') : (o.fromName || 'אורח'), otherUid = mine ? o.toUid : o.fromUid;
   const it = !isDemo && o.itemId && typeof mktAll === 'function' ? mktAll().find(x => x.shId === o.itemId || x.id === o.itemId) : null;
@@ -38526,8 +38773,8 @@ function dlsHTML() {
   const tabs = `<nav class="dls-tabs"><button type="button" class="${dlsTab === 'in' ? 'on' : ''}${inHas ? ' has-new' : ''}" onclick="dlsSetTab('in')">התקבלו</button><button type="button" class="${dlsTab === 'out' ? 'on' : ''}${outHas ? ' has-new' : ''}" onclick="dlsSetTab('out')">נשלחו</button><button type="button" class="${dlsTab === 'dash' ? 'on' : ''}" onclick="dlsSetTab('dash')">בקרה</button>${dlsTab !== 'dash' && n && !demo ? `<small>${n} מחכות לתשובה שלך</small>` : ''}</nav>`;
   if (dlsTab === 'dash') return `${tabs}<div class="ua-page" id="dls-dash-host"></div>`;
   return `${tabs}
-    ${list.length ? `<div class="dls-grid">${list.map(o => dlsSqHTML(o, me, demo, turn(o))).join('')}</div>` : `<div class="rn-empty">${dlsTab === 'out' ? 'עדיין לא שלחת הצעות.<br>בכל מודעה יש כפתור משא ומתן.' : 'עדיין לא קיבלת הצעות.'}</div>`}
-    ${demo ? '<p class="dls-note">כך ייראו ההצעות כשיתחילו להגיע מלקוחות</p>' : ''}`;
+    ${list.length ? `<div class="dls-grid">${list.map(o => dlsSqHTML(o, me, demo, turn(o))).join('')}</div>` : `<div class="rn-empty">${dlsTab === 'out' ? 'עדיין לא הצעת פגישה.<br>בכל שורה בפיד יש כפתור 🗓 להצעת פגישה.' : 'עדיין לא קיבלת הצעות לפגישה.'}</div>`}
+    ${demo ? `<p class="dls-note">${dlsTab === 'out' ? 'כך תיראה הצעה לפגישה ששלחת' : 'כך ייראו הצעות לפגישה כשיתחילו להגיע'} · בכל שורה בפיד יש כפתור 🗓 להצעת פגישה</p>` : ''}`;
 }
 function dlsOpen() {
   if (typeof mainContent === 'undefined' || !mainContent) return;
