@@ -42853,6 +42853,7 @@ function evMakeOffer(id) {
   // הודעה פרטית דורשת חשבון רשום: אורח מופנה להתחברות/הרשמה
   const me = auth.currentUser;
   if (!me || me.isAnonymous) {
+    try { sessionStorage.setItem('bw_pending_offer', String(id)); } catch (e) {}
     if (typeof showCopyToast === 'function') showCopyToast('כדי לשלוח הצעה צריך להתחבר או להירשם');
     if (typeof openLiveChatLogin === 'function') openLiveChatLogin();
     return;
@@ -42866,6 +42867,14 @@ function evMakeOffer(id) {
   });
 }
 window.evMakeOffer = evMakeOffer;
+// הצעה שנשמרה לפני ההתחברות: נפתחת אוטומטית אחרי שהמשתמש מתחבר
+setInterval(function () {
+  try {
+    const id = sessionStorage.getItem('bw_pending_offer');
+    const u = auth.currentUser;
+    if (id && u && !u.isAnonymous) { sessionStorage.removeItem('bw_pending_offer'); evMakeOffer(id); }
+  } catch (e) {}
+}, 1000);
 function eventsSectionHTML() {
   const list = evUserList().concat(EV_DEMO);
   return `<section class="lib-row ev-sec" aria-label="אירועים סביבך">
