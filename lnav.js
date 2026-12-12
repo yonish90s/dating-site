@@ -27,7 +27,7 @@
   }
 
   function langNow() {
-    try { return (localStorage.getItem('user_language_chosen') === '1' && localStorage.getItem('user_language') === 'he') ? 'he' : 'en'; } catch (e) { return 'en'; }
+    return 'he'; // האתר כולו בעברית
   }
   function saved() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function save(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
@@ -132,8 +132,8 @@
     });
     var silhouette = '<svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#b8c2ff"/><circle cx="20" cy="15" r="6.5" fill="#1e2a6b"/><path d="M8 36c1.5-7 6.5-10 12-10s10.5 3 12 10z" fill="#1e2a6b"/></svg>';
     var curLang = langNow();
-    html += '<button type="button" class="bwl-row bwl-lang" data-act="lang" aria-label="שינוי שפה"><span class="bwl-ic">' + svg('globe') + '</span><span>' + (curLang === 'en' ? 'English' : 'עברית') + '</span></button>';
-    if (SHOW_MCP_ROW) html += '<button type="button" class="bwl-row bwl-mcp" data-act="mcp" aria-label="MCP"><span class="bwl-ic">' + svg('access') + '</span><span>MCP</span></button>';
+    // שורת החלפת השפה הוסרה: האתר כולו בעברית
+    if (SHOW_MCP_ROW) html += '<button type="button" class="bwl-row bwl-mcp" data-act="mcp" aria-label="חיבור לעוזר חכם"><span class="bwl-ic">' + svg('access') + '</span><span>חיבור לעוזר חכם</span></button>';
     html += '<div class="bwl-acct-row">' +
       '<button type="button" class="bwl-row bwl-acct" data-act="acct" aria-label="חשבון"><span class="bwl-av">' + silhouette + '</span><span class="bwl-who"><b>הארגון שלי</b><small>תוכנית חינמית</small></span></button>' +
       '<button type="button" class="bwl-toggle" data-act="close" aria-label="סגירת התפריט" title="סגירת התפריט">‹</button></div>';
@@ -311,7 +311,7 @@
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'lv-q-photos bwl-chk';
-    btn.textContent = 'Checklist';
+    btn.textContent = 'רשימת משימות';
     var file = document.createElement('input');
     file.type = 'file';
     file.hidden = true;
@@ -424,7 +424,7 @@
     box.type = 'checkbox';
     box.style.cssText = 'width:16px;height:16px;margin:0;accent-color:#111;cursor:pointer;';
     var txt = document.createElement('span');
-    txt.textContent = 'Checklist (למנויים)';
+    txt.textContent = 'רשימת משימות (למנויים)';
     label.appendChild(box);
     label.appendChild(txt);
     box.addEventListener('change', function () {
