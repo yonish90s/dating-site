@@ -454,6 +454,14 @@ function authSetMode(mode) {
   const pw = document.getElementById('auth-password');
   if (pw) { pw.autocomplete = su ? 'new-password' : 'current-password'; pw.placeholder = su ? 'סיסמה (6 תווים לפחות)' : 'סיסמה'; }
   const msg = document.getElementById('auth-username-msg'); if (msg) msg.textContent = '';
+  // טופס שם המשתמש והסיסמה: כלל CSS כללי מסתיר אותו, ובמובייל שום כלל לא החזיר אותו — לכן מציגים אותו ישירות
+  const card = document.querySelector('#auth-modal .au-card');
+  const form = document.getElementById('auth-username-form');
+  if (card && form && card.classList.contains('au-form-on')) {
+    form.hidden = false;
+    form.style.setProperty('display', 'flex', 'important');
+    form.style.setProperty('flex-direction', 'column', 'important');
+  }
 }
 window.authSetMode = authSetMode;
 function authTogglePassword(btn) {
@@ -4137,6 +4145,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const msg = 'כדי להתחבר עם Google, יש לפתוח את האתר בדפדפן Chrome או Safari (לא מתוך אפליקציה)';
         if (typeof glassBanner === 'function') glassBanner({ title: 'פתחו בדפדפן רגיל', sub: msg, icon: 'warn', ms: 4200 });
         else alert(msg);
+        return;
+      }
+      // במובייל חלון קופץ נפתח כלשונית נפרדת ולפעמים מאבד את הקשר לאתר — עוברים לגוגל באותה לשונית וחוזרים מחוברים
+      let isTouch = false;
+      try { isTouch = window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(max-width: 900px)').matches; } catch (e) {}
+      if (isTouch) {
+        signInWithRedirect(auth, provider).catch((e2) => {
+          console.error('שגיאה בהתחברות Redirect:', e2);
+          alert('התחברות עם Google נכשלה: ' + ((e2 && e2.message) || e2));
+        });
         return;
       }
       signInWithPopup(auth, provider)
