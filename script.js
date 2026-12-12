@@ -21499,6 +21499,7 @@ async function dmSendCurrent() {
   const imgs = (window.__dmAttach || []).slice();
   const refObj = window.__dmRef && window.__dmRef.img ? window.__dmRef : null;
   if (!text && !imgs.length && !refObj) return;
+  if (!(await profileGate())) return;
   inp.value = '';
   dmAutoGrow(inp);
   dmStopTyping();
@@ -29527,19 +29528,26 @@ function setSiteTheme(mode) {
   applySiteTheme();
 }
 function applySiteTheme() {
-  // כל האתר בפלטה החומה-ורודה (המצב הכהה), בלי קשר לבחירה קודמת
+  // כל האתר במצב שחור מלא עם טקסט לבן, בלי קשר לבחירה קודמת
   const dark = true;
   if (!document.getElementById('ds-brown-css')) {
     const st = document.createElement('style'); st.id = 'ds-brown-css';
-    st.textContent = `@layer dsbrown{html.theme-dark,html.theme-dark body,html.theme-dark #mainContent,html.theme-dark .main-content{background-color:#1c1714!important}
+    st.textContent = `@layer dsbrown{html.theme-dark,html.theme-dark body,html.theme-dark #mainContent,html.theme-dark .main-content{background-color:#000!important}
+html.theme-dark body{color:#fff}
 html.theme-dark ::selection{background:#efc6dd;color:#2a1a22}
-html.theme-dark{scrollbar-color:#4a3d33 #1c1714}}`;
+html.theme-dark{scrollbar-color:#333 #000}
+.prf-must{margin:0 0 14px!important;padding:12px 14px!important;border-radius:16px!important;background:rgba(237,197,95,.12)!important;border:1px solid rgba(237,197,95,.45)!important;color:#f3d98f!important;font-size:14px!important;line-height:1.5!important;animation:dsMustIn .5s cubic-bezier(.2,1.3,.4,1) both}
+.prf-must b{color:#edc55f!important;display:block!important}
+.prf-req-note{font-weight:400!important;font-size:12px!important;color:#edc55f!important}
+.prf-shake{animation:dsShake .45s both!important}
+@keyframes dsShake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@keyframes dsMustIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}}`;
     document.head.prepend(st);
   }
   const dc = document.getElementById('dark-css'); if (dc) { if (!dc.getAttribute('href')) dc.href = dc.dataset.href; dc.media = dark ? 'all' : 'not all'; }
   document.documentElement.classList.toggle('theme-dark', dark);
   document.body?.classList.toggle('light-mode', !dark);
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#1c1714' : '#ffffff');
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#000000' : '#ffffff');
 }
 applySiteTheme();
 try { window.matchMedia('(max-width: 900px)').addEventListener('change', () => { window.__deskThemeManual = false; applySiteTheme(); }); } catch (e) {}
@@ -31679,7 +31687,7 @@ html.theme-dark #m-sheet .ped-pick{background:#f4f4f5;color:#111}`.replace(/([^{
     <label class="ped-f"><span>שם תצוגה</span><input id="ped-name" maxlength="30" value="${escHtml(name)}"></label>
     <div class="ped-two">
       <label class="ped-f"><span>גיל</span><input id="ped-age" type="number" inputmode="numeric" min="18" max="99" value="${escHtml(String(p.age || ''))}"></label>
-      <label class="ped-f"><span>עיר</span><input id="ped-city" maxlength="30" value="${escHtml(p.aboutCity || '')}"></label>
+      <label class="ped-f"><span>עיר / יישוב</span><input id="ped-city" maxlength="60" list="il-places-ped" autocomplete="off" onfocus="ilPlacesLoad()" value="${escHtml(p.aboutCity || '')}"><datalist id="il-places-ped"></datalist></label>
     </div>
     <label class="ped-f"><span>קצת עליי</span><textarea id="ped-bio" rows="4" maxlength="300" placeholder="כמה מילים עליכם…">${escHtml(p.bio || '')}</textarea></label>
     <p class="ped-err" id="ped-err"></p>
@@ -31715,7 +31723,14 @@ async function profileEditorSave() {
   const name = v('ped-name').slice(0, 30), ageS = v('ped-age'), age = ageS ? Math.round(Number(ageS)) : '';
   if (name.length < 2) { err.textContent = 'שם התצוגה צריך להיות לפחות 2 תווים'; return; }
   if (age !== '' && !(age >= 18 && age <= 99)) { err.textContent = 'הגיל צריך להיות בין 18 ל-99'; return; }
-  const upd = { nickname: name, age: age === '' ? null : age, aboutCity: v('ped-city').slice(0, 30), bio: v('ped-bio').slice(0, 300) };
+  if (age === '') { err.textContent = 'חובה לכתוב גיל (18 ומעלה)'; return; }
+  let city = v('ped-city').slice(0, 60);
+  if (!city) { err.textContent = 'חובה לכתוב מקום מגורים בישראל'; return; }
+  const official = await ilPlaceMatch(city);
+  if (official === null) { err.textContent = 'לא הצלחנו לבדוק את היישוב כרגע — נסו שוב'; return; }
+  if (!official) { err.textContent = `"${city}" לא נמצא ברשימת היישובים בישראל`; return; }
+  city = official;
+  const upd = { nickname: name, age, aboutCity: city, bio: v('ped-bio').slice(0, 300) };
   if (pedPhoto !== null) upd.photo = pedPhoto || null;
   btn.disabled = true; btn.textContent = 'שומר…';
   try {
@@ -43891,7 +43906,7 @@ async function openUserAnalytics(targetSel) {
 Object.assign(window, { openUserAnalytics, uaSetFilter, uaSearch });
 
 // ===== פרטי המפרסם בתוך "פרטים" של מודעה: כל שדה שמולא בפרופיל מוצג מסודר =====
-const MK_PROF_FIELDS = [['מקום מגורים', 'aboutCity'], ['בן כמה', 'age'], ['עיסוק', 'occupation'], ['על עצמי', 'bio'], ['טלגרם', 'telegram'], ['אינסטגרם', 'instagram'], ['פייסבוק', 'facebook'], ['אתר אישי', 'website']];
+const MK_PROF_FIELDS = [['מקום מגורים', 'aboutCity'], ['בן כמה', 'age'], ['עיסוק', 'occupation'], ['על עצמי', 'bio'], ['טלגרם', 'telegram'], ['מייל', 'email'], ['אינסטגרם', 'instagram'], ['פייסבוק', 'facebook'], ['אתר אישי', 'website']];
 function mkProfileRowsHTML(p) {
   if (!p || typeof p !== 'object') return '';
   return MK_PROF_FIELDS.map(([label, key]) => {
@@ -43972,6 +43987,7 @@ function _detailsRender(p) {
   };
   host.innerHTML = `<form class="prf-card prf-list" onsubmit="event.preventDefault(); detailsSave()">
     <h2 class="prf-title">אישי</h2>
+    ${profileMissing(p).length ? `<div class="prf-must" role="alert"><b>כדי להשתמש באתר צריך להשלים את הפרטים:</b> ${escHtml(profileMissing(p).join(' · '))}</div>` : ''}
     <div class="prf-hero">
       <span class="prf-av-box">${avHTML}</span>
       <div class="prf-hero-t"><b>${escHtml(p.nickname || 'משתמש')}</b><small>${[p.aboutCity, p.age ? 'גיל ' + p.age : ''].filter(Boolean).map(x => escHtml(String(x))).join(' · ') || 'הפרופיל שלך'}</small></div>
@@ -43979,14 +43995,15 @@ function _detailsRender(p) {
     </div>
     <div class="prf-group-t">פרטים</div>
     <div class="prf-group">
-      ${row('nick', 'שם משתמש', I.user, p.nickname, `<input id="prf-nick" type="text" maxlength="40" placeholder="שם משתמש…" value="${escHtml(p.nickname || '')}">`)}
-      ${row('city', 'מקום מגורים', I.pin, p.aboutCity, `<input id="prf-city" type="text" maxlength="60" placeholder="עיר / מקום מגורים…" value="${escHtml(p.aboutCity || '')}">`)}
-      ${row('age', 'גיל', I.cake, p.age ? String(p.age) : '', `<input id="prf-age" type="number" min="1" max="120" inputmode="numeric" placeholder="גיל…" value="${escHtml(p.age ? String(p.age) : '')}">`)}
+      ${row('nick', 'שם משתמש *', I.user, p.nickname, `<input id="prf-nick" type="text" maxlength="40" placeholder="שם משתמש…" required value="${escHtml(p.nickname || '')}">`)}
+      ${row('city', 'מקום מגורים *', I.pin, p.aboutCity, `<input id="prf-city" type="text" maxlength="60" list="il-places" autocomplete="off" placeholder="עיר או יישוב בישראל…" required onfocus="ilPlacesLoad()" value="${escHtml(p.aboutCity || '')}"><datalist id="il-places"></datalist>`)}
+      ${row('age', 'גיל *', I.cake, p.age ? String(p.age) : '', `<input id="prf-age" type="number" min="18" max="120" step="1" inputmode="numeric" placeholder="גיל (18 ומעלה)…" required value="${escHtml(p.age ? String(p.age) : '')}">`)}
       ${row('bio', 'על עצמי', I.note, p.bio, `<textarea id="prf-bio" maxlength="300" rows="3" placeholder="כמה מילים על עצמכם…">${escHtml(p.bio || '')}</textarea>`)}
     </div>
-    <div class="prf-group-t">רשתות</div>
+    <div class="prf-group-t">יצירת קשר <small class="prf-req-note">— חובה למלא טלגרם או מייל</small></div>
     <div class="prf-group">
       ${row('tg', 'טלגרם', I.send, p.telegram, `<input id="prf-tg" type="text" dir="ltr" maxlength="80" placeholder="@username" value="${escHtml(p.telegram || '')}">`)}
+      ${row('mail', 'מייל', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', p.email, `<input id="prf-mail" type="email" dir="ltr" maxlength="80" inputmode="email" placeholder="name@example.com" value="${escHtml(p.email || '')}">`)}
       ${row('ig', 'אינסטגרם', I.cam, p.instagram, `<input id="prf-ig" type="text" dir="ltr" maxlength="100" placeholder="@username" value="${escHtml(p.instagram || '')}">`)}
       ${row('web', 'אתר אישי', I.web, p.website, `<input id="prf-web" type="text" dir="ltr" maxlength="120" placeholder="example.com" value="${escHtml(p.website || '')}">`)}
     </div>
@@ -44102,13 +44119,100 @@ async function detailsOpen() {
     } catch (e) {}
   }
 }
+// ===== פרטי חובה בפרופיל: שם, יישוב בישראל, גיל 18+, וטלגרם או מייל =====
+// רשימת היישובים הרשמית של ישראל (הלמ"ס, דרך data.gov.il) — נטענת פעם אחת ונשמרת בדפדפן לשבוע
+const IL_PLACES_FALLBACK = ['ירושלים', 'תל אביב - יפו', 'חיפה', 'ראשון לציון', 'פתח תקווה', 'אשדוד', 'נתניה', 'באר שבע', 'בני ברק', 'חולון', 'רמת גן', 'אשקלון', 'רחובות', 'בת ים', 'בית שמש', 'כפר סבא', 'הרצלייה', 'חדרה', 'מודיעין-מכבים-רעות', 'לוד', 'רמלה', 'נצרת', 'רעננה', 'מודיעין עילית', 'ראש העין', 'הוד השרון', 'ביתר עילית', 'קריית גת', 'נהרייה', 'אום אל-פחם', 'קריית אתא', 'אילת', 'עפולה', 'יבנה', 'אלעד', 'רהט', 'נס ציונה', 'עכו', 'כרמיאל', 'טבריה', 'קריית ים', 'קריית מוצקין', 'קריית ביאליק', 'רמת השרון', 'אור יהודה', 'נוף הגליל', 'צפת', 'דימונה', 'שדרות', 'נתיבות', 'אופקים', 'גבעתיים', 'יהוד-מונוסון', 'קריית שמונה', 'מעלה אדומים', 'אריאל', 'טירת כרמל', 'יקנעם עילית', 'זכרון יעקב', 'ערד', 'מגדל העמק', 'קריית אונו', 'גדרה', 'באר יעקב', 'גני תקווה', 'שוהם', 'קיסריה', 'פרדס חנה-כרכור', 'אור עקיבא', 'בית שאן', 'טייבה', 'טירה', 'כפר קאסם', 'סח\'נין', 'שפרעם', 'טמרה', 'קלנסווה'];
+let _ilPlaces = null, _ilPlacesP = null;
+const ilNorm = s => String(s || '').replace(/[֑-ׇ"'׳״`]/g, '').replace(/[-–—_.,()]/g, ' ').replace(/\s+/g, ' ').trim();
+function ilPlacesLoad() {
+  if (_ilPlaces) { ilPlacesFill(); return Promise.resolve(_ilPlaces); }
+  if (_ilPlacesP) return _ilPlacesP;
+  try { const c = JSON.parse(localStorage.getItem('il_places_v1') || 'null'); if (c && c.t > Date.now() - 7 * 864e5 && Array.isArray(c.n) && c.n.length > 500) { _ilPlaces = c.n; ilPlacesFill(); return Promise.resolve(_ilPlaces); } } catch (e) {}
+  _ilPlacesP = fetch('https://data.gov.il/api/3/action/datastore_search?resource_id=5c78e9fa-c2e2-4771-93ff-7f400a12f7ba&limit=2000')
+    .then(r => r.json())
+    .then(j => {
+      const n = [...new Set((j.result.records || []).filter(x => Number(x['סמל_ישוב']) > 0).map(x => String(x['שם_ישוב'] || '').replace(/\s+/g, ' ').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
+      if (n.length < 500) throw new Error('short list');
+      _ilPlaces = n;
+      try { localStorage.setItem('il_places_v1', JSON.stringify({ t: Date.now(), n })); } catch (e) {}
+      ilPlacesFill();
+      return n;
+    })
+    .catch(() => { _ilPlacesP = null; return null; });
+  return _ilPlacesP;
+}
+function ilPlacesFill() {
+  if (!_ilPlaces) return;
+  ['il-places', 'il-places-ped'].forEach(id => {
+    const dl = document.getElementById(id);
+    if (dl && !dl.childElementCount) dl.innerHTML = _ilPlaces.map(n => `<option value="${escHtml(n)}"></option>`).join('');
+  });
+}
+// מחזיר את השם הרשמי של היישוב אם קיים, אחרת '' (וnull אם אי אפשר לבדוק כרגע)
+async function ilPlaceMatch(name) {
+  const q = ilNorm(name); if (q.length < 2) return '';
+  const list = (await ilPlacesLoad()) || null;
+  const pool = list || IL_PLACES_FALLBACK;
+  const alias = { 'תל אביב': 'תל אביב יפו', 'תא': 'תל אביב יפו', 'מודיעין': 'מודיעין מכבים רעות', 'פתח תקוה': 'פתח תקווה', 'הרצליה': 'הרצלייה', 'נהריה': 'נהרייה', 'כרכור': 'פרדס חנה כרכור', 'פרדס חנה': 'פרדס חנה כרכור', 'יהוד': 'יהוד מונוסון', 'נצרת עילית': 'נוף הגליל' };
+  const want = alias[q] || q;
+  const hit = pool.find(n => ilNorm(n) === want);
+  if (hit) return hit;
+  return list ? '' : null;
+}
+function profileMissing(p) {
+  p = p || {};
+  const miss = [];
+  if (String(p.nickname || '').trim().length < 2) miss.push('שם');
+  if (!String(p.aboutCity || '').trim()) miss.push('מקום מגורים');
+  if (!(Number(p.age) >= 18)) miss.push('גיל (18+)');
+  if (!String(p.telegram || '').trim() && !String(p.email || '').trim()) miss.push('טלגרם או מייל');
+  return miss;
+}
+window.ilPlacesLoad = ilPlacesLoad;
+// לפני שליחת הודעה: משתמש רשום חייב פרופיל מלא; אם חסר — מעבירים אותו ל"אישי"
+async function profileGate() {
+  const u = auth.currentUser;
+  if (!u || u.isAnonymous) return true;
+  let p = _detailsLoadLocal();
+  if (!profileMissing(p).length) return true;
+  try {
+    const remote = (await get(ref(db, `website/users/${u.uid}/profile`))).val() || {};
+    p = { ...p, ...remote };
+    try { localStorage.setItem(`user_profile_${u.uid}`, JSON.stringify(p)); } catch (e) {}
+  } catch (e) {}
+  const miss = profileMissing(p);
+  if (!miss.length) return true;
+  if (typeof showCopyToast === 'function') showCopyToast('כדי לשלוח הודעות צריך להשלים: ' + miss.join(', '));
+  try { closeMessages(); } catch (e) {}
+  setTimeout(() => { try { detailsOpen(); } catch (e) {} }, 120);
+  return false;
+}
 async function detailsSave() {
   const val = id => ((document.getElementById(id) || {}).value || '').trim();
   const nickname = val('prf-nick').slice(0, 40);
-  const aboutCity = val('prf-city').slice(0, 60);
+  let aboutCity = val('prf-city').slice(0, 60);
   const ageRaw = val('prf-age');
-  const age = ageRaw ? Math.max(1, Math.min(120, Math.round(Number(ageRaw)))) : '';
+  const age = ageRaw ? Math.round(Number(ageRaw)) : '';
   const telegram = val('prf-tg').slice(0, 80);
+  const email = val('prf-mail').slice(0, 80);
+  const fail = (key, msg) => {
+    if (typeof showCopyToast === 'function') showCopyToast(msg);
+    const r = document.querySelector(`.prf-list .prf-acc[data-k="${key}"]`);
+    if (r && !r.classList.contains('open')) { const h = r.querySelector('.prf-acc-h'); if (h) detailsToggleRow(h); }
+    if (r) { r.classList.remove('prf-shake'); void r.offsetWidth; r.classList.add('prf-shake'); }
+  };
+  if (nickname.length < 2) return fail('nick', 'חובה לכתוב שם (לפחות 2 תווים)');
+  if (!aboutCity) return fail('city', 'חובה לכתוב מקום מגורים');
+  const official = await ilPlaceMatch(aboutCity);
+  if (official === null) return fail('city', 'לא הצלחנו לבדוק את היישוב כרגע — נסו שוב בעוד רגע');
+  if (!official) return fail('city', `"${aboutCity}" לא נמצא ברשימת היישובים בישראל — בחרו מהרשימה`);
+  aboutCity = official;
+  if (!ageRaw || !/^\d{1,3}$/.test(ageRaw)) return fail('age', 'חובה לכתוב גיל במספרים');
+  if (age < 18) return fail('age', 'האתר מיועד לבני 18 ומעלה בלבד');
+  if (age > 120) return fail('age', 'הגיל לא תקין');
+  if (!telegram && !email) return fail('tg', 'חובה לכתוב טלגרם או מייל');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail('mail', 'כתובת המייל לא תקינה');
+  if (telegram && !/^@?[A-Za-z0-9_]{5,32}$/.test(telegram.replace(/^https?:\/\/t\.me\//i, ''))) return fail('tg', 'שם המשתמש בטלגרם לא תקין (5–32 אותיות באנגלית, ספרות או _)');
   const occupation = val('prf-job').slice(0, 60);
   const bio = val('prf-bio').slice(0, 300);
   const instagram = val('prf-ig').slice(0, 100);
@@ -44119,11 +44223,11 @@ async function detailsSave() {
   let p = {};
   try { p = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) {}
   const extra = { occupation, bio, instagram, facebook, website };
-  const next = { ...p, nickname, aboutCity, age, telegram, ...extra };
+  const next = { ...p, nickname, aboutCity, age, telegram, email, ...extra };
   try { localStorage.setItem(k, JSON.stringify(next)); } catch (e) {}
   if (u && !u.isAnonymous) {
     try {
-      await update(ref(db, `website/users/${u.uid}/profile`), { nickname, aboutCity, age, telegram, ...extra });
+      await update(ref(db, `website/users/${u.uid}/profile`), { nickname, aboutCity, age, telegram, email, ...extra });
       if (nickname && typeof updateProfile === 'function' && u.displayName !== nickname) {
         try { await updateProfile(u, { displayName: nickname }); } catch (e) {}
       }
