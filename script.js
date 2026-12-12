@@ -42850,6 +42850,13 @@ function evMakeOffer(id) {
     if (typeof showCopyToast === 'function') showCopyToast('לאירוע הזה אין מארגן עם חשבון, אי אפשר לשלוח לו הודעה');
     return;
   }
+  // הודעה פרטית דורשת חשבון רשום: אורח מופנה להתחברות/הרשמה
+  const me = auth.currentUser;
+  if (!me || me.isAnonymous) {
+    if (typeof showCopyToast === 'function') showCopyToast('כדי לשלוח הצעה צריך להתחבר או להירשם');
+    if (typeof openLiveChatLogin === 'function') openLiveChatLogin();
+    return;
+  }
   const note = `היי, אני מעוניין/ת להצטרף לאירוע "${ev.title}" (${[ev.when, ev.where].filter(Boolean).join(' · ')}). `;
   Promise.resolve(typeof dmStartWith === 'function' ? dmStartWith(host.uid, host.name || 'מארגן') : null).then(() => {
     setTimeout(() => {
