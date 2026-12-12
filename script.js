@@ -30833,24 +30833,23 @@ function meetOpen(opts) {
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const today = new Date();
-  const days = [0, 1, 2, 3, 4, 5, 6].map(k => { const d = new Date(); d.setDate(today.getDate() + k); return d; });
-  const dayName = (d, k) => k === 0 ? 'היום' : k === 1 ? 'מחר' : d.toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric' });
-  const times = ['10:00', '13:00', '17:00', '18:30', '19:30', '20:30'];
+  // גרסה פשוטה: 4 ימים קרובים ו-4 שעות, מקום (לא חובה) — בלי שדות תאריך/שעה ידניים ובלי הודעה
+  const days = [0, 1, 2, 3].map(k => { const d = new Date(); d.setDate(today.getDate() + k); return d; });
+  const dayName = (d, k) => k === 0 ? 'היום' : k === 1 ? 'מחר' : d.toLocaleDateString('he-IL', { weekday: 'long' });
+  const times = ['12:00', '17:00', '19:30', '21:00'];
   meetState = { o, date: base ? ymd(base) : ymd(days[1]), time: base ? `${pad(base.getHours())}:${pad(base.getMinutes())}` : '19:30' };
-  const title = o.mode === 'new' ? 'הצעה להיפגש' : 'הצעת מועד אחר';
+  if (base && !days.some(d => ymd(d) === meetState.date)) days.push(base);
+  if (!times.includes(meetState.time)) times.push(meetState.time);
+  const title = o.mode === 'new' ? 'בואו ניפגש' : 'מועד אחר';
   let m = document.getElementById('meet-modal'); if (m) m.remove();
   m = document.createElement('div'); m.id = 'meet-modal'; m.className = 'mkpub-modal';
   m.innerHTML = `<div class="mkpub-card mt-card" role="dialog" aria-modal="true" aria-label="${title}">
-    <div class="mkpub-head"><b>🗓 ${title}</b><button type="button" class="mkpub-x" onclick="meetClose()" aria-label="סגירה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mkpub-head"><b>${title}</b><button type="button" class="mkpub-x" onclick="meetClose()" aria-label="סגירה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="mt-body">
       ${o.toName ? `<div class="mt-to">${typeof authorAvHTML === 'function' && o.toUid ? authorAvHTML({ author: o.toName, uid: o.toUid }) : ''}<span>עם&nbsp;<b>${escHtml(o.toName)}</b></span></div>` : ''}
-      <div><span class="mt-lbl">באיזה יום?</span><div class="mt-chips" id="mt-days">${days.map((d, k) => `<button type="button" class="mt-chip${ymd(d) === meetState.date ? ' on' : ''}" data-v="${ymd(d)}" onclick="meetPick('date', this)">${escHtml(dayName(d, k))}</button>`).join('')}</div>
-        <input type="date" id="mt-date" value="${meetState.date}" min="${ymd(today)}" style="margin-top:8px" onchange="meetPick('date', null, this.value)"></div>
-      <div><span class="mt-lbl">באיזו שעה?</span><div class="mt-chips" id="mt-times">${times.map(t => `<button type="button" class="mt-chip${t === meetState.time ? ' on' : ''}" data-v="${t}" onclick="meetPick('time', this)">${t}</button>`).join('')}</div>
-        <input type="time" id="mt-time" value="${meetState.time}" step="900" style="margin-top:8px" onchange="meetPick('time', null, this.value)"></div>
-      <div><span class="mt-lbl">איפה? (לא חובה)</span><input id="mt-place" maxlength="120" placeholder="למשל: בית קפה במרכז העיר" value="${escHtml(o.place || '')}"></div>
-      <div><span class="mt-lbl">הודעה (לא חובה)</span><textarea id="mt-note" maxlength="300" placeholder="משהו קצר — למשל: אשמח להכיר על קפה 🙂"></textarea></div>
-      <div class="mt-sum" id="mt-sum"></div>
+      <div><span class="mt-lbl">מתי?</span><div class="mt-chips" id="mt-days">${days.map((d, k) => `<button type="button" class="mt-chip${ymd(d) === meetState.date ? ' on' : ''}" data-v="${ymd(d)}" onclick="meetPick('date', this)">${escHtml(dayName(d, k))}</button>`).join('')}</div></div>
+      <div><span class="mt-lbl">באיזו שעה?</span><div class="mt-chips" id="mt-times">${times.map(t => `<button type="button" class="mt-chip${t === meetState.time ? ' on' : ''}" data-v="${t}" onclick="meetPick('time', this)">${t}</button>`).join('')}</div></div>
+      <div><span class="mt-lbl">איפה? (לא חובה)</span><input id="mt-place" maxlength="120" placeholder="למשל: בית קפה" value="${escHtml(o.place || '')}"></div>
       <button type="button" class="mt-send" onclick="meetSend(this)">${o.mode === 'new' ? 'שליחת ההצעה' : 'שליחת המועד החדש'}</button>
     </div>
   </div>`;
@@ -30865,7 +30864,11 @@ function meetAtNow() {
   const t = new Date(y, (mo || 1) - 1, d || 1, h || 0, mi || 0).getTime();
   return isFinite(t) ? t : 0;
 }
-function meetSum() { const el = document.getElementById('mt-sum'); if (el) el.textContent = meetFmt(meetAtNow()); }
+function meetSum() {
+  const el = document.getElementById('mt-sum'); if (el) el.textContent = meetFmt(meetAtNow());
+  const b = document.querySelector('#meet-modal .mt-send');
+  if (b && meetState) b.textContent = `${meetState.o.mode === 'new' ? 'שליחה' : 'שליחת המועד'} · ${meetFmt(meetAtNow())}`;
+}
 function meetPick(k, btn, val) {
   if (!meetState) return;
   const v = btn ? btn.dataset.v : val; if (!v) return;
