@@ -20430,7 +20430,7 @@ function dmConvListHTML() {
   // שיחה נעוצה עם מנהל האתר בראש הרשימה (לכל מי שאינו המנהל)
   const arch = dmArchGet();
   const isArch = dmFilterTab === 'archive';
-  const pinnedShow = !isArch && !arch['_admin'] && dmFilterTab !== 'requests';
+  const pinnedShow = false; // שיחת מנהל האתר כבר לא נעוצה בראש רשימת השיחות
   const pinned = (!pinnedShow || isAdminUser || !match('מנהל האתר', 'צוות')) ? '' : `
     <div class="tg-row tg-row-pinned" onclick="dmOpenAdmin()">
       <div class="tg-avatar">${typeof authorAvHTML === 'function' ? authorAvHTML({ author: 'מנהל האתר', uid: dmAdminUid || '' }) : ''}</div>
@@ -20441,7 +20441,7 @@ function dmConvListHTML() {
   const buyers = (!isArch && isAdminUser && typeof buyersRowHTML === 'function' && match('עדכוני רוכשים', 'הזמנות', 'קניות')) ? buyersRowHTML() : '';
   const adminUid = dmAdminUid;
   const list = Object.entries(dmConversations || {})
-    .filter(([cid, c]) => c && !(adminUid && c.otherUid === adminUid)) // לא לשכפל את שיחת המנהל
+    .filter(([cid, c]) => c && (adminUid || true)) // שיחה עם המנהל (אם הייתה) מופיעה כשיחה רגילה
     .filter(([cid]) => isArch ? !!arch[cid] : !arch[cid])
     .filter(([cid, c]) => match(c.otherName, c.lastText))
     .sort((a, b) => (b[1].lastTime || 0) - (a[1].lastTime || 0));
