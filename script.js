@@ -8292,12 +8292,8 @@ async function qpPublish() {
     } else {
       // תמונות או מוצרי יד שניה — מתפרסם לעמוד הנוכחי לפי הסקשן
       const sec = (qpData.pageSection === 'secondhand') ? 'secondhand' : 'photos';
-      // מודעה (יד 2 / מוצר) דורשת משתמש מחובר — אורח לא יכול לפרסם (חוקי האבטחה דוחים), אז מבקשים להתחבר במקום להציג מודעה שלא נשמרה
-      if ((sec === 'secondhand' || qpData.isProduct) && (!auth.currentUser || auth.currentUser.isAnonymous)) {
-        qpBubble('bot', '🔒 כדי לפרסם מודעה צריך להתחבר (עם Google או אימייל). המודעה עוד לא פורסמה — התחברו ושלחו שוב.');
-        if (typeof openLiveChatLogin === 'function') setTimeout(openLiveChatLogin, 900);
-        return;
-      }
+      // אורח: המודעה נשמרת לתור האישור של המנהל ולא נכתבת לעמוד הציבורי
+      const guestPending = !auth.currentUser || auth.currentUser.isAnonymous;
       // שמירה מקומית מיידית (ל-7 ימים) כדי שהמודעה לא תיעלם ברענון, ובמקביל שמירה ל-Firebase
       try {
         const loc = JSON.parse(localStorage.getItem('bw_local_listings') || '[]') || [];
@@ -8305,7 +8301,10 @@ async function qpPublish() {
         clean.unshift(album);
         localStorage.setItem('bw_local_listings', JSON.stringify(clean.slice(0, 40)));
       } catch (e) {}
-      if (sec === 'secondhand' || qpData.isProduct) {
+      if (guestPending && (sec === 'secondhand' || qpData.isProduct)) {
+        try { await push(ref(db, 'website/pending_submissions'), { submissionType: 'content', album, approved: false, guest: true, t: Date.now() }); }
+        catch (e) { console.error('pending write failed:', e); if (typeof showCopyToast === 'function') showCopyToast('שגיאה בשליחת המודעה'); }
+      } else if (sec === 'secondhand' || qpData.isProduct) {
         if (!auth.currentUser) { try { await signInAnonymously(auth); } catch (e) {} }
         const rentRec = {
           id: album.id, shId: album.id, kind: 'used', offer: album.offerType || 'מכירה',
@@ -8336,7 +8335,7 @@ async function qpPublish() {
           } catch (e) {}
         }
       }
-      const shPage = sec === 'secondhand' && !mainContent.querySelector('.secondhand-page') && Array.isArray(pages) && pages.find(p => p && p.id === 'page-secondhand-main');
+      const shPage = sec === 'secondhand' && !guestPending && !mainContent.querySelector('.secondhand-page') && Array.isArray(pages) && pages.find(p => p && p.id === 'page-secondhand-main');
       if (shPage) {
         let list = [];
         const m = (shPage.content || '').match(/data-photos-json="([^"]*)"/);
