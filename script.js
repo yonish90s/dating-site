@@ -18025,11 +18025,18 @@ function pfAboutHTML(st) {
   if (tg) gi(PF_NET_IC.tg, '@' + tg, `href="https://t.me/${escHtml(encodeURIComponent(tg))}" target="_blank" rel="noopener" dir="ltr"`, 'pfa-net-tg');
   pfNetsList(p).forEach(([k, t, u]) => gi(PF_NET_IC[k] || PF_NET_IC.link, t, `href="${escHtml(u)}" target="_blank" rel="noopener nofollow ugc"`, 'pfa-net-' + k));
   const grid = g.length ? `<h3>פרטים ליצירת קשר</h3><div class="pfa-grid">${g.join('')}</div>` : '';
-  return `<section class="pfa-card"><h3>פרטים</h3><ul>
-      ${row('<path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3L2.8 9.5l6.4-.9z"/>', `<span class="mk-rate" data-seller="${escHtml(uid)}">${rentRateHTML(0, 0)}</span>`)}
-      ${row('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>', `${mine.length === 1 ? 'מודעה אחת' : mine.length + ' מודעות'} · ${formatViews(views)} צפיות`)}
+  const bio = String(p.bio || '').trim();
+  const likes = aboutSplitTags(p.aboutLikes || '').slice(0, 10);
+  return `<section class="pfa-card"><h3>פרטים</h3>
+    ${bio ? `<p class="pfa-bio">${escHtml(bio)}</p>` : (own ? `<button type="button" class="pfa-link" style="margin:0 0 12px" onclick="detailsOpen()">+ ספרו קצת על עצמכם</button>` : '')}
+    ${likes.length ? `<div class="pfa-likes">${likes.map(t => `<span>${escHtml(t)}</span>`).join('')}</div>` : ''}
+    <ul>
       ${p.nickname ? row('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', escHtml(p.nickname)) : ''}
-      ${p.age ? row('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', `בן/בת ${escHtml(String(p.age))}`) : ''}
+      ${p.age ? row('<path d="M4 21h16v-8H4zM12 13V9"/>', `בן/בת ${escHtml(String(p.age))}`) : ''}
+      ${where ? row('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', escHtml(where)) : ''}
+      ${p.occupation ? row('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>', escHtml(String(p.occupation))) : ''}
+      ${row('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>', `${mine.length === 1 ? 'מודעה אחת' : mine.length + ' מודעות'} · ${formatViews(views)} צפיות`)}
+      ${row('<path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3L2.8 9.5l6.4-.9z"/>', `<span class="mk-rate" data-seller="${escHtml(uid)}">${rentRateHTML(0, 0)}</span>`)}
     </ul>
     ${grid}${!uid || own ? '' : `<button type="button" class="pfa-msg" onclick="dmStartWith('${artEsc(uid)}','${artEsc(st.name || '')}')">${ic(PFQ_IC.msg)}שליחת הודעה</button>`}</section>`;
 }
@@ -29571,6 +29578,18 @@ html.theme-dark .fbs-panel .fbs-x{background:#1a1a1a!important;color:#fff!import
 .main-layout{height:100vh!important;height:100dvh!important}
 #mainContent{padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
 #mainContent{overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-x pan-y!important}}
+#m-top .mt-filter,#hdr-filter-btn{display:none!important}
+#m-top.mt-no-back .mt-home{display:none!important}
+html.theme-dark .pfa-card{background:#0d0d0d!important;color:#fff!important;border:1px solid #262626!important;box-shadow:none!important}
+html.theme-dark .pfa-card h3{color:#fff!important}
+html.theme-dark .pfa-card .pfa-tx,html.theme-dark .pfa-card li{color:#fff!important}
+html.theme-dark .pfa-card .pfa-ic{background:#1a1a1a!important;color:#edc55f!important;border-color:#333!important}
+html.theme-dark .pfa-card .pfa-gc{background:#1a1a1a!important;color:#fff!important;border-color:#333!important}
+html.theme-dark .pfa-card small,html.theme-dark .pfa-card .pfa-link{color:#e5e5e5!important}
+.pfa-card .pfa-bio{margin:0 0 12px!important;padding:12px 14px!important;border-radius:14px!important;background:#161616!important;color:#fff!important;font-size:15px!important;line-height:1.6!important;white-space:pre-line!important}
+.pfa-card .pfa-likes{display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin:0 0 12px!important}
+.pfa-card .pfa-likes span{padding:5px 11px!important;border-radius:99px!important;background:#1a1a1a!important;border:1px solid #333!important;color:#fff!important;font-size:13px!important}
+html.theme-dark .cookie-bar,html.theme-dark .ck-btns{color:#fff!important}
 .home-pager{display:flex!important;justify-content:center!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important;margin:18px auto 28px!important;padding:0 12px!important;direction:rtl!important}
 .home-pager .hp-b{min-width:44px!important;height:44px!important;padding:0 12px!important;border-radius:14px!important;border:1px solid #333!important;background:#111!important;color:#fff!important;font:inherit!important;font-size:16px!important;font-weight:700!important;cursor:pointer!important;transition:transform .15s,background .2s!important}
 .home-pager .hp-b:active{transform:scale(.93)!important}
@@ -43176,6 +43195,7 @@ function mtSync() {
     const hideBack = home || feed || dls || svd || prf || apv || crt || stk;
     homeBtn.style.display = hideBack ? 'none' : '';
     homeBtn.style.pointerEvents = hideBack ? 'none' : '';
+    el.classList.toggle('mt-no-back', hideBack);
   }
   dlsTabPaint();
   apvTabPaint();
