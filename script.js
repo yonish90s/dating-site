@@ -20766,7 +20766,7 @@ window.dmHandleTyping = dmHandleTyping;
 function dmUpdateTypingUI() {
   const sub = document.querySelector('#dm-main .tg-thread-sub');
   if (sub) {
-    sub.textContent = dmOtherTyping ? 'מקליד/ה…' : 'הודעה פרטית';
+    sub.textContent = dmOtherTyping ? 'מקליד/ה…' : dsPeerSub();
     sub.classList.toggle('is-typing', !!dmOtherTyping);
   }
   const box = document.getElementById('dm-messages');
@@ -20903,11 +20903,14 @@ async function dmOpenConv(convId, otherUid, otherName, prefill, refObj) {
   if (s) s.innerHTML = `
     <header class="tg-head tg-thread-head">
       <button type="button" class="tg-round" onclick="dmShowList()" aria-label="חזרה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
-      <div class="tg-thread-who">
-        <span class="tg-head-title">${escHtml(otherName || 'משתמש')}</span>
-        <span class="tg-thread-sub" id="dm-thread-sub">הודעה פרטית</span>
-      </div>
-      ${dmAvatarHTML(otherName || 'משתמש', otherUid, 'tg-avatar-sm')}
+      <button type="button" class="ds-who" ${otherUid ? `onclick="dsOpenPeerProfile()"` : ''} aria-label="לפרופיל של ${escHtml(otherName || 'משתמש')}">
+        <span class="ds-who-av">${dmAvatarHTML(otherName || 'משתמש', otherUid, 'tg-avatar-sm')}<i class="ds-online"></i></span>
+        <span class="tg-thread-who">
+          <span class="tg-head-title">${escHtml(otherName || 'משתמש')}</span>
+          <span class="tg-thread-sub" id="dm-thread-sub">הודעה פרטית</span>
+        </span>
+      </button>
+      <button type="button" class="ds-hmeet" onclick="dmMeetOpen()" aria-label="קביעת פגישה" title="קביעת פגישה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
     </header>
     <div class="tg-messages" id="dm-messages"><div class="tg-empty">טוען…</div></div>
     <div class="tg-attach-prev" id="dm-attach-prev"></div>
@@ -20924,6 +20927,19 @@ async function dmOpenConv(convId, otherUid, otherName, prefill, refObj) {
         <button type="button" class="tg-send tg-rec-send" onclick="dmSendVoice()" aria-label="שליחת הודעה קולית"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button>
       </div>
     </div>`;
+  if (s) s.classList.add('ds-chat');
+  dsChatCSS();
+  dsSeen = new Set(); dsSeenReady = false;
+  dsPeer = { uid: otherUid || '', name: otherName || 'משתמש', age: '', city: '', bio: '', looking: '' };
+  if (otherUid) get(ref(db, `website/users/${otherUid}/profile`)).then(snap => {
+    const p = snap.val() || {};
+    if (!dmActiveConv || dmActiveConv.convId !== convId) return;
+    dsPeer = Object.assign(dsPeer, { age: p.age || '', city: p.aboutCity || p.aboutRegion || '', bio: String(p.bio || ''), likes: aboutSplitTags(p.aboutLikes || '').slice(0, 4) });
+    dmUpdateTypingUI();
+    const intro = document.querySelector('#dm-messages .ds-intro');
+    if (intro) intro.outerHTML = dsIntroHTML();
+    try { avatarHydrate(document.getElementById('dm-main')); } catch (e) {}
+  }).catch(() => {});
   const markReadNow = () => {
     const u = auth.currentUser;
     if (!u || !dmActiveConv || dmActiveConv.convId !== convId) return;
@@ -21073,9 +21089,10 @@ function dmBindMsgLongPress() {
 
 function dmMessagesHTML() {
   const myUid = auth.currentUser ? auth.currentUser.uid : '';
-  if (!dmThreadMessages.length) return '<div class="tg-empty">אין הודעות עדיין — כתבו את הראשונה 👋</div>';
+  if (!dmThreadMessages.length) { dsSeenReady = true; return dsIntroHTML() + dsOpenersHTML(); }
   let lastDay = '';
-  return dmThreadMessages.map(m => {
+  const fresh = id => { const isNew = dsSeenReady && id && !dsSeen.has(id); if (id) dsSeen.add(id); return isNew ? ' ds-new' : ''; };
+  const out = dsIntroHTML() + dmThreadMessages.map(m => {
     const mine = m.from === myUid;
     const day = m.timestamp ? new Date(m.timestamp).toLocaleDateString('he-IL', { day: 'numeric', month: 'long' }) : '';
     const sep = day && day !== lastDay ? `<div class="tg-day"><span>${escHtml(day)}</span></div>` : '';
@@ -21157,11 +21174,132 @@ function dmMessagesHTML() {
         </div>
       </div>`;
     })() : '';
-    return `${sep}<div class="tg-msg ${mine ? 'mine' : 'theirs'}" data-mid="${escHtml(m._id || '')}" data-mine="${mine ? '1' : '0'}">
+    return `${sep}<div class="tg-msg ${mine ? 'mine' : 'theirs'}${fresh(m._id)}" data-mid="${escHtml(m._id || '')}" data-mine="${mine ? '1' : '0'}">
       <div class="tg-bubble${m.img ? ' has-img' : ''}${hasAudio ? ' has-voice' : ''}${refOk ? ' has-ref' : ''}${mt ? ' has-meet' : ''}">${refHTML}${meetHTML}${keyReqHTML}${keyGrantHTML}${pdfMsgHTML}${m.img && /^data:image\/(jpeg|png|webp|gif);base64,/.test(m.img) ? `<img class="tg-img" src="${escHtml(m.img)}" alt="" loading="lazy" onclick="dmViewImg(this.src)">` : ''}${voiceHTML}${m.text ? `${dmRichHTML(m.text)}` : ''}<span class="tg-msg-time">${m.enc ? '<span title="מוצפן מקצה לקצה">🔒 </span>' : ''}${dmTime(m.timestamp)}${tickHTML}</span></div>
     </div>`;
   }).join('');
+  dsSeenReady = true;
+  return out;
 }
+
+// ============================================================
+// עיצוב השיחה בסגנון "שני זרים": פרופיל בראש השיחה, פתיח עם פרטי הצד השני,
+// רעיונות לפתיחת שיחה ומשחקים, בועות ורודות ואנימציות כניסה
+// ============================================================
+let dsPeer = { uid: '', name: '', age: '', city: '', bio: '', likes: [] };
+let dsSeen = new Set(), dsSeenReady = false;
+function dsPeerSub() {
+  const parts = [dsPeer.age ? String(dsPeer.age) : '', dsPeer.city || ''].filter(Boolean);
+  return parts.length ? 'מחובר/ת · ' + parts.join(' · ') : 'הודעה פרטית';
+}
+function dsIntroHTML() {
+  const p = dsPeer || {};
+  const meta = [p.age ? String(p.age) : '', p.city || ''].filter(Boolean).join(' · ');
+  const chips = (p.likes || []).map((t, i) => `<span class="ds-chip" style="animation-delay:${0.25 + i * 0.07}s">${escHtml(t)}</span>`).join('');
+  setTimeout(() => { try { avatarHydrate(document.getElementById('dm-messages')); } catch (e) {} }, 0);
+  return `<div class="ds-intro">
+    <button type="button" class="ds-intro-av" ${p.uid ? 'onclick="dsOpenPeerProfile()"' : ''} aria-label="לפרופיל">${dmAvatarHTML(p.name || 'משתמש', p.uid || '', 'tg-avatar-sm')}</button>
+    <h3>את/ה מדבר/ת עם <b>${escHtml(p.name || 'משתמש')}</b>. תגידו היי!</h3>
+    ${meta ? `<p class="ds-intro-meta">${escHtml(meta)}</p>` : ''}
+    ${p.bio ? `<p class="ds-intro-bio">${escHtml(p.bio.slice(0, 140))}${p.bio.length > 140 ? '…' : ''}</p>` : ''}
+    ${chips ? `<div class="ds-chips">${chips}</div>` : ''}
+    <p class="ds-intro-note">היו נחמדים, ושמרו פרטים אישיים לעצמכם.</p>
+    <p class="ds-intro-note">🔒 השיחה מוצפנת מקצה לקצה</p>
+  </div>`;
+}
+const DS_OPENERS = ['מה הסדרה שהיית רואה שוב ושוב?', 'קפה, תה או אף אחד מהם?', 'מה הצחיק אותך היום?', 'מה המקום האהוב עליך בעיר?', 'ים או צפון?', 'מה השיר האחרון ששמעת?', 'מה הדבר הכי ספונטני שעשית?'];
+function dsOpenersHTML() {
+  const pick = DS_OPENERS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+  const op = (t, i) => `<button type="button" class="ds-op" style="animation-delay:${0.1 + i * 0.07}s" onclick="dsQuickSend(this.dataset.t)" data-t="${escHtml(t)}">${escHtml(t)}</button>`;
+  return `<div class="ds-openers">
+    <p class="ds-op-h">צריכים פתיח?</p>
+    ${pick.map(op).join('')}
+    <button type="button" class="ds-shuffle" onclick="dsShuffle(this)" aria-label="רעיונות אחרים"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3.5-1.5 4.5-3.5M14 7h7M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>
+    <p class="ds-op-h">או משחק ביחד</p>
+    <div class="ds-games">${[['🤔', 'זה או זה'], ['🫣', 'שתי אמיתות ושקר'], ['❓', '20 שאלות']].map(([e, g], i) => `<button type="button" class="ds-op" style="animation-delay:${0.35 + i * 0.07}s" onclick="dsQuickSend(this.dataset.t)" data-t="${escHtml(`בוא/י נשחק ${g}! ${e}`)}">${e} ${escHtml(g)}</button>`).join('')}
+      <button type="button" class="ds-op ds-op-meet" style="animation-delay:.56s" onclick="dmMeetOpen()">📍 להציע פגישה</button></div>
+  </div>`;
+}
+function dsShuffle(btn) {
+  const box = btn && btn.closest('.ds-openers'); if (!box) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = dsOpenersHTML();
+  box.replaceWith(tmp.firstElementChild);
+}
+function dsQuickSend(t) {
+  const i = document.getElementById('dm-input'); if (!i || !t) return;
+  i.value = t; dmSendCurrent();
+}
+function dsOpenPeerProfile() {
+  if (!dsPeer || !dsPeer.uid) return;
+  const uid = dsPeer.uid;
+  closeMessages();
+  setTimeout(() => { try { openUserPage(uid); } catch (e) {} }, 60);
+}
+function dsChatCSS() {
+  if (document.getElementById('ds-chat-css')) return;
+  // שכבת CSS ראשונה במסמך: הצהרות !important בשכבה שהוצהרה ראשונה גוברות על כל שאר הכללים באתר
+  const P = '#messages-modal #dm-main.ds-chat';
+  const rules = `
+${P}{--ds-bg:#1c1714;--ds-bg2:#231d19;--ds-line:#3a312b;--ds-ink:#f3ece4;--ds-mut:#a8998b;--ds-pink:#efc6dd;--ds-pinkInk:#2a1a22;--ds-gold:#edc55f;background:var(--ds-bg)!important;color:var(--ds-ink)!important}
+${P} .tg-thread-head{background:rgba(28,23,20,.94)!important;border-bottom:1px solid var(--ds-line)!important;color:var(--ds-ink)!important;display:flex!important;align-items:center!important;gap:8px!important;backdrop-filter:blur(10px)}
+${P} .tg-thread-head .tg-round{background:transparent!important;color:#d8cbbd!important;border:0!important}
+${P} .ds-who{flex:1!important;min-width:0!important;display:flex!important;align-items:center!important;gap:10px!important;background:none!important;border:0!important;padding:4px 6px!important;border-radius:14px!important;color:inherit!important;cursor:pointer!important;text-align:right!important;font:inherit!important}
+${P} .ds-who:hover{background:#2a231f!important}
+${P} .ds-who-av{position:relative!important;flex:none!important;width:42px!important;height:42px!important;display:grid!important;place-items:center!important}
+${P} .ds-who-av .tg-avatar-sm,${P} .ds-intro-av .tg-avatar-sm{width:100%!important;height:100%!important;border-radius:50%!important;overflow:hidden!important}
+${P} .ds-online{position:absolute!important;bottom:1px!important;left:1px!important;width:11px!important;height:11px!important;border-radius:50%!important;background:#5fbf7f!important;border:2px solid var(--ds-bg)!important;animation:dsPulse 2s infinite!important}
+@keyframes dsPulse{0%{box-shadow:0 0 0 0 rgba(95,191,127,.6)}70%{box-shadow:0 0 0 7px rgba(95,191,127,0)}100%{box-shadow:0 0 0 0 rgba(95,191,127,0)}}
+${P} .tg-head-title{color:var(--ds-ink)!important;font-weight:700!important;font-size:16px!important}
+${P} .tg-thread-sub{color:var(--ds-mut)!important;font-size:12.5px!important}
+${P} .tg-thread-sub.is-typing{color:var(--ds-gold)!important}
+${P} .ds-hmeet{flex:none!important;width:40px!important;height:40px!important;border-radius:12px!important;border:0!important;background:none!important;color:var(--ds-gold)!important;display:grid!important;place-items:center!important;cursor:pointer!important}
+${P} .ds-hmeet svg{width:22px!important;height:22px!important}
+${P} .tg-messages{background:var(--ds-bg)!important;padding:18px 14px 12px!important;gap:7px!important}
+${P} .ds-intro{text-align:center!important;margin:4px auto 14px!important;max-width:420px!important;animation:dsUp .5s both!important}
+${P} .ds-intro-av{width:84px!important;height:84px!important;border-radius:50%!important;margin:0 auto 10px!important;display:grid!important;place-items:center!important;border:3px solid #3a312b!important;background:linear-gradient(135deg,#d98bb4,#edc55f)!important;padding:0!important;cursor:pointer!important;overflow:hidden!important;font-size:30px!important;color:#2a1a22!important}
+${P} .ds-intro h3{font-size:17px!important;font-weight:500!important;color:var(--ds-ink)!important;margin:0!important}
+${P} .ds-intro-meta{color:var(--ds-ink)!important;opacity:.85!important;font-size:14px!important;margin:4px 0 0!important}
+${P} .ds-intro-bio{color:var(--ds-mut)!important;font-size:13.5px!important;margin:6px 0 0!important;line-height:1.5!important}
+${P} .ds-intro-note{color:var(--ds-mut)!important;font-size:12.5px!important;margin:4px 0 0!important}
+${P} .ds-chips{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:6px!important;margin-top:10px!important}
+${P} .ds-chip{font-size:12.5px!important;padding:5px 11px!important;border-radius:99px!important;background:#2a231f!important;border:1px solid var(--ds-line)!important;color:var(--ds-ink)!important;animation:dsPop .4s both!important}
+${P} .ds-openers{display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;margin:auto 0 6px!important}
+${P} .ds-op-h{color:var(--ds-mut)!important;font-size:14px!important;margin:8px 0 2px!important}
+${P} .ds-op{padding:10px 20px!important;min-height:44px!important;border-radius:99px!important;border:1px solid var(--ds-line)!important;background:#221c18!important;color:var(--ds-ink)!important;font:inherit!important;font-size:15px!important;cursor:pointer!important;transition:transform .2s,background .2s,border-color .2s!important;animation:dsUp .45s both!important}
+${P} .ds-op:hover{background:#2e2620!important;border-color:#594a3f!important;transform:translateY(-2px)!important}
+${P} .ds-op-meet{color:var(--ds-gold)!important;border-color:rgba(237,197,95,.4)!important}
+${P} .ds-games{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:8px!important}
+${P} .ds-shuffle{width:40px!important;height:40px!important;border-radius:50%!important;border:0!important;background:none!important;color:#d8cbbd!important;cursor:pointer!important;transition:transform .4s!important}
+${P} .ds-shuffle:hover{transform:rotate(180deg)!important}
+${P} .ds-shuffle svg{width:20px!important;height:20px!important}
+${P} .tg-msg .tg-bubble{border-radius:22px!important;padding:10px 16px!important;font-size:15.5px!important;line-height:1.45!important;box-shadow:none!important}
+${P} .tg-msg.theirs .tg-bubble{background:#211b17!important;color:var(--ds-ink)!important;border:1px solid var(--ds-line)!important;border-bottom-left-radius:6px!important}
+${P} .tg-msg.mine .tg-bubble{background:var(--ds-pink)!important;color:var(--ds-pinkInk)!important;border:0!important;border-bottom-right-radius:6px!important}
+${P} .tg-msg .tg-bubble *{color:inherit!important}
+${P} .tg-msg-time{opacity:.6!important}
+${P} .tg-tick.read{color:#7c3aed!important}
+${P} .tg-msg.mine.ds-new .tg-bubble{animation:dsInMe .35s cubic-bezier(.2,1.2,.4,1) both!important}
+${P} .tg-msg.theirs.ds-new .tg-bubble{animation:dsInThem .35s cubic-bezier(.2,1.2,.4,1) both!important}
+${P} .tg-day span{background:#2a231f!important;color:var(--ds-mut)!important;border:1px solid var(--ds-line)!important}
+${P} .tg-typing-bubble{background:#211b17!important;border:1px solid var(--ds-line)!important;animation:dsPop .3s both!important}
+${P} .tg-typing-bubble i{background:#9c8e81!important}
+${P} .tg-compose{background:var(--ds-bg)!important;border-top:1px solid var(--ds-line)!important;gap:7px!important;padding:10px 12px!important}
+${P} .tg-compose textarea{background:#191411!important;color:var(--ds-ink)!important;border:1px solid var(--ds-line)!important;border-radius:16px!important;font-size:16px!important}
+${P} .tg-compose textarea::placeholder{color:#8d7f72!important}
+${P} .tg-compose button{background:#221c18!important;color:#e5d9cc!important;border:1px solid var(--ds-line)!important;border-radius:14px!important}
+${P} .tg-compose .tg-meet{color:var(--ds-gold)!important}
+${P} .tg-compose .tg-send{background:var(--ds-gold)!important;color:#2a1e08!important;border:0!important;transition:transform .15s!important}
+${P} .tg-compose .tg-send:active{transform:scale(.9)!important}
+${P} .tg-empty{color:var(--ds-mut)!important}
+@keyframes dsUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes dsPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes dsInMe{from{opacity:0;transform:translateX(26px) scale(.85)}to{opacity:1;transform:none}}
+@keyframes dsInThem{from{opacity:0;transform:translateX(-26px) scale(.85)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){${P} *{animation:none!important;transition:none!important}}`;
+  const st = document.createElement('style'); st.id = 'ds-chat-css'; st.textContent = `@layer dschat{${rules}}`;
+  document.head.prepend(st);
+}
+Object.assign(window, { dsQuickSend, dsShuffle, dsOpenPeerProfile });
 
 async function dmSendCurrent() {
   const u = auth.currentUser;
@@ -31324,8 +31462,9 @@ async function openProfileEditor() {
 #m-sheet .ped-save:disabled{opacity:.6}
 html.theme-dark #m-sheet .ped-f{color:#d4d4d8}
 html.theme-dark #m-sheet .ped-f input,html.theme-dark #m-sheet .ped-f textarea{background:#1c1c1f;color:#f4f4f5;border-color:#3f3f46}
-html.theme-dark #m-sheet .ped-pick{background:#f4f4f5;color:#111}`;
-    document.head.appendChild(css);
+html.theme-dark #m-sheet .ped-pick{background:#f4f4f5;color:#111}`.replace(/([^{};]+:[^{};]+)(?=[;}])/g, '$1!important').replace(/\b(from|to)\{([^}]*)\}/g, (m0, k, b) => `${k}{${b.replace(/!important/g, '')}}`);
+    css.textContent = `@layer dsped{${css.textContent}}`;
+    document.head.prepend(css);
   }
   let p = {};
   try { const snap = await get(ref(db, `website/users/${u.uid}/profile`)); p = snap.val() || {}; } catch (e) {}
