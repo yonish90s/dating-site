@@ -4139,6 +4139,14 @@ document.addEventListener('DOMContentLoaded', () => {
         else alert(msg);
         return;
       }
+      // במובייל חלון קופץ נתקע לעיתים בלי הודעה: עוברים להתחברות רגילה עם מעבר לדף של גוגל
+      if (window.matchMedia && window.matchMedia('(max-width: 900px)').matches) {
+        signInWithRedirect(auth, provider).catch((e) => {
+          console.error('redirect login failed', e);
+          if (typeof showCopyToast === 'function') showCopyToast('ההתחברות עם Google נכשלה, נסו שוב');
+        });
+        return;
+      }
       signInWithPopup(auth, provider)
         .then((result) => {
           const user = result.user;
