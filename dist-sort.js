@@ -50,7 +50,11 @@
 
   /* נקודת ייחוס: מטמון מהמיקום, ואם אין - העיר מהפרופיל */
   function cachedRef() {
-    try { var v = JSON.parse(localStorage.getItem(REF_KEY) || 'null'); return v && v.lat ? v : null; } catch (e) { return null; }
+    try {
+      var v = JSON.parse(localStorage.getItem(REF_KEY) || 'null');
+      if (!v || !v.lat || !v.t || Date.now() - v.t > 30 * 60000) return null;
+      return v;
+    } catch (e) { return null; }
   }
   function profileCityRef() {
     var keys = [];
@@ -65,16 +69,27 @@
     }
     return null;
   }
+  /* מיקום טרי מהמכשיר (חייב לבוא מלחיצה של המשתמש כדי שהדפדפן יבקש הרשאה) */
+  function freshRef(cb) {
+    if (!navigator.geolocation) return cb(profileCityRef());
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var r = { lat: pos.coords.latitude, lng: pos.coords.longitude, src: 'gps', t: Date.now() };
+      try { localStorage.setItem(REF_KEY, JSON.stringify(r)); } catch (e) {}
+      cb(r);
+    }, function () {
+      cb(cachedRef() || profileCityRef());
+    }, { maximumAge: 0, timeout: 10000 });
+  }
   function getRef(cb) {
     var c = cachedRef();
     if (c) return cb(c);
-    var fallback = function () { cb(profileCityRef()); };
-    if (!navigator.geolocation) return fallback();
-    navigator.geolocation.getCurrentPosition(function (pos) {
-      var r = { lat: pos.coords.latitude, lng: pos.coords.longitude, src: 'gps' };
-      try { localStorage.setItem(REF_KEY, JSON.stringify(r)); } catch (e) {}
-      cb(r);
-    }, fallback, { maximumAge: 600000, timeout: 8000 });
+    freshRef(cb);
+  }
+  function notify(ref) {
+    var msg = !ref ? 'אין מיקום או עיר בפרופיל. אפשרו מיקום לדפדפן ונסו שוב'
+      : ref.src === 'gps' ? 'המודעות מסודרות לפי המיקום שלך'
+      : 'המודעות מסודרות לפי העיר בפרופיל (אפשרו מיקום לדפדפן למיון מדויק)';
+    if (typeof window.glassBanner === 'function') window.glassBanner({ title: 'מיון לפי מרחק', sub: msg, icon: 'ok', ms: 2600 });
   }
 
   /* מסדר את כרטיסי הפיד לפי המרחק. כרטיס בלי עיר מזוהה נשאר בסוף */
@@ -103,6 +118,24 @@
     });
   }
 
+  /* כפתור "פתח מיקום" ליד כפתור המרחק: מבקש מיקום טרי ומסדר מחדש */
+  function ensureLocBtn() {
+    if (document.querySelector('.bw-loc-btn')) return;
+    var chip = document.querySelector('.hctrl-chip.on, .mfb-pill.on');
+    if (!chip) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'bw-loc-btn';
+    b.textContent = '📍 פתח מיקום';
+    b.style.cssText = 'margin-inline-start:6px;padding:4px 10px;border-radius:999px;border:1px solid #7c3aed;background:#fff;color:#7c3aed;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap';
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      freshRef(function (ref) { applySort(ref); notify(ref); });
+    });
+    chip.insertAdjacentElement('afterend', b);
+  }
+
   function labelButtons() {
     document.querySelectorAll('.hctrl-chip, .mfb-pill').forEach(function (b) {
       var t = (b.textContent || '').trim();
@@ -111,6 +144,7 @@
       if (txt) txt.nodeValue = LABEL;
       b.classList.toggle('on', ON);
     });
+    if (ON) ensureLocBtn();
   }
 
   var timer = null;
@@ -129,7 +163,7 @@
     e.stopImmediatePropagation();
     ON = true;
     labelButtons();
-    reapply();
+    freshRef(function (ref) { applySort(ref); notify(ref); });
   }, true);
 
   /* כשהפיד נבנה מחדש מחזירים את הסדר */
