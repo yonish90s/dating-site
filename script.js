@@ -464,6 +464,23 @@ function authSetMode(mode) {
   }
 }
 window.authSetMode = authSetMode;
+// חלון ההתחברות / ההרשמה נפתח ישר עם שם משתמש וסיסמה (בלי מסך הביניים של "יצירת חשבון חינם")
+(function authOpenWithForm() {
+  const modal = document.getElementById('auth-modal');
+  const card = modal && modal.querySelector('.au-card');
+  if (!modal || !card) return;
+  let wasOpen = false;
+  const check = () => {
+    const open = modal.style.display === 'flex' || modal.style.display === 'block' || modal.classList.contains('open');
+    if (open && !wasOpen) {
+      card.classList.add('au-form-on');
+      authSetMode(authMode);
+    }
+    wasOpen = open;
+  };
+  new MutationObserver(check).observe(modal, { attributes: true, attributeFilter: ['style', 'class'] });
+  check();
+})();
 function authTogglePassword(btn) {
   const pw = document.getElementById('auth-password');
   if (!pw) return;
