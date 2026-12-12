@@ -732,7 +732,7 @@
   var TABS = [
     { t: 'בית', key: 'home', go: function () { run('goToHomePage'); } },
     { t: 'במעקב', key: 'feed', go: function () { run('mktFeedOpen'); } },
-    { t: 'עסקאות', key: 'deals', go: function () { run('dlsOpen'); } },
+    { t: 'פגישות', key: 'deals', go: function () { run('meetsOpen'); } },
     { t: 'אישי', key: 'details', go: function () { run('detailsOpen'); } }
   ];
   // טאבים למנהל: ניהול מלאי/מכירות (תובנות) ובקשות לאישור

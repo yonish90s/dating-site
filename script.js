@@ -1506,7 +1506,7 @@ function renderTopNav() {
     navLinksContainer.appendChild(a);
   });
   // פרופיל ופיד — אחרי "בית"
-  [['פרופיל', () => { const u = auth.currentUser; if (u && !u.isAnonymous) openUserPage(u.uid); else if (typeof openLiveChatLogin === 'function') openLiveChatLogin(); }], ['פיד', () => mktFeedOpen()], ['חנות', () => shopPageOpen()], ['עסקאות', () => dlsOpen()], ['ספרייה', () => libOpen()], ['פורומים', () => navigateToPage('page-forums-main')], ['חדשות', () => navigateToPage('page-news-main')]].concat(isAdmin() ? [['אישור פוסטים', () => apvOpen()]] : []).forEach(([t, go]) => {
+  [['פרופיל', () => { const u = auth.currentUser; if (u && !u.isAnonymous) openUserPage(u.uid); else if (typeof openLiveChatLogin === 'function') openLiveChatLogin(); }], ['פיד', () => mktFeedOpen()], ['חנות', () => shopPageOpen()], ['פגישות', () => meetsOpen()], ['ספרייה', () => libOpen()], ['פורומים', () => navigateToPage('page-forums-main')], ['חדשות', () => navigateToPage('page-news-main')]].concat(isAdmin() ? [['אישור פוסטים', () => apvOpen()]] : []).forEach(([t, go]) => {
     const a = document.createElement('a');
     a.href = '#'; a.textContent = t; a.className = 'nav-x';
     a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.__detailOpen = false; go(); });
@@ -15232,7 +15232,7 @@ function sideRailHTML() {
           ${chRow('#1d4ed8', '🏭', L('3D & Factories', 'מפעלים ו-3D'), "fabOpen('hub')", '')}
           ${chRow('#7c3aed', '🛍️', L('Inventory & Store', 'מלאי וחנות'), "mgmtOpen('store')", '')}
           ${chRow('#0f766e', '🚚', L('Distributors', 'מפיצים ושליחים'), "mgmtOpen('distributors')", '')}
-          ${chRow('#be185d', '🤝', L('Deals', 'עסקאות'), "mtTab('deals')", '')}
+          ${chRow('#be185d', '🤝', L('Meetings', 'פגישות'), "mtTab('deals')", '')}
           ${admin ? chRow('#b45309', '🛡️', L('Admin Stats', 'נתוני האתר'), "adminOpenTab('stats')", '') : ''}
           ${admin ? chRow('#0f766e', '🧩', L('Automations', 'עורך אוטומציות'), "aeOpen()", '') : ''}
         </div>
@@ -27536,7 +27536,7 @@ function ssDeskEmptyHTML() {
     row('<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>', 'בית — כל המודעות', 'mtTab(\'home\')', true),
     row('<path d="M12 5v14M5 12h14"/>', 'פרסום מודעה חדשה', 'mkPubOpen()'),
     row('<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M17 11h6"/>', 'במעקב', 'mtTab(\'feed\')'),
-    row('<path d="M4 7h11M4 7l3-3M4 7l3 3M20 17H9M20 17l-3-3M20 17l-3 3"/>', 'עסקאות', 'mtTab(\'deals\')'),
+    row('<path d="M4 7h11M4 7l3-3M4 7l3 3M20 17H9M20 17l-3-3M20 17l-3 3"/>', 'פגישות', 'mtTab(\'deals\')'),
     row('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', 'אישי', 'mtTab(\'details\')'),
     row('<path d="M6 4h12v17l-6-4.5L6 21z"/>', 'שמורים', 'if(typeof svdOpen===\'function\')svdOpen()'),
     row('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>', 'הודעות', 'openMessages()'),
@@ -29548,6 +29548,15 @@ html.theme-dark .fbs-panel .fbs-h,html.theme-dark .fbs-panel b{color:#fff!import
 html.theme-dark .fbs-panel small{color:#bdbdbd!important}
 html.theme-dark .fbs-panel .fbs-sep{background:#262626!important}
 html.theme-dark .fbs-panel .fbs-x{background:#1a1a1a!important;color:#fff!important}
+.fdl-row .fdl-th{width:78px!important;height:104px!important;min-width:78px!important;flex:none!important;background:#0d0d0d!important;border-radius:14px!important;overflow:hidden!important}
+.fdl-row .fdl-th img{width:100%!important;height:100%!important;object-fit:contain!important}
+.mt-dls-n{display:none!important}
+.prf-list .prf-acc.prf-static{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:10px 12px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding:14px 16px!important;margin:0!important;grid-template-columns:none!important}
+.prf-list .prf-static .prf-acc-l{flex:1 1 auto!important}
+.prf-list .prf-static .prf-ver-act{flex:1 1 100%!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;gap:8px!important;min-width:0!important}
+.prf-list .prf-static .prf-ver-act>*{max-width:100%!important;white-space:normal!important}
+.prf-list .prf-static .prf-del-btn{flex:0 0 auto!important;width:auto!important;padding:9px 20px!important;border-radius:99px!important}
+html.theme-dark .prf-list .prf-acc-h:hover,html.theme-dark .prf-list .prf-acc.open,html.theme-dark .prf-list .prf-acc-h:focus-visible{background:#161616!important}
 html.theme-dark .fa-b.msg{background:#161616!important;color:#fff!important;border:1px solid #333!important}
 html.theme-dark .fa-b.msg svg{stroke:#fff!important}
 html.theme-dark .mk-rv-write,html.theme-dark .mk-rev-text{background:#161616!important;color:#fff!important;border:1px solid #333!important}
@@ -38462,7 +38471,7 @@ function libHTML() {
     <div class="beeg-row beeg-tags">${beegTags.map(([, lbl, on, act]) => `<button type="button" class="beeg-tag${on ? ' on' : ''}" onclick="${act}">${escHtml(lbl)}</button>`).join('')}</div>
   </div>`;
   return `<header class="lib-head"><span class="lib-brand"><img src="./logo.png?v=2" alt=""><b>ספרייה</b></span><button type="button" class="lib-theme" onclick="toggleSiteTheme()" title="בהיר / כהה" aria-label="בהיר / כהה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button><button type="button" class="lib-cta" onclick="mkPubOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>פרסום מודעה</button></header>
-    <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" class="on" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" class="mt-other-tab" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav>${homeViewSwHTML()}</div>
+    <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" class="on" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">פגישות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" class="mt-other-tab" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav>${homeViewSwHTML()}</div>
     ${(() => {
       let introOff = false;
       try { introOff = localStorage.getItem('bw_intro_off') === '1'; } catch (e) {}
@@ -38506,7 +38515,7 @@ function openOtherShowcasePage() {
   try { rentSubscribe(); } catch (e) {}
   window.__detailOpen = false;
   mainContent.innerHTML = `<div class="lib-page other-showcase-page"><div class="lib-main">
-    <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" class="mt-other-tab on" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav></div>
+    <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">פגישות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" class="mt-other-tab on" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav></div>
     ${deskCharsStageHTML()}
     ${dcShelvesHTML()}
   </div></div>`;
@@ -38603,7 +38612,7 @@ function openOther2RoomPage(filter) {
   });
 
   mainContent.innerHTML = `<div class="lib-page other2-room-page"><div class="lib-main">
-    <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" class="mt-other-tab" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab on" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav></div>
+    <div class="home-view-bar"><nav class="lib-desk-nav" aria-label="ניווט ראשי"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">פגישות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" class="mt-other-tab" data-t="other" onclick="openOtherShowcasePage()">אחר</button><button type="button" class="mt-other2-tab on" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="mgmt" onclick="mgmtOpen('store')">מלאי וחנות</button><button type="button" data-t="fab" onclick="fabOpen('hub')">מפעלים ו-3D</button><button type="button" data-t="dist" onclick="mgmtOpen('distributors')">מפיצים ושליחים</button><button type="button" data-t="sub" class="hdr-sub-btn" onclick="subPageOpen()">💎 מנוי</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button></nav></div>
     <section class="other2-room-wrap" dir="rtl">
       <div class="other2-room-head">
         <div>
@@ -42963,7 +42972,7 @@ Object.assign(window, { phoneVerifyOpen, pvSend, pvBack, pvClose });
           <button type="button" class="mt-circ mt-theme" onclick="openMobileMenu()" aria-label="תפריט" title="תפריט">${ic('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>
         </div>
       </div>
-      <nav class="mt-tabs"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" data-t="ai" class="mt-ai-tab" onclick="if(typeof window._siteAiToggle==='function')window._siteAiToggle(true)">AI חינמי</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button><span class="mt-count" aria-live="polite"></span></nav>`;
+      <nav class="mt-tabs"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">פגישות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" data-t="ai" class="mt-ai-tab" onclick="if(typeof window._siteAiToggle==='function')window._siteAiToggle(true)">AI חינמי</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button><span class="mt-count" aria-live="polite"></span></nav>`;
     document.body.appendChild(el);
     document.documentElement.classList.add('has-mtop');
     mtSync();
@@ -43016,7 +43025,7 @@ function mtSettingsHTML() {
       ? row('הפרופיל שלי', '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', `openUserPage('${artEsc(u.uid)}')`)
         + row('עריכת פרופיל', '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', `openUserPage('${artEsc(u.uid)}'); setTimeout(() => { try { profileEditBio(); } catch (e) {} }, 700)`)
         + row('הודעות', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>', 'openMessages()')
-        + row('עסקאות', '<path d="M4 7h11M4 7l3-3M4 7l3 3M20 17H9M20 17l-3-3M20 17l-3 3"/>', 'dlsOpen()')
+        + row('פגישות', '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', 'meetsOpen()')
         + row('יציאה מהחשבון', '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>', 'uwLogout()', 'danger')
       : row('התחברות / הרשמה', '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>', 'openLiveChatLogin()')}
   </div>`;
@@ -43115,10 +43124,13 @@ function mtSync() {
     }
   }
 }
+// "פגישות" (לשעבר "עסקאות"): רשימת הפגישות שנקבעו בצ'אט
+function meetsOpen() { Promise.resolve(openMessages()).then(() => { try { dmSetTab('meetups'); } catch (e) {} }); }
+window.meetsOpen = meetsOpen;
 function mtTab(t) {
   if (t === 'feed') { mktFeedOpen(); }
   else if (t === 'apv') { apvOpen(); }
-  else if (t === 'deals') { dlsOpen(); }
+  else if (t === 'deals') { meetsOpen(); return; }
   else if (t === 'dash') { openUserAnalytics(); }
   else if (t === 'saved') { if (typeof svdOpen === 'function') svdOpen(); }
   else if (t === 'details') { if (typeof detailsOpen === 'function') detailsOpen(); }
