@@ -30803,17 +30803,21 @@ function fdActsHTML(r, compact) {
   const name = typeof mktWho === 'function' ? mktWho(r) : (r.owner || '');
   const a = `'${artEsc(uid)}', '${artEsc(name || '')}'`;
   const on = typeof isFollowing === 'function' && isFollowing(uid);
-  const follow = compact ? '' : `<button type="button" class="fa-follow${on ? ' following' : ''}" style="${fdFollowStyle(on)}" onclick="event.stopPropagation(); fdFollow(${a}, this)" aria-pressed="${on}">${on ? MEET_IC.check + 'עוקב' : MEET_IC.plus + 'עקוב'}</button>`;
+  // שני כפתורים בלבד, שניהם סמלים בלי מלל: מעקב והודעה
+  const follow = compact ? '' : `<button type="button" class="fa-follow fa-ic${on ? ' following' : ''}" style="${fdFollowStyle(on)}" onclick="event.stopPropagation(); fdFollow(${a}, this)" aria-pressed="${on}" title="${on ? 'במעקב' : 'מעקב'}" aria-label="${on ? 'הפסקת מעקב' : 'מעקב'} אחרי ${escHtml(name || 'משתמש')}">${fdFollowIcon(on)}</button>`;
   return `<span class="${compact ? 'tw-meet-acts' : 'fdl-acts'}" onclick="event.stopPropagation()">
     ${follow}
     <button type="button" class="fa-b msg" onclick="event.stopPropagation(); dmStartWith(${a})" title="שליחת הודעה" aria-label="שליחת הודעה ל${escHtml(name || 'משתמש')}">${MEET_IC.msg}</button>
-    <button type="button" class="fa-b meet" onclick="event.stopPropagation(); meetOpen({ toUid: '${artEsc(uid)}', toName: '${artEsc(name || '')}', itemId: '${artEsc(r.id || '')}' })" title="הצעה להיפגש" aria-label="הצעה להיפגש עם ${escHtml(name || 'משתמש')}">${MEET_IC.cal}</button>
   </span>`;
+}
+function fdFollowIcon(on) {
+  return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/>${on ? '<path d="M16 11.5l2 2 4-4"/>' : '<path d="M19 8v6M16 11h6"/>'}</svg>`;
 }
 // צבעים ישירות על הכפתור — כללי העיצוב הכלליים של האתר דורסים אחרת את צבע הטקסט
 function fdFollowStyle(on) {
-  return on ? 'background:#fff!important;color:#111!important;-webkit-text-fill-color:#111!important;border:1px solid #d1d5db!important;opacity:1!important'
-    : 'background:#111!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #111!important;opacity:1!important';
+  const shape = 'width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;border-radius:50%!important;display:inline-grid!important;place-items:center!important;gap:0!important;';
+  return shape + (on ? 'background:#fff!important;color:#111!important;-webkit-text-fill-color:#111!important;border:1px solid #d1d5db!important;opacity:1!important'
+    : 'background:#161616!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #333!important;opacity:1!important');
 }
 async function fdFollow(uid, name, btn) {
   await toggleFollow(uid, name, null);
@@ -30821,7 +30825,8 @@ async function fdFollow(uid, name, btn) {
   document.querySelectorAll('.fdl-acts .fa-follow').forEach(b => {
     const row = b.closest('[data-uid]'); if (!row || row.dataset.uid !== uid) return;
     b.classList.toggle('following', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('style', fdFollowStyle(on));
-    b.innerHTML = on ? MEET_IC.check + 'עוקב' : MEET_IC.plus + 'עקוב';
+    b.innerHTML = fdFollowIcon(on);
+    b.title = on ? 'במעקב' : 'מעקב';
   });
 }
 // חלון "הצעה להיפגש": יום (היום / מחר / ...), שעה, מקום והודעה קצרה
