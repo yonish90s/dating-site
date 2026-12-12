@@ -54,6 +54,17 @@ export default {
       return r;
     }
 
-    return env.ASSETS.fetch(request);
+    // קבצים סטטיים: קבצים עם גרסה (?v=...) נשמרים בדפדפן לשנה — הם משתנים רק כשהגרסה מתקדמת,
+    // ולכן כניסה חוזרת לאתר לא מורידה אותם שוב. ספריות Firebase ותמונות נשמרות ליום / שבוע.
+    const res = await env.ASSETS.fetch(request);
+    if (request.method !== 'GET' || !res.ok) return res;
+    let cc = '';
+    if (url.searchParams.has('v') && /\.(?:js|css|png|jpe?g|webp|svg|ico|woff2?)$/i.test(p)) cc = 'public, max-age=31536000, immutable';
+    else if (p.startsWith('/fb/') && p.endsWith('.js')) cc = 'public, max-age=86400, stale-while-revalidate=604800';
+    else if (/\.(?:png|jpe?g|webp|svg|ico|woff2?)$/i.test(p)) cc = 'public, max-age=604800, stale-while-revalidate=2592000';
+    if (!cc) return res;
+    const out = new Response(res.body, res);
+    out.headers.set('cache-control', cc);
+    return out;
   }
 };

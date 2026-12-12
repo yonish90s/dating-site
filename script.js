@@ -14767,8 +14767,7 @@ function fbSideHTML() {
   const ic = (bg, d) => `<span class="fbs-ic" style="background:${bg}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
   const item = (icon, label, act) => `<button type="button" class="fbs-row" onclick="${act}">${icon}<span>${label}</span></button>`;
   const items = [
-    [ic('linear-gradient(135deg,#4f9cf9,#2563eb)', '<path d="M4 11h16M4 6h16M4 16h10"/>'), 'פיד', 'mktFeedOpen()'],
-    [ic('linear-gradient(135deg,#38bdf8,#0ea5e9)', '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>'), 'עוקבים ובמעקב', me],
+    ...(reg ? [[ic('linear-gradient(135deg,#f472b6,#db2777)', '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'), 'עריכת פרופיל', 'openProfileEditor()']] : []),
     [ic('linear-gradient(135deg,#a78bfa,#7c3aed)', '<path d="M6 4h12v17l-6-4.5L6 21z"/>'), 'שמורים', 'openSavedModal()'],
     [ic('linear-gradient(135deg,#fb7185,#e11d48)', '<path d="M7 10v11H3V10zM7 10l4-8a2.5 2.5 0 0 1 3 2.6L13.5 9H19a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 17.6 21H7"/>'), 'לייקים', 'openLikesDrawer()'],
     [ic('linear-gradient(135deg,#34d399,#059669)', '<path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.6A8 8 0 1 1 21 12z"/>'), 'הודעות', 'openMessages()'],
@@ -31296,6 +31295,108 @@ function profilePhotoApply(uid, data) {
   else if (typeof avatarHydrate === 'function') avatarHydrate(document);
 }
 Object.assign(window, { openProfilePhotoSheet, profilePhotoUpload, profilePhotoRemove });
+
+// עריכת פרופיל מלאה (מהתפריט): תמונה מהנייד (גלריה או מצלמה), שם, גיל, עיר ו"קצת עליי"
+let pedPhoto = null; // null = לא שונתה, '' = הוסרה, data:... = חדשה
+async function openProfileEditor() {
+  const u = auth.currentUser;
+  if (!u || u.isAnonymous) { if (typeof openLiveChatLogin === 'function') openLiveChatLogin(); return; }
+  pedPhoto = null;
+  if (!document.getElementById('ped-css')) {
+    const css = document.createElement('style'); css.id = 'ped-css';
+    css.textContent = `#m-sheet .ped{direction:rtl;text-align:right;display:flex;flex-direction:column;gap:14px;padding:4px 2px 8px}
+#m-sheet .ped-photo{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0 4px}
+#m-sheet .ped-av{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#f472b6,#db2777);color:#fff;font-size:42px;font-weight:800;box-shadow:0 6px 20px rgba(219,39,119,.25);transition:transform .25s,opacity .25s;animation:pedIn .4s cubic-bezier(.2,1.3,.4,1) both}
+#m-sheet .ped-av.busy{opacity:.5;transform:scale(.94)}
+#m-sheet .ped-av img{width:100%;height:100%;object-fit:cover}
+@keyframes pedIn{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+#m-sheet .ped-pick{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:99px;background:#111;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+#m-sheet .ped-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+#m-sheet .ped-pick svg{width:20px;height:20px}
+#m-sheet .ped-rm{background:none;border:0;color:#e11d48;font:inherit;font-size:14px;cursor:pointer;padding:4px}
+#m-sheet .ped-rm[hidden]{display:none}
+#m-sheet .ped-f{display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:700;color:#334155}
+#m-sheet .ped-f input,#m-sheet .ped-f textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:400;padding:12px 14px;border:1.5px solid #d4d4d8;border-radius:14px;background:#fff;color:#111;outline:none;resize:vertical}
+#m-sheet .ped-f input:focus,#m-sheet .ped-f textarea:focus{border-color:#db2777;box-shadow:0 0 0 3px rgba(219,39,119,.15)}
+#m-sheet .ped-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+#m-sheet .ped-err{color:#e11d48;font-size:13.5px;min-height:1em;margin:0}
+#m-sheet .ped-save{width:100%;min-height:50px;border:0;border-radius:16px;background:#db2777;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+#m-sheet .ped-save:disabled{opacity:.6}
+html.theme-dark #m-sheet .ped-f{color:#d4d4d8}
+html.theme-dark #m-sheet .ped-f input,html.theme-dark #m-sheet .ped-f textarea{background:#1c1c1f;color:#f4f4f5;border-color:#3f3f46}
+html.theme-dark #m-sheet .ped-pick{background:#f4f4f5;color:#111}`;
+    document.head.appendChild(css);
+  }
+  let p = {};
+  try { const snap = await get(ref(db, `website/users/${u.uid}/profile`)); p = snap.val() || {}; } catch (e) {}
+  const name = p.nickname || (typeof liveChatUserName === 'function' && liveChatUserName()) || u.displayName || '';
+  const photo = /^(data:image\/(jpeg|png|webp);base64,|\/media\/)/.test(String(p.photo || '')) ? p.photo : '';
+  const body = `<div class="ped">
+    <div class="ped-photo">
+      <span class="ped-av" id="ped-av">${photo ? `<img src="${escHtml(photo)}" alt="">` : escHtml(String(name).trim().charAt(0) || '?')}</span>
+      <label class="ped-pick"><input type="file" accept="image/*" onchange="profileEditorPick(this.files && this.files[0])">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+        <span>${photo ? 'החלפת תמונה' : 'הוספת תמונה'}</span></label>
+      <button type="button" class="ped-rm" onclick="profileEditorRemovePhoto()"${photo ? '' : ' hidden'}>הסרת התמונה</button>
+    </div>
+    <label class="ped-f"><span>שם תצוגה</span><input id="ped-name" maxlength="30" value="${escHtml(name)}"></label>
+    <div class="ped-two">
+      <label class="ped-f"><span>גיל</span><input id="ped-age" type="number" inputmode="numeric" min="18" max="99" value="${escHtml(String(p.age || ''))}"></label>
+      <label class="ped-f"><span>עיר</span><input id="ped-city" maxlength="30" value="${escHtml(p.aboutCity || '')}"></label>
+    </div>
+    <label class="ped-f"><span>קצת עליי</span><textarea id="ped-bio" rows="4" maxlength="300" placeholder="כמה מילים עליכם…">${escHtml(p.bio || '')}</textarea></label>
+    <p class="ped-err" id="ped-err"></p>
+  </div>`;
+  openMSheet('עריכת פרופיל', body, `<button type="button" class="ped-save" id="ped-save" onclick="profileEditorSave()">שמירה</button>`);
+}
+async function profileEditorPick(file) {
+  if (!file) return;
+  const av = document.getElementById('ped-av'), err = document.getElementById('ped-err');
+  if (av) av.classList.add('busy');
+  try {
+    const data = await artCompressImage(file, 480, 0.82);
+    if (!data || data.length > 200000) { if (err) err.textContent = 'התמונה גדולה מדי — נסו תמונה אחרת'; return; }
+    pedPhoto = data;
+    if (av) av.innerHTML = `<img src="${data}" alt="">`;
+    const rm = document.querySelector('.ped-rm'); if (rm) rm.hidden = false;
+    const t = document.querySelector('.ped-pick span'); if (t) t.textContent = 'החלפת תמונה';
+    if (err) err.textContent = '';
+  } catch (e) { if (err) err.textContent = 'לא הצלחנו לקרוא את התמונה'; }
+  finally { if (av) av.classList.remove('busy'); }
+}
+function profileEditorRemovePhoto() {
+  pedPhoto = '';
+  const av = document.getElementById('ped-av'), n = (document.getElementById('ped-name') || {}).value || '?';
+  if (av) av.textContent = String(n).trim().charAt(0) || '?';
+  const rm = document.querySelector('.ped-rm'); if (rm) rm.hidden = true;
+  const t = document.querySelector('.ped-pick span'); if (t) t.textContent = 'הוספת תמונה';
+}
+async function profileEditorSave() {
+  const u = auth.currentUser; if (!u || u.isAnonymous) return;
+  const v = id => ((document.getElementById(id) || {}).value || '').trim();
+  const err = document.getElementById('ped-err'), btn = document.getElementById('ped-save');
+  const name = v('ped-name').slice(0, 30), ageS = v('ped-age'), age = ageS ? Math.round(Number(ageS)) : '';
+  if (name.length < 2) { err.textContent = 'שם התצוגה צריך להיות לפחות 2 תווים'; return; }
+  if (age !== '' && !(age >= 18 && age <= 99)) { err.textContent = 'הגיל צריך להיות בין 18 ל-99'; return; }
+  const upd = { nickname: name, age: age === '' ? null : age, aboutCity: v('ped-city').slice(0, 30), bio: v('ped-bio').slice(0, 300) };
+  if (pedPhoto !== null) upd.photo = pedPhoto || null;
+  btn.disabled = true; btn.textContent = 'שומר…';
+  try {
+    await update(ref(db, `website/users/${u.uid}/profile`), upd);
+    try { await updateProfile(u, { displayName: name }); } catch (e) {}
+    try {
+      const key = `user_profile_${u.uid}`, lp = JSON.parse(localStorage.getItem(key) || '{}');
+      localStorage.setItem(key, JSON.stringify(Object.assign(lp, upd)));
+    } catch (e) {}
+    if (pedPhoto !== null) profilePhotoApply(u.uid, pedPhoto);
+    const st = window._upState;
+    if (st && st.uid === u.uid) { st.profile = Object.assign({}, st.profile || {}, upd); try { profileRenderHead(); } catch (e) {} }
+    if (typeof renderMobileMenu === 'function') { try { renderMobileMenu(); } catch (e) {} }
+    closeMSheet();
+    if (typeof showCopyToast === 'function') showCopyToast('הפרופיל עודכן ✓');
+  } catch (e) { console.error(e); err.textContent = 'השמירה נכשלה, נסו שוב'; btn.disabled = false; btn.textContent = 'שמירה'; }
+}
+Object.assign(window, { openProfileEditor, profileEditorPick, profileEditorRemovePhoto, profileEditorSave });
 
 
 // ============================================================
