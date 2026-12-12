@@ -1,6 +1,7 @@
 import { initializeApp } from "/fb/firebase-app.js";
 import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signOut, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, EmailAuthProvider, linkWithCredential, setPersistence, browserLocalPersistence, browserSessionPersistence, RecaptchaVerifier, linkWithPhoneNumber } from "/fb/firebase-auth.js";
 import { getDatabase, ref, set, get, child, onValue, push, update, increment, runTransaction, onDisconnect } from "/fb/firebase-database.js";
+import { initSiteTexts } from "./site-texts.js?v=1";
 import { SITE_FEATURES, defaultFeaturePrefs, getFeaturePrefsSync, loadFeaturePrefs, saveFeaturePrefs, getUserRoles, visibleFeatures, hiddenInMoreFeatures } from "./features.js?v=2";
 
 // ספריית הגרירה (interact.js) וספריית האחסון (localforage) נטענות משרתים חיצוניים.
@@ -37672,6 +37673,8 @@ function homeDateFeedHTML(baseList) {
   }
   const filtered = arr.slice(0, homeFeedLimit);
   const moreBtn = arr.length > filtered.length ? `<button type="button" class="tw-feed-more" onclick="homeFeedMore()">הצג עוד מודעות (${arr.length - filtered.length})</button>` : '';
+  // המודעות עוד בטעינה (אין עותק שמור ועוד לא הגיעו מהשרת): לא מציגים "אין מודעות" לרגע — רק מקום ריק
+  if (!filtered.length && rentData === null) return '<div class="rn-loading" aria-busy="true" style="min-height:60vh"></div>';
   return filtered.length ? filtered.map(twPostHTML).join('') + moreBtn : (homeDateTab === 'all' && homeMediaF === 'all'
     ? '<div class="rn-empty">עדיין אין מודעות באתר — היו הראשונים לפרסם!<div style="margin-top:12px"><button type="button" class="mk-btn primary" onclick="mkPubOpen()">+ פרסום מודעה</button></div></div>'
     : '<div class="rn-empty">אין מודעות בסינון שנבחר.</div>');
@@ -46977,3 +46980,8 @@ try {
   }
   try { onAuthStateChanged(auth, u => { if (u && !u.isAnonymous) setTimeout(() => run(u), 1500); }); } catch (e) {}
 })();
+
+// עריכת טקסטים באתר למנהל (site-texts.js): המנהל משנה טקסט, וכל הגולשים רואים את הטקסט החדש
+try {
+  initSiteTexts({ db, ref, set, onValue, auth, onAuthStateChanged, isAdmin, toast: t => { if (typeof showCopyToast === 'function') showCopyToast(t); } });
+} catch (e) { console.warn('site texts init failed', e); }

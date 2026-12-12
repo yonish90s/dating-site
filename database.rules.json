@@ -33,6 +33,7 @@
       "socialLinks": {
         ".read": true
       },
+      "site_texts": {".read": true},
       "onboardingVideos": {
         ".read": true
       },
