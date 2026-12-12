@@ -21518,7 +21518,7 @@ async function dmSendCurrent() {
   const imgs = (window.__dmAttach || []).slice();
   const refObj = window.__dmRef && window.__dmRef.img ? window.__dmRef : null;
   if (!text && !imgs.length && !refObj) return;
-  if (!(await profileGate())) return;
+  if (!(await profileGate(() => dmSendCurrent()))) return;
   inp.value = '';
   dmAutoGrow(inp);
   dmStopTyping();
@@ -29605,6 +29605,7 @@ html.theme-dark ::selection{background:#efc6dd;color:#2a1a22}
 html.theme-dark{scrollbar-color:#333 #000}
 .prf-must{margin:0 0 14px!important;padding:12px 14px!important;border-radius:16px!important;background:rgba(237,197,95,.12)!important;border:1px solid rgba(237,197,95,.45)!important;color:#f3d98f!important;font-size:14px!important;line-height:1.5!important;animation:dsMustIn .5s cubic-bezier(.2,1.3,.4,1) both}
 .prf-must b{color:#edc55f!important;display:block!important}
+.prf-must .prf-must-go{display:block!important;width:100%!important;margin-top:10px!important;min-height:46px!important;border:0!important;border-radius:14px!important;background:linear-gradient(135deg,#edc55f,#f0b4d4)!important;color:#1a1206!important;font:inherit!important;font-size:16px!important;font-weight:800!important;cursor:pointer!important}
 .prf-req-note{font-weight:400!important;font-size:12px!important;color:#edc55f!important}
 .prf-shake{animation:dsShake .45s both!important}
 @keyframes dsShake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
@@ -30914,6 +30915,7 @@ async function meetSend(btn) {
   if (!meetState) return;
   const o = meetState.o, at = meetAtNow();
   if (!at || at < Date.now() - 5 * 6e4) { showCopyToast('בחרו יום ושעה שעוד לא עברו'); return; }
+  if (o.mode !== 'demo' && typeof profileGate === 'function' && !(await profileGate(() => meetSend(btn)))) return;
   const place = String((document.getElementById('mt-place') || {}).value || '').trim();
   const note = String((document.getElementById('mt-note') || {}).value || '').trim();
   if (btn) btn.disabled = true;
@@ -44096,7 +44098,7 @@ function _detailsRender(p) {
   };
   host.innerHTML = `<form class="prf-card prf-list" onsubmit="event.preventDefault(); detailsSave()">
     <h2 class="prf-title">אישי</h2>
-    ${profileMissing(p).length ? `<div class="prf-must" role="alert"><b>כדי להשתמש באתר צריך להשלים את הפרטים:</b> ${escHtml(profileMissing(p).join(' · '))}</div>` : ''}
+    ${profileMissing(p).length ? `<div class="prf-must" role="alert"><b>כדי להשתמש באתר צריך להשלים את הפרטים:</b> ${escHtml(profileMissing(p).join(' · '))}<button type="button" class="prf-must-go" onclick="pwOpen()">השלמה מהירה ←</button></div>` : ''}
     <div class="prf-hero">
       <span class="prf-av-box">${avHTML}</span>
       <div class="prf-hero-t"><b>${escHtml(p.nickname || 'משתמש')}</b><small>${[p.aboutCity, p.age ? 'גיל ' + p.age : ''].filter(Boolean).map(x => escHtml(String(x))).join(' · ') || 'הפרופיל שלך'}</small></div>
@@ -44278,8 +44280,166 @@ function profileMissing(p) {
   return miss;
 }
 window.ilPlacesLoad = ilPlacesLoad;
-// לפני שליחת הודעה: משתמש רשום חייב פרופיל מלא; אם חסר — מעבירים אותו ל"אישי"
-async function profileGate() {
+// ===== אשף פרטים מהיר: שאלה אחת בכל מסך (שם → גיל → עיר → טלגרם או מייל), נשמר אחרי כל שלב =====
+let pw = null;
+const PW_CITIES = ['תל אביב - יפו', 'ירושלים', 'חיפה', 'ראשון לציון', 'באר שבע', 'נתניה', 'רמת גן', 'פתח תקווה'];
+async function pwOpen(onDone) {
+  const u = auth.currentUser;
+  if (!u || u.isAnonymous) { if (typeof openLiveChatLogin === 'function') openLiveChatLogin(); return; }
+  let p = _detailsLoadLocal();
+  try { const remote = (await get(ref(db, `website/users/${u.uid}/profile`))).val() || {}; p = { ...p, ...remote }; } catch (e) {}
+  pw = {
+    onDone: typeof onDone === 'function' ? onDone : null,
+    name: String(p.nickname || u.displayName || '').trim().slice(0, 40),
+    age: Number(p.age) >= 18 ? Number(p.age) : 25,
+    city: String(p.aboutCity || '').trim(),
+    contact: String(p.telegram || p.email || (u.email && !/@anon|@guest/i.test(u.email) ? u.email : '') || '').trim(),
+    step: 0, err: ''
+  };
+  // מתחילים מהשלב הראשון שחסר
+  const miss = profileMissing({ ...p, nickname: pw.name, email: p.email || '' });
+  pw.step = miss.includes('שם') ? 0 : miss.includes('גיל (18+)') ? 1 : miss.includes('מקום מגורים') ? 2 : 3;
+  pwCss(); ilPlacesLoad();
+  let el = document.getElementById('pw-modal');
+  if (!el) { el = document.createElement('div'); el.id = 'pw-modal'; document.body.appendChild(el); }
+  pwRender();
+}
+function pwRender() {
+  const el = document.getElementById('pw-modal'); if (!el || !pw) return;
+  const steps = ['איך קוראים לך?', 'בן/בת כמה?', 'איפה גרים?', 'איך ליצור איתך קשר?'];
+  const subs = ['השם שיופיע לאחרים באתר', 'האתר מיועד לגילאי 18 ומעלה', 'עיר או יישוב בישראל', 'שם משתמש בטלגרם או כתובת מייל — אחד מהם מספיק'];
+  const s = pw.step;
+  let field = '';
+  if (s === 0) field = `<input id="pw-in" class="pw-in" maxlength="40" autocomplete="given-name" placeholder="השם שלך" value="${escHtml(pw.name)}" onkeydown="if(event.key==='Enter')pwNext()">`;
+  if (s === 1) field = `<div class="pw-age"><button type="button" class="pw-step" onclick="pwAge(-1)" aria-label="פחות">−</button><b id="pw-age" aria-live="polite">${pw.age}</b><button type="button" class="pw-step" onclick="pwAge(1)" aria-label="יותר">+</button></div>`;
+  if (s === 2) field = `<input id="pw-in" class="pw-in" maxlength="60" list="il-places" autocomplete="off" placeholder="התחילו להקליד…" value="${escHtml(pw.city)}" onkeydown="if(event.key==='Enter')pwNext()"><datalist id="il-places"></datalist>
+    <div class="pw-chips">${PW_CITIES.map(c => `<button type="button" class="pw-chip${pw.city === c ? ' on' : ''}" onclick="pwCity(this.textContent)">${escHtml(c)}</button>`).join('')}</div>`;
+  if (s === 3) field = `<input id="pw-in" class="pw-in" dir="ltr" maxlength="80" autocomplete="email" inputmode="email" placeholder="@telegram או name@mail.com" value="${escHtml(pw.contact)}" oninput="pwKind(this.value)" onkeydown="if(event.key==='Enter')pwNext()"><small class="pw-kind" id="pw-kind">${pwKindTxt(pw.contact)}</small>`;
+  el.innerHTML = `<div class="pw-back-drop"></div>
+    <div class="pw-card" role="dialog" aria-modal="true" aria-label="השלמת פרטים">
+      <div class="pw-top">${s > 0 ? `<button type="button" class="pw-x" onclick="pwPrev()" aria-label="חזרה">→</button>` : '<span></span>'}<span class="pw-count">${s + 1} מתוך 4</span><button type="button" class="pw-x" onclick="pwClose()" aria-label="סגירה">✕</button></div>
+      <div class="pw-bar"><i style="width:${(s + 1) * 25}%"></i></div>
+      <div class="pw-body" key="${s}">
+        <h2>${steps[s]}</h2><p>${subs[s]}</p>
+        ${field}
+        <p class="pw-err" role="alert">${escHtml(pw.err || '')}</p>
+      </div>
+      <button type="button" class="pw-go" id="pw-go" onclick="pwNext()">${s === 3 ? 'סיום' : 'הבא'}</button>
+    </div>`;
+  ilPlacesFill();
+  const i = document.getElementById('pw-in');
+  if (i) setTimeout(() => { try { i.focus({ preventScroll: true }); } catch (e) {} }, 80);
+}
+function pwKindTxt(v) {
+  v = String(v || '').trim();
+  if (!v) return '';
+  return /@[^@\s]+\.[^@\s]{2,}$/.test(v) && !/^@/.test(v) ? '✓ מייל' : /^(@|https?:\/\/t\.me\/)?[A-Za-z0-9_]{5,32}$/.test(v) ? '✓ טלגרם' : '';
+}
+function pwKind(v) { const k = document.getElementById('pw-kind'); if (k) k.textContent = pwKindTxt(v); }
+function pwAge(d) { if (!pw) return; pw.age = Math.max(18, Math.min(99, pw.age + d)); const b = document.getElementById('pw-age'); if (b) { b.textContent = pw.age; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
+function pwCity(c) { if (!pw) return; pw.city = c; const i = document.getElementById('pw-in'); if (i) i.value = c; document.querySelectorAll('#pw-modal .pw-chip').forEach(b => b.classList.toggle('on', b.textContent === c)); }
+function pwPrev() { if (!pw) return; pw.err = ''; pw.step = Math.max(0, pw.step - 1); pwRender(); }
+function pwClose() { const el = document.getElementById('pw-modal'); if (el) el.remove(); pw = null; }
+async function pwSave(fields) {
+  const u = auth.currentUser; if (!u) return;
+  try { await update(ref(db, `website/users/${u.uid}/profile`), fields); } catch (e) {}
+  try { const k = `user_profile_${u.uid}`, lp = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify(Object.assign(lp, fields))); } catch (e) {}
+}
+async function pwNext() {
+  if (!pw) return;
+  const i = document.getElementById('pw-in'), v = i ? i.value.trim() : '';
+  const go = document.getElementById('pw-go');
+  const fail = m => { pw.err = m; const e = document.querySelector('#pw-modal .pw-err'); if (e) e.textContent = m; const c = document.querySelector('#pw-modal .pw-card'); if (c) { c.classList.remove('pw-shake'); void c.offsetWidth; c.classList.add('pw-shake'); } };
+  if (go) go.disabled = true;
+  try {
+    if (pw.step === 0) {
+      if (v.length < 2) return fail('צריך לפחות 2 תווים');
+      pw.name = v.slice(0, 40); await pwSave({ nickname: pw.name });
+      try { const u = auth.currentUser; if (u && u.displayName !== pw.name) await updateProfile(u, { displayName: pw.name }); } catch (e) {}
+    } else if (pw.step === 1) {
+      if (!(pw.age >= 18)) return fail('האתר מיועד לגילאי 18 ומעלה');
+      await pwSave({ age: pw.age });
+    } else if (pw.step === 2) {
+      if (!v) return fail('בחרו עיר או יישוב');
+      const official = await ilPlaceMatch(v);
+      if (official === null) return fail('לא הצלחנו לבדוק כרגע — נסו שוב');
+      if (!official) return fail('לא מצאנו את היישוב — בחרו מהרשימה');
+      pw.city = official; await pwSave({ aboutCity: official });
+    } else {
+      const raw = v.replace(/^https?:\/\/t\.me\//i, '');
+      const isMail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw);
+      const isTg = !isMail && /^@?[A-Za-z0-9_]{5,32}$/.test(raw);
+      if (!isMail && !isTg) return fail('כתבו שם משתמש בטלגרם (למשל ‎@dana_tlv) או כתובת מייל');
+      pw.contact = raw;
+      await pwSave(isMail ? { email: raw } : { telegram: raw.startsWith('@') ? raw : '@' + raw });
+      const done = pw.onDone;
+      pwClose();
+      if (typeof showCopyToast === 'function') showCopyToast('🎉 הפרופיל מוכן!');
+      try { if (document.querySelector('.prf-page')) detailsOpen(); } catch (e) {}
+      if (done) setTimeout(done, 150);
+      return;
+    }
+    pw.err = ''; pw.step++; pwRender();
+  } finally { const g = document.getElementById('pw-go'); if (g) g.disabled = false; }
+}
+function pwCss() {
+  if (document.getElementById('pw-css')) return;
+  const st = document.createElement('style'); st.id = 'pw-css';
+  st.textContent = `@layer dspw{#pw-modal{position:fixed!important;inset:0!important;z-index:2147483000!important;display:grid!important;place-items:end center!important;direction:rtl!important}
+#pw-modal .pw-back-drop{position:absolute!important;inset:0!important;background:rgba(0,0,0,.7)!important;backdrop-filter:blur(4px)!important;animation:pwFade .25s both}
+#pw-modal .pw-card{position:relative!important;width:min(480px,100%)!important;max-height:100dvh!important;overflow:auto!important;background:#0d0d0d!important;color:#fff!important;border:1px solid #262626!important;border-radius:28px 28px 0 0!important;padding:16px 20px calc(20px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important;animation:pwUp .45s cubic-bezier(.2,1.2,.3,1) both}
+@media (min-width:600px){#pw-modal{place-items:center!important}#pw-modal .pw-card{border-radius:28px!important}}
+#pw-modal .pw-top{display:flex!important;align-items:center!important;justify-content:space-between!important}
+#pw-modal .pw-x{width:40px!important;height:40px!important;border-radius:50%!important;border:0!important;background:#1a1a1a!important;color:#fff!important;font-size:16px!important;cursor:pointer!important}
+#pw-modal .pw-count{color:#a3a3a3!important;font-size:13px!important}
+#pw-modal .pw-bar{height:6px!important;border-radius:99px!important;background:#222!important;margin:12px 0 22px!important;overflow:hidden!important}
+#pw-modal .pw-bar i{display:block!important;height:100%!important;border-radius:99px!important;background:linear-gradient(90deg,#edc55f,#efc6dd)!important;transition:width .5s cubic-bezier(.2,1,.3,1)!important}
+#pw-modal .pw-body{animation:pwIn .4s cubic-bezier(.2,1,.3,1) both}
+#pw-modal h2{font-size:26px!important;font-weight:800!important;margin:0 0 6px!important;color:#fff!important}
+#pw-modal .pw-body>p{color:#bdbdbd!important;font-size:15px!important;margin:0 0 18px!important}
+#pw-modal .pw-in{width:100%!important;box-sizing:border-box!important;height:58px!important;border-radius:18px!important;border:1.5px solid #333!important;background:#161616!important;color:#fff!important;font:inherit!important;font-size:19px!important;padding:0 18px!important;outline:none!important}
+#pw-modal .pw-in:focus{border-color:#edc55f!important;box-shadow:0 0 0 4px rgba(237,197,95,.15)!important}
+#pw-modal .pw-in::placeholder{color:#737373!important}
+#pw-modal .pw-age{display:flex!important;align-items:center!important;justify-content:center!important;gap:22px!important;padding:6px 0!important}
+#pw-modal .pw-age b{font-size:64px!important;font-weight:800!important;min-width:110px!important;text-align:center!important;color:#fff!important}
+#pw-modal .pw-age b.pop{animation:pwPop .25s both}
+#pw-modal .pw-step{width:64px!important;height:64px!important;border-radius:50%!important;border:1.5px solid #333!important;background:#161616!important;color:#fff!important;font-size:30px!important;cursor:pointer!important;transition:transform .12s!important}
+#pw-modal .pw-step:active{transform:scale(.9)!important}
+#pw-modal .pw-chips{display:flex!important;flex-wrap:wrap!important;gap:8px!important;margin-top:12px!important}
+#pw-modal .pw-chip{min-height:40px!important;padding:0 14px!important;border-radius:99px!important;border:1px solid #333!important;background:#161616!important;color:#fff!important;font:inherit!important;font-size:14px!important;cursor:pointer!important}
+#pw-modal .pw-chip.on{background:#fff!important;color:#000!important;border-color:#fff!important}
+#pw-modal .pw-kind{display:block!important;min-height:18px!important;margin-top:8px!important;color:#8fe0a8!important;font-size:13px!important}
+#pw-modal .pw-err{color:#f19a9a!important;font-size:14px!important;min-height:20px!important;margin:10px 0 0!important}
+#pw-modal .pw-go{width:100%!important;height:58px!important;margin-top:16px!important;border:0!important;border-radius:18px!important;background:linear-gradient(135deg,#edc55f,#f0b4d4)!important;color:#1a1206!important;font:inherit!important;font-size:18px!important;font-weight:800!important;cursor:pointer!important;transition:transform .15s!important}
+#pw-modal .pw-go:active{transform:scale(.97)!important}
+#pw-modal .pw-go:disabled{opacity:.6!important}
+#pw-modal .pw-card.pw-shake{animation:pwShake .4s both}
+@keyframes pwUp{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pwIn{from{transform:translateX(-24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pwFade{from{opacity:0}to{opacity:1}}
+@keyframes pwPop{50%{transform:scale(1.18)}}
+@keyframes pwShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){#pw-modal *{animation:none!important;transition:none!important}}}`;
+  document.head.prepend(st);
+}
+Object.assign(window, { pwOpen, pwNext, pwPrev, pwClose, pwAge, pwCity, pwKind });
+// אחרי התחברות: אם חסרים פרטים — האשף נפתח פעם אחת בכל ביקור
+try {
+  onAuthStateChanged(auth, u => {
+    if (!u || u.isAnonymous) return;
+    try { if (sessionStorage.getItem('pw_shown') === u.uid) return; } catch (e) {}
+    setTimeout(async () => {
+      if (document.getElementById('pw-modal') || !auth.currentUser || auth.currentUser.uid !== u.uid) return;
+      let p = _detailsLoadLocal();
+      try { p = { ...p, ...((await get(ref(db, `website/users/${u.uid}/profile`))).val() || {}) }; } catch (e) { return; }
+      if (!profileMissing(p).length) return;
+      try { sessionStorage.setItem('pw_shown', u.uid); } catch (e) {}
+      pwOpen();
+    }, 2500);
+  });
+} catch (e) {}
+// לפני שליחת הודעה: משתמש רשום חייב פרופיל מלא; אם חסר — נפתח האשף, ובסיום ההודעה נשלחת
+async function profileGate(retry) {
   const u = auth.currentUser;
   if (!u || u.isAnonymous) return true;
   let p = _detailsLoadLocal();
@@ -44291,9 +44451,7 @@ async function profileGate() {
   } catch (e) {}
   const miss = profileMissing(p);
   if (!miss.length) return true;
-  if (typeof showCopyToast === 'function') showCopyToast('כדי לשלוח הודעות צריך להשלים: ' + miss.join(', '));
-  try { closeMessages(); } catch (e) {}
-  setTimeout(() => { try { detailsOpen(); } catch (e) {} }, 120);
+  pwOpen(typeof retry === 'function' ? retry : null);
   return false;
 }
 async function detailsSave() {
