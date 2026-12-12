@@ -29557,6 +29557,14 @@ html.theme-dark .fbs-panel .fbs-x{background:#1a1a1a!important;color:#fff!import
 .prf-list .prf-static .prf-ver-act>*{max-width:100%!important;white-space:normal!important}
 .prf-list .prf-static .prf-del-btn{flex:0 0 auto!important;width:auto!important;padding:9px 20px!important;border-radius:99px!important}
 html.theme-dark .prf-list .prf-acc-h:hover,html.theme-dark .prf-list .prf-acc.open,html.theme-dark .prf-list .prf-acc-h:focus-visible{background:#161616!important}
+html.theme-dark .mkpub-modal .mkpub-card{background:#0d0d0d!important;color:#fff!important;border:1px solid #262626!important;box-shadow:0 20px 60px rgba(0,0,0,.6)!important}
+html.theme-dark .mkpub-card .mkpub-head b,html.theme-dark .mkpub-card .mt-lbl{color:#fff!important}
+html.theme-dark .mkpub-card .mkpub-x{background:#1a1a1a!important;color:#fff!important}
+html.theme-dark .mkpub-card input,html.theme-dark .mkpub-card textarea,html.theme-dark .mkpub-card select{background:#161616!important;color:#fff!important;border:1px solid #333!important;color-scheme:dark}
+html.theme-dark .mkpub-card input::placeholder,html.theme-dark .mkpub-card textarea::placeholder{color:#a3a3a3!important}
+html.theme-dark .mkpub-card .mt-chip{background:#161616!important;color:#fff!important;border-color:#333!important}
+html.theme-dark .mkpub-card .mt-chip.on{background:#7c3aed!important;border-color:#7c3aed!important;color:#fff!important}
+html.theme-dark .mkpub-card .mt-sum{background:#1c1530!important;color:#e9d5ff!important;border:1px solid #3b2a63!important}
 html.theme-dark .fa-b.msg{background:#161616!important;color:#fff!important;border:1px solid #333!important}
 html.theme-dark .fa-b.msg svg{stroke:#fff!important}
 html.theme-dark .mk-rv-write,html.theme-dark .mk-rev-text{background:#161616!important;color:#fff!important;border:1px solid #333!important}
