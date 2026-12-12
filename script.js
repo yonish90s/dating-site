@@ -21168,7 +21168,7 @@ function dmMessagesHTML() {
       return `<div class="tg-meet-wrap">
         <a class="tg-meet-card" href="${escHtml(gmapsUrl)}" target="_blank" rel="noopener">
           <div class="tg-meet-top">
-            <span class="tg-meet-ico">${ico}</span>
+            <span class="tg-meet-ico" data-ico="${escHtml(ico)}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#2a1e08" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>
             <span class="tg-meet-headtxt"><b>${escHtml(cleanLbl || 'נקודת מפגש')}</b><small>${escHtml(subStr)}</small></span>
             <em class="tg-meet-st ${stCls}">${stTxt}</em>
           </div>
@@ -21470,14 +21470,33 @@ ${P} .tg-empty{color:var(--ds-mut)!important}
 #dm-main .tg-meet-go{width:100%!important;min-height:54px!important;border-radius:18px!important;border:0!important;background:linear-gradient(135deg,#edc55f,#f0b4d4)!important;color:#2a1e08!important;font:inherit!important;font-size:17px!important;font-weight:800!important;cursor:pointer!important;box-shadow:0 10px 24px rgba(237,197,95,.22)!important;transition:transform .2s!important;animation:dsUp .5s .25s both!important}
 #dm-main .tg-meet-go:hover{transform:translateY(-2px)!important}
 #dm-main .tg-meet-go:active{transform:scale(.97)!important}
-${P} .tg-meet-card{background:#221c18!important;border:1px solid #4a3d33!important;border-radius:22px!important;color:#f3ece4!important;overflow:hidden!important;animation:dsCard .55s cubic-bezier(.2,1.3,.4,1) both!important}
-${P} .tg-meet-card *{color:inherit!important}
-${P} .tg-meet-stats span,${P} .tg-meet-headtxt small{color:#a8998b!important}
-${P} .tg-meet-st{color:#2a1e08!important;background:#edc55f!important;border-radius:99px!important;padding:2px 8px!important}
-${P} .tg-meet-st.ok{background:#8fe0a8!important}
-${P} .tg-meet-st.no{background:#f19a9a!important}
-${P} .tg-mb{border-radius:14px!important;border:1px solid #3a312b!important;background:#2a231f!important;color:#f3ece4!important;font-weight:700!important}
-${P} .tg-mb.ok{background:#edc55f!important;color:#2a1e08!important;border-color:#edc55f!important}
+${P} .tg-msg .tg-bubble.has-meet{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;max-width:min(340px,86%)!important;width:min(340px,86%)!important}
+${P} .tg-msg .tg-bubble.has-meet > .tg-msg-time{display:block!important;margin-top:6px!important;padding:0 6px!important;color:#a8998b!important;opacity:1!important}
+${P} .tg-msg .tg-bubble .tg-meet-wrap{display:flex!important;flex-direction:column!important;gap:8px!important;width:100%!important;color:#f3ece4!important}
+${P} .tg-msg .tg-bubble .tg-meet-card{display:block!important;background:linear-gradient(160deg,#2a221d,#1f1916)!important;border:1px solid #4a3d33!important;border-radius:24px!important;color:#f3ece4!important;text-decoration:none!important;overflow:hidden!important;padding:12px!important;box-shadow:0 12px 30px rgba(0,0,0,.35)!important;animation:dsCard .55s cubic-bezier(.2,1.3,.4,1) both!important}
+${P} .tg-msg .tg-bubble .tg-meet-card *{color:#f3ece4!important}
+${P} .tg-msg .tg-bubble .tg-meet-top{display:flex!important;align-items:center!important;gap:10px!important;margin-bottom:10px!important;background:none!important}
+${P} .tg-msg .tg-bubble .tg-meet-ico{flex:none!important;width:42px!important;height:42px!important;border-radius:14px!important;display:grid!important;place-items:center!important;font-size:20px!important;background:linear-gradient(135deg,#edc55f,#efc6dd)!important;box-shadow:0 6px 14px rgba(237,197,95,.25)!important}
+${P} .tg-msg .tg-bubble .tg-meet-headtxt{flex:1!important;min-width:0!important;display:flex!important;flex-direction:column!important;gap:1px!important}
+${P} .tg-msg .tg-bubble .tg-meet-headtxt b{font-size:15.5px!important;font-weight:800!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+${P} .tg-msg .tg-bubble .tg-meet-headtxt small{font-size:12.5px!important;color:#c9b9a8!important}
+${P} .tg-msg .tg-bubble .tg-meet-st{flex:none!important;font-style:normal!important;font-size:11.5px!important;font-weight:800!important;padding:4px 10px!important;border-radius:99px!important;background:#edc55f!important;color:#2a1e08!important;white-space:nowrap!important}
+${P} .tg-msg .tg-bubble .tg-meet-st.ok{background:#8fe0a8!important;color:#0f2a18!important}
+${P} .tg-msg .tg-bubble .tg-meet-st.no{background:#f19a9a!important;color:#2a0f0f!important}
+${P} .tg-msg .tg-bubble .tg-meet-st.deal{background:#efc6dd!important;color:#2a1a22!important}
+${P} .tg-msg .tg-bubble .tg-meet-thumb{position:relative!important;display:block!important;height:130px!important;border-radius:18px!important;overflow:hidden!important;background:#2a231f!important}
+${P} .tg-msg .tg-bubble .tg-meet-thumb img{width:100%!important;height:100%!important;object-fit:cover!important;filter:saturate(.85) contrast(1.05)!important;border-radius:0!important}
+${P} .tg-msg .tg-bubble .tg-meet-dot{position:absolute!important;left:50%!important;top:50%!important;width:18px!important;height:18px!important;margin:-9px 0 0 -9px!important;border-radius:50%!important;background:#edc55f!important;border:3px solid #1c1714!important;box-shadow:0 0 0 0 rgba(237,197,95,.6)!important;animation:dsPulse 2s infinite!important}
+${P} .tg-msg .tg-bubble .tg-meet-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin-top:10px!important;background:none!important}
+${P} .tg-msg .tg-bubble .tg-meet-stats div{background:#2e2620!important;border-radius:14px!important;padding:8px 6px!important;text-align:center!important;min-width:0!important}
+${P} .tg-msg .tg-bubble .tg-meet-stats span{display:block!important;font-size:11px!important;color:#a8998b!important}
+${P} .tg-msg .tg-bubble .tg-meet-stats b{display:block!important;font-size:14px!important;font-weight:800!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+${P} .tg-msg .tg-bubble .tg-meet-acts{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important;gap:6px!important;background:none!important}
+${P} .tg-msg .tg-bubble .tg-mb{min-height:42px!important;border-radius:14px!important;border:1px solid #4a3d33!important;background:#2a231f!important;color:#f3ece4!important;font:inherit!important;font-size:14px!important;font-weight:800!important;cursor:pointer!important;transition:transform .15s!important;white-space:nowrap!important}
+${P} .tg-msg .tg-bubble .tg-mb:active{transform:scale(.95)!important}
+${P} .tg-msg .tg-bubble .tg-mb.ok{background:#edc55f!important;color:#2a1e08!important;border-color:#edc55f!important}
+${P} .tg-msg .tg-bubble .tg-mb.deal{background:transparent!important;color:#efc6dd!important;border-color:rgba(239,198,221,.5)!important}
+${P} .tg-msg .tg-bubble .tg-mb.no{background:transparent!important;color:#f19a9a!important;border-color:rgba(241,154,154,.4)!important}
 @keyframes dsSheet{from{opacity:0;transform:translateY(40px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes dsCard{from{opacity:0;transform:translateY(24px) rotate(-2deg) scale(.9)}to{opacity:1;transform:none}}
 @keyframes dsUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
