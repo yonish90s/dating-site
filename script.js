@@ -42837,10 +42837,28 @@ function evCardHTML(ev) {
     </div>
     <div class="ev-bot">
       <div class="ev-avatars">${stack}</div>
-      <button type="button" class="ev-join-pill${joined ? ' on' : ''}" onclick="event.stopPropagation(); evToggleJoin('${artEsc(ev.id)}')">${joined ? 'משתתף/ת ✓' : 'הצעה'}</button>
+      <button type="button" class="ev-join-pill${joined ? ' on' : ''}" onclick="event.stopPropagation(); ${joined ? `evToggleJoin('${artEsc(ev.id)}')` : `evMakeOffer('${artEsc(ev.id)}')`}">${joined ? 'משתתף/ת ✓' : 'הצעה'}</button>
     </div>
   </article>`;
 }
+// הצעה לאירוע: פותחת הודעה פרטית למארגן, עם טקסט התחלתי שהמשתמש יכול לערוך לפני שליחה
+function evMakeOffer(id) {
+  const ev = evUserList().concat(EV_DEMO).find(e => String(e.id) === String(id));
+  if (!ev) return;
+  const host = (Array.isArray(ev.people) && ev.people[0]) || null;
+  if (!host || !host.uid) {
+    if (typeof showCopyToast === 'function') showCopyToast('לאירוע הזה אין מארגן עם חשבון, אי אפשר לשלוח לו הודעה');
+    return;
+  }
+  const note = `היי, אני מעוניין/ת להצטרף לאירוע "${ev.title}" (${[ev.when, ev.where].filter(Boolean).join(' · ')}). `;
+  Promise.resolve(typeof dmStartWith === 'function' ? dmStartWith(host.uid, host.name || 'מארגן') : null).then(() => {
+    setTimeout(() => {
+      const inp = document.getElementById('dm-input');
+      if (inp) { inp.value = note; inp.focus(); if (typeof dmAutoGrow === 'function') dmAutoGrow(inp); }
+    }, 400);
+  });
+}
+window.evMakeOffer = evMakeOffer;
 function eventsSectionHTML() {
   const list = evUserList().concat(EV_DEMO);
   return `<section class="lib-row ev-sec" aria-label="אירועים סביבך">
