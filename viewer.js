@@ -314,19 +314,8 @@
       open([it], 0, Math.max(0, gs.indexOf(gimg.getAttribute('src'))));
       return;
     }
-    // מצב רשימה: לחיצה על התמונה הקטנה פותחת אותה במסך מלא (לחיצה על שאר השורה — המודעה)
-    var lth = e.target.closest('.fdl-row .fdl-th img');
-    if (lth) {
-      e.preventDefault(); e.stopPropagation();
-      var row = lth.closest('.fdl-row');
-      var rows = Array.prototype.slice.call(document.querySelectorAll('.fdl-row')).filter(function (r) { return r.querySelector('.fdl-th img'); });
-      var items = rows.map(function (r) {
-        var b = r.querySelector('.fdl-tx b'), sm = r.querySelector('.fdl-tx small'), p = r.querySelector('.fdl-pr');
-        return { card: null, id: r.getAttribute('data-id') || '', imgs: [r.querySelector('.fdl-th img').getAttribute('src')], title: b ? b.textContent.trim() : '', desc: '', who: '', avHTML: '', meta: sm ? sm.textContent.trim() : '', price: p ? p.textContent.trim() : '' };
-      });
-      open(items, rows.indexOf(row), 0);
-      return;
-    }
+    // מצב רשימה: לחיצה על התמונה הקטנה פותחת את עמוד המודעה (כמו שאר השורה);
+    // המסך המלא נפתח רק מתוך עמוד המודעה, בלחיצה על התמונה הגדולה
     var img = e.target.closest('.tw-post .tw-media > img, .tw-post .tw-strip img');
     if (!img) return;
     var card = img.closest('.tw-post');
