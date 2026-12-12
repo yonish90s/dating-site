@@ -1366,9 +1366,13 @@ html.mobile-view .center-content {
 
 /* התאמה פשוטה למובייל דרך Media Queries תקני */
 @media (max-width: 768px) {
-  body, .main-layout {
+  body {
     overflow-y: auto !important; /* מאפשר גלילה רגילה במובייל */
     height: auto !important;
+  }
+  .main-layout {
+    overflow-y: auto !important;
+    height: 100vh !important; /* מסך מלא גם במובייל, כמו בדסקטופ */
   }
   
   /* הסתרת סרגלים מיותרים לאורח במובייל - רק אם לא במצב עריכה */
