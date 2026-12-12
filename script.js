@@ -8256,7 +8256,8 @@ async function qpPublish() {
     loanPeriod: qpData.loanPeriod || '',
     loanTerms: (qpData.offerType === 'השאלה' && Array.isArray(qpData.loanTerms)) ? qpData.loanTerms.slice(0, 15) : [],
     section: qpData.pageSection === 'secondhand' ? 'secondhand' : 'photos',
-    approved: true
+    // מודעה של אורח נשמרת כממתינה לאישור מנהל (לא מופיעה בפיד עד האישור)
+    approved: !(user && user.isAnonymous) || isAdminNow
   };
   try {
     if (qpData.communityId) {
@@ -36814,12 +36815,8 @@ async function mkPubSend() {
     if (!Number.isFinite(ts) || ts <= Date.now() + 30000) return fail('יש לבחור תאריך ושעה עתידיים לתזמון המודעה');
     publishAt = ts;
   }
+  // אורח יכול לשלוח: המודעה נשמרת כממתינה לאישור מנהל (ראו qpPublish)
   const curUser = typeof auth !== 'undefined' && auth.currentUser;
-  if (!curUser || curUser.isAnonymous) {
-    fail('יש להתחבר לחשבון כדי לפרסם — המודעה תישמר במחשב ובמובייל');
-    if (typeof openLiveChatLogin === 'function') openLiveChatLogin();
-    return false;
-  }
   err.hidden = true; go.disabled = true; go.textContent = publishAt ? 'מתזמן…' : 'מפרסם…';
   // משתמשים במסלול הפרסום הקיים: ממלאים את נתוני השיחה ומפרסמים מאחורי הקלעים
   qpEnsureModal();
@@ -36838,7 +36835,8 @@ async function mkPubSend() {
     if (typeof libRefresh === 'function') libRefresh();
     if (typeof rentRender === 'function') rentRender();
     const whenTxt = publishAt ? `תעלה ב־${new Date(publishAt).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : title;
-    glassBanner({ title: publishAt ? 'המודעה תוזמנה' : 'המודעה פורסמה', sub: whenTxt, icon: 'ok', ms: 3000 });
+    const pendingApproval = !curUser || curUser.isAnonymous;
+    glassBanner({ title: pendingApproval ? 'המודעה נשלחה לאישור מנהל' : (publishAt ? 'המודעה תוזמנה' : 'המודעה פורסמה'), sub: whenTxt, icon: 'ok', ms: 3000 });
     return true;
   } else {
     go.disabled = false;
