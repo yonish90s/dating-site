@@ -7537,7 +7537,6 @@ function renderPhotoCard(p, options = {}) {
       ${cardLink(p.emailUrl, 'אימייל', 'M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z', '<polyline points="22,6 12,13 2,6"/>')}
       <button type="button" class="art-telegram-btn art-offer-btn" onclick="event.stopPropagation(); openPriceOffer('${artEsc(p.id)}', '${artEsc(p.title || '')}', '${artEsc(p.authorId || '')}', '${artEsc(p.author || '')}')" title="הצעת מחיר" aria-label="הצעת מחיר"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>הצעה</span></button>
       ${cardMsgBtnHTML(p)}
-      ${cardFollowBtnHTML(p)}
       ${cardReportBtnHTML(p.id, p.title)}
       ${cardMoreBtnHTML()}
       ${cardFollowHeadHTML(p)}
@@ -30466,12 +30465,16 @@ const OFX_DEMO = () => { const n = Date.now(), h = 36e5; return [
   { id: 'd3', fromName: 'יוסי לוי', fromUid: '', toUid: '_me', title: 'אופני עיר', price: 300, status: 'rejected', at: n - 26 * h },
   { id: 'd4', fromName: 'נועה כהן', fromUid: '', toUid: '_me', title: 'מקרר Panasonic', price: 1350, status: 'accepted', at: n - 30 * h }
 ]; };
+// דוגמה אחת להצעה ששלחתי (נשלחה ועדיין ממתינה לתשובה)
+const OFX_DEMO_OUT = () => [
+  { id: 's1', fromUid: '_me', toUid: '', fromName: '', toName: 'יוסי לוי', title: 'אופני עיר', price: 280, status: 'counter', at: Date.now() - 3 * 36e5 }
+];
 function offersFeedHTML(tab) {
   const me = auth.currentUser ? auth.currentUser.uid : '';
   const all = Object.values(offersMap);
   let list = all.filter(o => (tab === 'out' ? o.fromUid : o.toUid) === me && me);
-  const demo = !list.length && tab !== 'out';
-  if (demo) list = OFX_DEMO().map(o => Object.assign({}, o, ofxDemoState[o.id] || {}));
+  const demo = !list.length;
+  if (demo) list = (tab === 'out' ? OFX_DEMO_OUT() : OFX_DEMO()).map(o => Object.assign({}, o, ofxDemoState[o.id] || {}));
   const meId = demo ? '_me' : me, at = o => o.updatedAt || o.at || 0;
   // ממתינות = רק מה שמחכה לתשובה שלי; כל השאר (כולל הצעה נגדית ששלחתי) — בהיסטוריה
   const turn = o => demo ? o.status === 'pending' : offersMyTurn(o);
@@ -43222,14 +43225,12 @@ function _detailsRender(p) {
       ${row('nick', 'שם משתמש', I.user, p.nickname, `<input id="prf-nick" type="text" maxlength="40" placeholder="שם משתמש…" value="${escHtml(p.nickname || '')}">`)}
       ${row('city', 'מקום מגורים', I.pin, p.aboutCity, `<input id="prf-city" type="text" maxlength="60" placeholder="עיר / מקום מגורים…" value="${escHtml(p.aboutCity || '')}">`)}
       ${row('age', 'גיל', I.cake, p.age ? String(p.age) : '', `<input id="prf-age" type="number" min="1" max="120" inputmode="numeric" placeholder="גיל…" value="${escHtml(p.age ? String(p.age) : '')}">`)}
-      ${row('job', 'עיסוק', I.job, p.occupation, `<input id="prf-job" type="text" maxlength="60" placeholder="מה אתם עושים בחיים…" value="${escHtml(p.occupation || '')}">`)}
       ${row('bio', 'על עצמי', I.note, p.bio, `<textarea id="prf-bio" maxlength="300" rows="3" placeholder="כמה מילים על עצמכם…">${escHtml(p.bio || '')}</textarea>`)}
     </div>
     <div class="prf-group-t">רשתות</div>
     <div class="prf-group">
       ${row('tg', 'טלגרם', I.send, p.telegram, `<input id="prf-tg" type="text" dir="ltr" maxlength="80" placeholder="@username" value="${escHtml(p.telegram || '')}">`)}
       ${row('ig', 'אינסטגרם', I.cam, p.instagram, `<input id="prf-ig" type="text" dir="ltr" maxlength="100" placeholder="@username" value="${escHtml(p.instagram || '')}">`)}
-      ${row('fb', 'פייסבוק', I.fb, p.facebook, `<input id="prf-fb" type="text" dir="ltr" maxlength="100" placeholder="facebook.com/..." value="${escHtml(p.facebook || '')}">`)}
       ${row('web', 'אתר אישי', I.web, p.website, `<input id="prf-web" type="text" dir="ltr" maxlength="120" placeholder="example.com" value="${escHtml(p.website || '')}">`)}
     </div>
     <div class="prf-group-t">חשבון</div>
