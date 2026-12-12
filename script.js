@@ -14732,7 +14732,6 @@ function fbSideHTML() {
     [ic('linear-gradient(135deg,#a78bfa,#7c3aed)', '<path d="M6 4h12v17l-6-4.5L6 21z"/>'), 'שמורים', 'openSavedModal()'],
     [ic('linear-gradient(135deg,#fb7185,#e11d48)', '<path d="M7 10v11H3V10zM7 10l4-8a2.5 2.5 0 0 1 3 2.6L13.5 9H19a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 17.6 21H7"/>'), 'לייקים', 'openLikesDrawer()'],
     [ic('linear-gradient(135deg,#34d399,#059669)', '<path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.6A8 8 0 1 1 21 12z"/>'), 'הודעות', 'openMessages()'],
-    [ic('linear-gradient(135deg,#fbbf24,#f97316)', '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.6 12h11l2-8H6"/>'), 'סל הקניות', "cartOpen('cart')"],
     [ic('linear-gradient(135deg,#60a5fa,#4338ca)', '<path d="M20 12 12 20 4 12V4h8z"/><circle cx="8.5" cy="8.5" r="1.5"/>'), 'הצעות שלי', 'openOffersPanel()'],
     [ic('linear-gradient(135deg,#94a3b8,#475569)', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), 'היסטוריה', 'openHistoryDrawer()']
   ];
@@ -15062,7 +15061,6 @@ const SIDE_RAIL_ITEMS = [
   ['home', 'בית', 'goToHomePage()', '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', true],
   ['news', 'חדשות', "navigateToPage('page-news-main')", '<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5M8 17h3"/>', false],
   ['invest', 'תמכו / השקיעו בנו', "investOpen('invest')", '<path d="M12 20.5s-7.5-4.6-9.2-9.3C1.7 8 3.6 4.5 7.1 4.5c2 0 3.4 1.1 4.9 2.9 1.5-1.8 2.9-2.9 4.9-2.9 3.5 0 5.4 3.5 4.3 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/>', false],
-  ['shop', 'העגלה שלי', "cartOpen()", '<path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L21 8H6.2"/><circle cx="9.5" cy="20" r="1.5"/><circle cx="17.5" cy="20" r="1.5"/>', false],
 ];
 // סרגל צד בסגנון "סוויטה": מצב צר (סמל + שם) ומצב רחב עם קבוצות שנפתחות ונסגרות
 const XR_IC = {
@@ -30498,7 +30496,7 @@ function reqBoxHTML() {
       <button type="button" class="rq-img" onclick="ofpClose(); rentOpen('${artEsc(r.id)}')">${typeof rentThumb === 'function' ? rentThumb(r) : ''}</button>
       <div class="rq-tx" onclick="ofpClose(); rentOpen('${artEsc(r.id)}')"><b>${escHtml(r.title)}</b><small>${escHtml(r.owner || '')}${r.city ? ' · ' + escHtml(r.city) : ''}</small></div>
       <div class="rq-end"><b class="rq-price">${r.price ? money(r.price) : '—'}</b>
-        <div class="rq-btns">${r.shId && r.uid ? `<button type="button" class="deal" title="הצעת מחיר" onclick="openPriceOffer('${artEsc(r.shId)}', '${artEsc(r.title || '')}', '${artEsc(r.uid)}', '${artEsc(r.owner || '')}')">הצעה</button>` : ''}${can ? `<button type="button" class="cart" title="הוספה לעגלה" onclick="rentCartAdd('${artEsc(r.id)}')">+ עגלה</button>` : ''}<button type="button" class="view" onclick="ofpClose(); rentOpen('${artEsc(r.id)}')">צפייה</button></div></div>
+        <div class="rq-btns">${r.shId && r.uid ? `<button type="button" class="deal" title="הצעת מחיר" onclick="openPriceOffer('${artEsc(r.shId)}', '${artEsc(r.title || '')}', '${artEsc(r.uid)}', '${artEsc(r.owner || '')}')">הצעה</button>` : ''}<button type="button" class="view" onclick="ofpClose(); rentOpen('${artEsc(r.id)}')">צפייה</button></div></div>
     </div>`; };
   const group = (w) => {
     let ms = []; try { ms = typeof buyMatch === 'function' ? buyMatch(w) : []; } catch (e) {}
@@ -30586,7 +30584,7 @@ function offersRerender() {
   const c = document.getElementById('ofp-cart'); if (!c) return;
   const me = auth.currentUser ? auth.currentUser.uid : '', all = Object.values(offersMap);
   const n = { in: all.filter(o => o.toUid === me).length, out: all.filter(o => o.fromUid === me).length, orders: all.filter(o => o.status === 'accepted' || o.status === 'signed').length };
-  c.querySelector('.cart-tabs').innerHTML = [['in', 'התקבלו'], ['out', 'נשלחו'], ['orders', 'הזמנות']].map(([t, l]) => `<button type="button" class="${offersTab === t ? 'on' : ''}" onclick="offersSetTab('${t}')">${l}${n[t] ? ` (${n[t]})` : ''}</button>`).join('');
+  c.querySelector('.cart-tabs').innerHTML = [['in', 'התקבלו'], ['out', 'נשלחו']].map(([t, l]) => `<button type="button" class="${offersTab === t ? 'on' : ''}" onclick="offersSetTab('${t}')">${l}${n[t] ? ` (${n[t]})` : ''}</button>`).join('');
   const body = c.querySelector('.cart-body'); body.innerHTML = ofpListHTML();
   const dup = body.querySelector('.pfg-tabs'); if (dup) dup.remove();   // הלשוניות כבר בראש החלון
 }
@@ -32002,7 +32000,7 @@ function productDetailViewHTML(list, admin) {
         <div class="prd-buy-box">
           ${price ? `<div class="prd-price">₪${escHtml(price.replace(/^₪/, ''))}</div>` : `<div class="prd-price soft">מחיר בקישור</div>`}
           ${p.stock !== undefined && p.stock !== '' ? `<div class="prd-stock${Number(p.stock) <= 0 ? ' out' : Number(p.stock) <= 3 ? ' low' : ''}">${Number(p.stock) <= 0 ? 'אזל מהמלאי' : Number(p.stock) <= 3 ? `נשארו ${Number(p.stock)} במלאי` : 'במלאי'}</div>` : ''}
-          ${Number(p.stock) <= 0 && p.stock !== undefined && p.stock !== '' ? `<button type="button" class="prd-cta" disabled>אזל מהמלאי</button>` : hasLink ? `<a class="prd-cta" href="${escHtml(link)}" target="_blank" rel="noopener nofollow sponsored">לרכישה</a>` : price ? `<div class="prd-buy"><button type="button" class="prd-cta" onclick="cartAdd('${artEsc(p.id)}')">הוספה לעגלה</button><button type="button" class="prd-cta prd-now" onclick="productCheckout('${artEsc(p.id)}')">קנייה עכשיו</button></div>` : `<button type="button" class="prd-cta" disabled>בקרוב</button>`}
+          ${Number(p.stock) <= 0 && p.stock !== undefined && p.stock !== '' ? `<button type="button" class="prd-cta" disabled>אזל מהמלאי</button>` : `<button type="button" class="prd-cta" disabled>בקרוב</button>`}
         </div>
         <button type="button" class="prd-wish${wish[p.id] ? ' on' : ''}" onclick="productWishToggle('${artEsc(p.id)}', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg>הוספה לרשימת המשאלות</button>
         <div class="prd-trust"><b>✓ נבחר בקפידה</b><span>מוצרים שאנחנו ממליצים עליהם לזוגות — עם הסבר למה הם עושים טוב לקשר.</span></div>
@@ -34305,9 +34303,6 @@ function askSiteActions(t) {
   if (/(עזור|תעזור|נסח|תנסח|כתיבת|רעיון ל).*(מודעה|מכירה)|איך לתמחר/.test(t)) {
     return { text: 'כדי שמודעה תימכר מהר:\n1. כותרת ברורה עם שם הדגם ומצב המוצר.\n2. תמונה נקייה באור יום.\n3. 3 שורות קצרות של מידות, מצב ומיקום איסוף.\nרוצים שאפתח לך את טופס הפרסום עכשיו?', btn: ['פתיחת פרסום מודעה', () => mkPubOpen()] };
   }
-  if (/(עגלה|הזמנה|הזמנות|קבלות|קניות)/.test(t)) {
-    return { text: 'פותח את ההזמנות והקבלות שלך…', run: () => { if (typeof ordersOpen === 'function') ordersOpen(); else if (typeof cartOpen === 'function') cartOpen(); } };
-  }
   return null;
 }
 function askReply(q) {
@@ -34975,7 +34970,8 @@ function mediaNeedsLoad() { return true; }
 // ============================================================
 // עגלת קניות (בדפדפן של הגולש) + כפתור עגלה בשורה העליונה
 // ============================================================
-function cartGet() { try { return (JSON.parse(localStorage.getItem('bw_cart') || '[]') || []).filter(x => x && x.id && x.qty > 0); } catch (e) { return []; } }
+// העגלה הוסרה מהאתר: אין עגלה ואין פריטים בה (הפונקציות נשארות כדי שלא יישברו קריאות ישנות)
+function cartGet() { return []; }
 function cartSet(c) { try { localStorage.setItem('bw_cart', JSON.stringify(c)); } catch (e) {} cartBadge(); if (document.getElementById('cart-panel')) cartRender(); cartIconsSync(c); }
 // סמל העגלה בכרטיסים נצבע ירוק כשהמוצר בעגלה
 function cartIconsSync(c) {
@@ -35331,6 +35327,7 @@ function cartOpen(tab) {
 }
 function cartClose() { const el = document.getElementById('cart-panel'); if (el) { el.classList.remove('show'); el.style.display = 'none'; } }
 (function cartHeaderBtn() {
+  return; // העגלה הוסרה מהאתר: אין כפתור עגלה בכותרת
   const add = () => {
     if (document.querySelector('.cart-hdr-btn')) return true;
     const sb = document.querySelector('header [onclick^="openSiteSearch"]');
@@ -39903,8 +39900,6 @@ function rentDetailHTML(r) {
   })();
   const addCartBtn = `<button type="button" class="mk-add-cart-btn" onclick="${cartBtn ? `rentCartAdd('${artEsc(r.id)}')` : `rentListAdd('${artEsc(r.id)}')`}">🛒 הוסף לעגלה</button>`;
   const galActs = `<div class="mp-btns mk-acts mk-galacts mk-pills-row">
-            ${addCartBtn}
-            ${stepperHTML}
             ${pill('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', 'ביקורות', 'rentRevOpen()', 'mk-pill-rev', '', '<b class="mk-rev-num">0</b>')}
             ${pill('<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>', 'פרטים', "const l=document.querySelector('.mk-lower'); if(l){ l.hidden=false; this.classList.add('on'); setTimeout(()=>l.scrollIntoView({behavior:'smooth', block:'start'}), 20); }", 'mk-pill-det')}
             ${email ? pill('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', 'מייל', `location.href='mailto:${artEsc(email)}'`) : ''}
@@ -41651,6 +41646,7 @@ function buyWatch() {
   if (changed) try { localStorage.setItem('buy_wants', JSON.stringify(buyWants.slice(-20))); } catch (e) {}
 }
 (function buyDockInit() {
+  return; // סוכן הקנייה הוסר מהאתר
   const build = () => {
     if (document.getElementById('buy-dock')) return;
     const d = document.createElement('div');
@@ -42003,7 +41999,6 @@ function uwItems(u) {
   return [
     { t: 'הפרופיל שלי', d: '@' + (typeof profileHandle === 'function' ? profileHandle(name) : name), i: ic('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'), go: () => openUserPage(u.uid, name) },
     { t: 'הארנק', d: `${bal.toLocaleString('he-IL')} מטבעות`, i: ic('<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/>'), go: () => walletOpen() },
-    { t: 'העגלה', d: cart ? `${cart} פריטים` : 'ריקה', i: ic('<path d="M6 8h12l1 13H5zM9 8V6a3 3 0 0 1 6 0v2"/>'), go: () => cartOpen() },
     { t: 'שמורים', d: `${saved} מודעות`, i: ic('<path d="M6 4h12v17l-6-4.5L6 21z"/>'), go: () => openSavedModal() },
     { t: 'הודעות', d: 'שיחות והצעות', i: ic('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/>'), go: () => openMessages() },
     { t: 'הדמות שלי', d: 'עיצוב הדמות', i: ic('<circle cx="12" cy="5" r="2.6"/><path d="M8 22v-7l-2-4 3-3h6l3 3-2 4v7"/>'), go: () => chOpen() },
@@ -42194,7 +42189,6 @@ Object.assign(window, { phoneVerifyOpen, pvSend, pvBack, pvClose });
           <button type="button" class="mt-circ mt-srch" onclick="openSiteSearch()" aria-label="חיפוש באתר" title="חיפוש">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4.35-4.35"/>')}</button>
           <button type="button" class="mt-circ mt-dm" onclick="openMessages()" aria-label="הודעות בין משתמשים" title="הודעות">${ic('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>')}</button>
           <button type="button" class="mt-circ mt-notif" onclick="mtNotifOpen()" aria-label="התראות" title="התראות">${ic('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>')}</button>
-          <button type="button" class="mt-circ mt-cart" onclick="cartOpen()" aria-label="עגלה" title="עגלה">${ic('<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>')}</button>
           <button type="button" class="mt-circ mt-sets" onclick="mtSettingsOpen()" aria-label="הגדרות" title="הגדרות">${ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>')}</button>
           <button type="button" class="mt-circ mt-filter" onclick="homeDateFilterOpen()" aria-label="סינון לפי זמן" title="סינון">${ic('<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>')}</button>
         </div>
@@ -42204,7 +42198,7 @@ Object.assign(window, { phoneVerifyOpen, pvSend, pvBack, pvClose });
           <button type="button" class="mt-circ mt-theme" onclick="openMobileMenu()" aria-label="תפריט" title="תפריט">${ic('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>
         </div>
       </div>
-      <nav class="mt-tabs"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" data-t="cart" class="mt-cart-tab" onclick="mtTab('cart')">עגלה</button><button type="button" data-t="ai" class="mt-ai-tab" onclick="if(typeof window._siteAiToggle==='function')window._siteAiToggle(true)">AI חינמי</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button><span class="mt-count" aria-live="polite"></span></nav>`;
+      <nav class="mt-tabs"><button type="button" data-t="home" onclick="mtTab('home')">בית</button><button type="button" data-t="feed" onclick="mtTab('feed')">במעקב</button><button type="button" data-t="deals" class="mt-dls" onclick="mtTab('deals')">עסקאות<i class="mt-apv-n mt-dls-n"></i></button><button type="button" data-t="details" onclick="mtTab('details')">אישי</button><button type="button" data-t="ai" class="mt-ai-tab" onclick="if(typeof window._siteAiToggle==='function')window._siteAiToggle(true)">AI חינמי</button><button type="button" class="mt-other2-tab" data-t="other2" onclick="openOther2RoomPage()">אחר 2</button><button type="button" data-t="apv" class="mt-apv" hidden onclick="mtTab('apv')">אישור<i class="mt-apv-n"></i></button><span class="mt-count" aria-live="polite"></span></nav>`;
     document.body.appendChild(el);
     document.documentElement.classList.add('has-mtop');
     mtSync();
@@ -42362,7 +42356,6 @@ function mtTab(t) {
   else if (t === 'deals') { dlsOpen(); }
   else if (t === 'dash') { openUserAnalytics(); }
   else if (t === 'saved') { if (typeof svdOpen === 'function') svdOpen(); }
-  else if (t === 'cart') { if (typeof cartPageOpen === 'function') cartPageOpen(); }
   else if (t === 'details') { if (typeof detailsOpen === 'function') detailsOpen(); }
   else { if (typeof fbReset === 'function' && typeof rentUI !== 'undefined') Object.assign(rentUI, { open: null, seller: null }); goToHomePage(); }
   try { window.scrollTo({ top: 0 }); } catch (e) {}

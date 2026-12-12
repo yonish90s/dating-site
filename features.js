@@ -8,7 +8,6 @@ export const SITE_FEATURES = [
   { id: 'ai', label: 'עוזר AI', icon: '✨', area: 'float', default: true, act: () => typeof window._siteAiToggle === 'function' && window._siteAiToggle(true) },
 
   // Role-based features
-  { id: 'orders', label: 'הזמנות שלי', icon: '📦', area: 'sidebar', default: true, roles: ['buyer', 'seller', 'admin'], act: () => typeof ordersOpen === 'function' && ordersOpen() },
   { id: 'saved', label: 'שמורים', icon: '🔖', area: 'sidebar', default: true, roles: ['buyer', 'seller', 'admin'], act: () => typeof svdOpen === 'function' && svdOpen() },
   { id: 'messages', label: 'הודעות', icon: '💬', area: 'sidebar', default: true, roles: ['buyer', 'seller', 'courier', 'maker', 'admin'], act: () => typeof openMessages === 'function' && openMessages() },
   { id: 'inventory', label: 'מלאי וחנות', icon: '🛍️', area: 'sidebar', default: true, roles: ['seller', 'admin'], act: () => typeof mgmtOpen === 'function' && mgmtOpen('store') },

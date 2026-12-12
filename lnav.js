@@ -677,20 +677,6 @@
   }, true);
 })();
 
-/* ===== עגלה: כפתור העגלה (וכפתור "לעגלה" בהודעה) פותחים תמיד את לשונית המוצרים — שם מופיעים הפריטים שהוספת ===== */
-(function () {
-  document.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('button') : null;
-    if (!b) return;
-    var oc = b.getAttribute('onclick') || '';
-    if (oc !== 'cartOpen()') return;
-    if (typeof window.cartOpen !== 'function') return;
-    e.stopImmediatePropagation();
-    e.preventDefault();
-    window.cartOpen('cart');
-  }, true);
-})();
-
 /* ===== מובייל: "הפרופיל שלי" מימין בשורה העליונה. לא מחובר — נשלחים ישר להרשמה; מחובר — לפרופיל ===== */
 (function () {
   function place() {
@@ -747,8 +733,7 @@
     { t: 'בית', key: 'home', go: function () { run('goToHomePage'); } },
     { t: 'במעקב', key: 'feed', go: function () { run('mktFeedOpen'); } },
     { t: 'עסקאות', key: 'deals', go: function () { run('dlsOpen'); } },
-    { t: 'אישי', key: 'details', go: function () { run('detailsOpen'); } },
-    { t: 'עגלה', key: 'cart', go: function () { run('cartOpen'); } }
+    { t: 'אישי', key: 'details', go: function () { run('detailsOpen'); } }
   ];
   // טאבים למנהל: ניהול מלאי/מכירות (תובנות) ובקשות לאישור
   var ADMIN_TABS = [
