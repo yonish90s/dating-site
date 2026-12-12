@@ -43222,12 +43222,12 @@ function mtSync() {
   }
 }
 // "פגישות" (לשעבר "עסקאות"): רשימת הפגישות שנקבעו בצ'אט
-function meetsOpen() { Promise.resolve(openMessages()).then(() => { try { dmSetTab('meetups'); } catch (e) {} }); }
+function meetsOpen() { try { if (typeof closeMessages === 'function') closeMessages(); } catch (e) {} mtTab('deals'); }
 window.meetsOpen = meetsOpen;
 function mtTab(t) {
   if (t === 'feed') { mktFeedOpen(); }
   else if (t === 'apv') { apvOpen(); }
-  else if (t === 'deals') { meetsOpen(); return; }
+  else if (t === 'deals') { dlsOpen(); }   // "פגישות": יומן הפגישות (העמוד שהיה)
   else if (t === 'dash') { openUserAnalytics(); }
   else if (t === 'saved') { if (typeof svdOpen === 'function') svdOpen(); }
   else if (t === 'details') { if (typeof detailsOpen === 'function') detailsOpen(); }
@@ -44314,10 +44314,11 @@ window.ilPlacesLoad = ilPlacesLoad;
 let pw = null;
 const PW_CITIES = ['תל אביב - יפו', 'ירושלים', 'חיפה', 'ראשון לציון', 'באר שבע', 'נתניה', 'רמת גן', 'פתח תקווה'];
 async function pwOpen(onDone) {
-  const u = auth.currentUser;
-  if (!u || u.isAnonymous) { if (typeof openLiveChatLogin === 'function') openLiveChatLogin(); return; }
+  // גם אורח (בלי חשבון) ממלא — הפרטים נשמרים בדפדפן ומופיעים ב"אישי"
+  const cu = auth.currentUser, reg = !!(cu && !cu.isAnonymous);
+  const u = reg ? cu : { uid: '', displayName: '', email: '' };
   let p = _detailsLoadLocal();
-  try { const remote = (await get(ref(db, `website/users/${u.uid}/profile`))).val() || {}; p = { ...p, ...remote }; } catch (e) {}
+  if (reg) { try { const remote = (await get(ref(db, `website/users/${u.uid}/profile`))).val() || {}; p = { ...p, ...remote }; } catch (e) {} }
   pw = {
     onDone: typeof onDone === 'function' ? onDone : null,
     name: String(p.nickname || u.displayName || '').trim().slice(0, 40),
@@ -44328,6 +44329,7 @@ async function pwOpen(onDone) {
   };
   // מתחילים מהשלב הראשון שחסר
   const miss = profileMissing({ ...p, nickname: pw.name, email: p.email || '' });
+  if (!miss.length && !pw.onDone && !pw.force) { try { localStorage.setItem('pw_done', '1'); } catch (e) {} pw = null; return; }
   pw.step = miss.includes('שם') ? 0 : miss.includes('גיל (18+)') ? 1 : miss.includes('מקום מגורים') ? 2 : 3;
   pwCss(); ilPlacesLoad();
   let el = document.getElementById('pw-modal');
@@ -44371,9 +44373,10 @@ function pwCity(c) { if (!pw) return; pw.city = c; const i = document.getElement
 function pwPrev() { if (!pw) return; pw.err = ''; pw.step = Math.max(0, pw.step - 1); pwRender(); }
 function pwClose() { const el = document.getElementById('pw-modal'); if (el) el.remove(); pw = null; }
 async function pwSave(fields) {
-  const u = auth.currentUser; if (!u) return;
-  try { await update(ref(db, `website/users/${u.uid}/profile`), fields); } catch (e) {}
-  try { const k = `user_profile_${u.uid}`, lp = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify(Object.assign(lp, fields))); } catch (e) {}
+  const u = auth.currentUser;
+  const k = u ? `user_profile_${u.uid}` : 'guest_profile';
+  try { const lp = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify(Object.assign(lp, fields))); } catch (e) {}
+  if (u && !u.isAnonymous) { try { await update(ref(db, `website/users/${u.uid}/profile`), fields); } catch (e) {} }
 }
 async function pwNext() {
   if (!pw) return;
@@ -44385,7 +44388,7 @@ async function pwNext() {
     if (pw.step === 0) {
       if (v.length < 2) return fail('צריך לפחות 2 תווים');
       pw.name = v.slice(0, 40); await pwSave({ nickname: pw.name });
-      try { const u = auth.currentUser; if (u && u.displayName !== pw.name) await updateProfile(u, { displayName: pw.name }); } catch (e) {}
+      try { const u = auth.currentUser; if (u && !u.isAnonymous && u.displayName !== pw.name) await updateProfile(u, { displayName: pw.name }); } catch (e) {}
     } else if (pw.step === 1) {
       if (!(pw.age >= 18)) return fail('האתר מיועד לגילאי 18 ומעלה');
       await pwSave({ age: pw.age });
@@ -44404,9 +44407,12 @@ async function pwNext() {
       await pwSave(isMail ? { email: raw } : { telegram: raw.startsWith('@') ? raw : '@' + raw });
       const done = pw.onDone;
       pwClose();
-      if (typeof showCopyToast === 'function') showCopyToast('🎉 הפרופיל מוכן!');
+      try { localStorage.setItem('pw_done', '1'); } catch (e) {}
+      if (typeof showCopyToast === 'function') showCopyToast('🎉 הפרופיל מוכן! עכשיו מעלים פוסט');
       try { if (document.querySelector('.prf-page')) detailsOpen(); } catch (e) {}
+      // סיום: ממשיכים למה שהתחילו (הודעה/פגישה), ואם לא — ישר להעלאת פוסט
       if (done) setTimeout(done, 150);
+      else setTimeout(() => { try { if (typeof mkPubOpen === 'function') mkPubOpen(); } catch (e) {} }, 350);
       return;
     }
     pw.err = ''; pw.step++; pwRender();
@@ -44453,6 +44459,14 @@ function pwCss() {
   document.head.prepend(st);
 }
 Object.assign(window, { pwOpen, pwNext, pwPrev, pwClose, pwAge, pwCity, pwKind });
+// כניסה ראשונה לאתר: האשף נפתח מיד (4 חלונות) — עד שממלאים אותו פעם אחת
+setTimeout(() => {
+  try { if (localStorage.getItem('pw_done') === '1') return; } catch (e) { return; }
+  if (document.getElementById('pw-modal') || document.querySelector('#auth-modal.show, .auth-modal-overlay[style*="flex"]')) return;
+  if (!profileMissing(_detailsLoadLocal()).length) { try { localStorage.setItem('pw_done', '1'); } catch (e) {} return; }
+  try { sessionStorage.setItem('pw_shown', (auth.currentUser && auth.currentUser.uid) || 'guest'); } catch (e) {}
+  pwOpen();
+}, 1800);
 // אחרי התחברות: אם חסרים פרטים — האשף נפתח פעם אחת בכל ביקור
 try {
   onAuthStateChanged(auth, u => {
