@@ -16112,10 +16112,9 @@ function secondhandDetailsBoxHTML(a) {
   } else if (offer === 'החלפה') {
     mainBox = `<div style="background:#efefef; border:1px solid #e4e4e7; border-radius:12px; padding:12px 14px;"><div style="font-size:11.5px; color:#111111; font-weight:800; margin-bottom:4px;">🔁 להחלפה תמורת</div><div style="font-size:18px; font-weight:900; color:#111111;">${escHtml(detail || 'לפי סיכום')}</div></div>`;
   } else {
-    let price = (a.price != null && String(a.price).trim()) ? String(a.price).trim() : '';
-    if (price && !/[₪$]/.test(price) && /\d/.test(price)) price = '₪' + price;
-    if (!price) price = 'לפי סיכום';
-    mainBox = `<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px 14px;"><div style="font-size:11.5px; color:#166534; font-weight:800; margin-bottom:4px;">💰 מחיר</div><div style="font-size:18px; font-weight:900; color:#15803d;">${escHtml(price)}</div></div>`;
+    // במקום המחיר מציגים את העיר/המיקום של המודעה
+    const place = (a.region && String(a.region).trim()) ? String(a.region).trim() : 'לא צוין';
+    mainBox = `<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px 14px;"><div style="font-size:11.5px; color:#166534; font-weight:800; margin-bottom:4px;">📍 מיקום</div><div style="font-size:18px; font-weight:900; color:#15803d;">${escHtml(place)}</div></div>`;
   }
   return `
     <div class="idea-tech-box">
@@ -16125,7 +16124,6 @@ function secondhandDetailsBoxHTML(a) {
       <div style="display:flex; flex-direction:column; gap:12px;">
         ${mainBox}
         ${row('🏷️ סוג ההצעה', offer)}
-        ${row('📍 מיקום', region)}
         <button onclick="dmStartAboutGallery('${artEsc(a.authorId || '')}', '${artEsc(a.author || '')}', '${artEsc(a.id)}')" style="width:100%; background:linear-gradient(135deg,#10b981,#059669); color:#262626; border:none; padding:12px; border-radius:12px; font-weight:800; font-size:14px; cursor:pointer; box-shadow:0 4px 14px rgba(16,185,129,0.3); margin-top:6px;">
           💬 צור קשר עם המוכר
         </button>
@@ -42839,7 +42837,7 @@ function evCardHTML(ev) {
     </div>
     <div class="ev-bot">
       <div class="ev-avatars">${stack}</div>
-      <button type="button" class="ev-join-pill${joined ? ' on' : ''}" onclick="event.stopPropagation(); evToggleJoin('${artEsc(ev.id)}')">${joined ? 'משתתף/ת ✓' : `+ הצטרפות (${total})`}</button>
+      <button type="button" class="ev-join-pill${joined ? ' on' : ''}" onclick="event.stopPropagation(); evToggleJoin('${artEsc(ev.id)}')">${joined ? 'משתתף/ת ✓' : 'הצעה'}</button>
     </div>
   </article>`;
 }
