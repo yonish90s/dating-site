@@ -4164,13 +4164,11 @@ document.addEventListener('DOMContentLoaded', () => {
         else alert(msg);
         return;
       }
-      // במובייל חלון קופץ נפתח כלשונית נפרדת ולפעמים מאבד את הקשר לאתר — עוברים לגוגל באותה לשונית וחוזרים מחוברים
-      let isTouch = false;
-      try { isTouch = window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(max-width: 900px)').matches; } catch (e) {}
-      if (isTouch) {
-        signInWithRedirect(auth, provider).catch((e2) => {
-          console.error('שגיאה בהתחברות Redirect:', e2);
-          alert('התחברות עם Google נכשלה: ' + ((e2 && e2.message) || e2));
+      // במובייל חלון קופץ נתקע לעיתים בלי הודעה: עוברים להתחברות רגילה עם מעבר לדף של גוגל
+      if (window.matchMedia && window.matchMedia('(max-width: 900px)').matches) {
+        signInWithRedirect(auth, provider).catch((e) => {
+          console.error('redirect login failed', e);
+          if (typeof showCopyToast === 'function') showCopyToast('ההתחברות עם Google נכשלה, נסו שוב');
         });
         return;
       }
@@ -7577,7 +7575,6 @@ function renderPhotoCard(p, options = {}) {
       ${cardLink(p.emailUrl, 'אימייל', 'M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z', '<polyline points="22,6 12,13 2,6"/>')}
       <button type="button" class="art-telegram-btn art-offer-btn" onclick="event.stopPropagation(); openPriceOffer('${artEsc(p.id)}', '${artEsc(p.title || '')}', '${artEsc(p.authorId || '')}', '${artEsc(p.author || '')}')" title="הצעת מחיר" aria-label="הצעת מחיר"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>הצעה</span></button>
       ${cardMsgBtnHTML(p)}
-      ${cardFollowBtnHTML(p)}
       ${cardReportBtnHTML(p.id, p.title)}
       ${cardMoreBtnHTML()}
       ${cardFollowHeadHTML(p)}
@@ -7610,6 +7607,7 @@ function renderPhotoCard(p, options = {}) {
     : (p.isWanted ? `<div style="display:inline-block; background:#111111; color:#ffffff; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px; margin-bottom:4px;">🔎 מחפש/ת · ${(p.offers ? Object.keys(p.offers).length : 0)} הצעות</div>` : ''));
   const infoBlock = `
     <div class="art-row-text photo-card-info">
+      ${p.photoSource ? `<div class="art-photo-src">מקור: ${escHtml(String(p.photoSource))}</div>` : ''}
       ${classActionHTML}
       <h3>${escHtml(p.title)}</h3>
       ${p.summary ? `<p class="card-desc">${escHtml(String(p.summary).trim())}</p>` : ''}
@@ -8280,6 +8278,7 @@ async function qpPublish() {
     videoFile: qpData.videoFile || '',
     videoFileName: qpData.videoFileName || '',
     lockCode: qpData.lockCode || '',
+    photoSource: qpData.photoSource || '',
     projectKind: qpData.projectKind || '',
     projectArea: qpData.projectArea || '',
     dept: qpData.dept || '',
@@ -8287,7 +8286,8 @@ async function qpPublish() {
     loanPeriod: qpData.loanPeriod || '',
     loanTerms: (qpData.offerType === 'השאלה' && Array.isArray(qpData.loanTerms)) ? qpData.loanTerms.slice(0, 15) : [],
     section: qpData.pageSection === 'secondhand' ? 'secondhand' : 'photos',
-    approved: true
+    // מודעה של אורח נשמרת כממתינה לאישור מנהל (לא מופיעה בפיד עד האישור)
+    approved: !(user && user.isAnonymous) || isAdminNow
   };
   try {
     if (qpData.communityId) {
@@ -8322,12 +8322,8 @@ async function qpPublish() {
     } else {
       // תמונות או מוצרי יד שניה — מתפרסם לעמוד הנוכחי לפי הסקשן
       const sec = (qpData.pageSection === 'secondhand') ? 'secondhand' : 'photos';
-      // מודעה (יד 2 / מוצר) דורשת משתמש מחובר — אורח לא יכול לפרסם (חוקי האבטחה דוחים), אז מבקשים להתחבר במקום להציג מודעה שלא נשמרה
-      if ((sec === 'secondhand' || qpData.isProduct) && (!auth.currentUser || auth.currentUser.isAnonymous)) {
-        qpBubble('bot', '🔒 כדי לפרסם מודעה צריך להתחבר (עם Google או אימייל). המודעה עוד לא פורסמה — התחברו ושלחו שוב.');
-        if (typeof openLiveChatLogin === 'function') setTimeout(openLiveChatLogin, 900);
-        return;
-      }
+      // אורח: המודעה נשמרת לתור האישור של המנהל ולא נכתבת לעמוד הציבורי
+      const guestPending = !auth.currentUser || auth.currentUser.isAnonymous;
       // שמירה מקומית מיידית (ל-7 ימים) כדי שהמודעה לא תיעלם ברענון, ובמקביל שמירה ל-Firebase
       try {
         const loc = JSON.parse(localStorage.getItem('bw_local_listings') || '[]') || [];
@@ -8335,7 +8331,10 @@ async function qpPublish() {
         clean.unshift(album);
         localStorage.setItem('bw_local_listings', JSON.stringify(clean.slice(0, 40)));
       } catch (e) {}
-      if (sec === 'secondhand' || qpData.isProduct) {
+      if (guestPending && (sec === 'secondhand' || qpData.isProduct)) {
+        try { await push(ref(db, 'website/pending_submissions'), { submissionType: 'content', album, approved: false, guest: true, t: Date.now() }); }
+        catch (e) { console.error('pending write failed:', e); if (typeof showCopyToast === 'function') showCopyToast('שגיאה בשליחת המודעה'); }
+      } else if (sec === 'secondhand' || qpData.isProduct) {
         if (!auth.currentUser) { try { await signInAnonymously(auth); } catch (e) {} }
         const rentRec = {
           id: album.id, shId: album.id, kind: 'used', offer: album.offerType || 'מכירה',
@@ -8366,7 +8365,7 @@ async function qpPublish() {
           } catch (e) {}
         }
       }
-      const shPage = sec === 'secondhand' && !mainContent.querySelector('.secondhand-page') && Array.isArray(pages) && pages.find(p => p && p.id === 'page-secondhand-main');
+      const shPage = sec === 'secondhand' && !guestPending && !mainContent.querySelector('.secondhand-page') && Array.isArray(pages) && pages.find(p => p && p.id === 'page-secondhand-main');
       if (shPage) {
         let list = [];
         const m = (shPage.content || '').match(/data-photos-json="([^"]*)"/);
@@ -16151,10 +16150,9 @@ function secondhandDetailsBoxHTML(a) {
   } else if (offer === 'החלפה') {
     mainBox = `<div style="background:#efefef; border:1px solid #e4e4e7; border-radius:12px; padding:12px 14px;"><div style="font-size:11.5px; color:#111111; font-weight:800; margin-bottom:4px;">🔁 להחלפה תמורת</div><div style="font-size:18px; font-weight:900; color:#111111;">${escHtml(detail || 'לפי סיכום')}</div></div>`;
   } else {
-    let price = (a.price != null && String(a.price).trim()) ? String(a.price).trim() : '';
-    if (price && !/[₪$]/.test(price) && /\d/.test(price)) price = '₪' + price;
-    if (!price) price = 'לפי סיכום';
-    mainBox = `<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px 14px;"><div style="font-size:11.5px; color:#166534; font-weight:800; margin-bottom:4px;">💰 מחיר</div><div style="font-size:18px; font-weight:900; color:#15803d;">${escHtml(price)}</div></div>`;
+    // במקום המחיר מציגים את העיר/המיקום של המודעה
+    const place = (a.region && String(a.region).trim()) ? String(a.region).trim() : 'לא צוין';
+    mainBox = `<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px 14px;"><div style="font-size:11.5px; color:#166534; font-weight:800; margin-bottom:4px;">📍 מיקום</div><div style="font-size:18px; font-weight:900; color:#15803d;">${escHtml(place)}</div></div>`;
   }
   return `
     <div class="idea-tech-box">
@@ -16164,7 +16162,6 @@ function secondhandDetailsBoxHTML(a) {
       <div style="display:flex; flex-direction:column; gap:12px;">
         ${mainBox}
         ${row('🏷️ סוג ההצעה', offer)}
-        ${row('📍 מיקום', region)}
         <button onclick="dmStartAboutGallery('${artEsc(a.authorId || '')}', '${artEsc(a.author || '')}', '${artEsc(a.id)}')" style="width:100%; background:linear-gradient(135deg,#10b981,#059669); color:#262626; border:none; padding:12px; border-radius:12px; font-weight:800; font-size:14px; cursor:pointer; box-shadow:0 4px 14px rgba(16,185,129,0.3); margin-top:6px;">
           💬 צור קשר עם המוכר
         </button>
@@ -30506,12 +30503,16 @@ const OFX_DEMO = () => { const n = Date.now(), h = 36e5; return [
   { id: 'd3', fromName: 'יוסי לוי', fromUid: '', toUid: '_me', title: 'אופני עיר', price: 300, status: 'rejected', at: n - 26 * h },
   { id: 'd4', fromName: 'נועה כהן', fromUid: '', toUid: '_me', title: 'מקרר Panasonic', price: 1350, status: 'accepted', at: n - 30 * h }
 ]; };
+// דוגמה אחת להצעה ששלחתי (נשלחה ועדיין ממתינה לתשובה)
+const OFX_DEMO_OUT = () => [
+  { id: 's1', fromUid: '_me', toUid: '', fromName: '', toName: 'יוסי לוי', title: 'אופני עיר', price: 280, status: 'counter', at: Date.now() - 3 * 36e5 }
+];
 function offersFeedHTML(tab) {
   const me = auth.currentUser ? auth.currentUser.uid : '';
   const all = Object.values(offersMap);
   let list = all.filter(o => (tab === 'out' ? o.fromUid : o.toUid) === me && me);
-  const demo = !list.length && tab !== 'out';
-  if (demo) list = OFX_DEMO().map(o => Object.assign({}, o, ofxDemoState[o.id] || {}));
+  const demo = !list.length;
+  if (demo) list = (tab === 'out' ? OFX_DEMO_OUT() : OFX_DEMO()).map(o => Object.assign({}, o, ofxDemoState[o.id] || {}));
   const meId = demo ? '_me' : me, at = o => o.updatedAt || o.at || 0;
   // ממתינות = רק מה שמחכה לתשובה שלי; כל השאר (כולל הצעה נגדית ששלחתי) — בהיסטוריה
   const turn = o => demo ? o.status === 'pending' : offersMyTurn(o);
@@ -36209,6 +36210,7 @@ function mkPubOpen() {
       </div>
       <input id="mkpub-sched" class="mkpub-in" type="datetime-local" dir="ltr">
     </div>
+    <label class="mkpub-in-wrap" id="mkpub-source-wrap" ${typeof isAdmin === 'function' && isAdmin() ? '' : 'hidden'}>מקור התמונה (למנהל בלבד)<input id="mkpub-source" class="mkpub-in" type="text" maxlength="80" placeholder="למשל: שם האתר"></label>
     <p class="mkpub-err" id="mkpub-err" hidden></p>
     <div class="mkpub-xbar" role="toolbar" aria-label="אפשרויות פרסום">
       <button type="button" onclick="mkPubAdd()" title="הוספת תמונה" aria-label="הוספת תמונה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
@@ -36826,6 +36828,9 @@ async function mkPubSend() {
   const area = proj ? (document.getElementById('mkpub-area') || {}).value || '' : '';
   const videoTxt = ((document.getElementById('mkpub-video') || {}).value || '').trim(), videoHv = videoTxt ? mkVideoParse(videoTxt) : null;
   if (videoTxt && !videoHv) return fail('אי אפשר להציג סרטון מהקישור הזה — נסו קישור ישיר לסרטון (יוטיוב, טיקטוק, אינסטגרם, פייסבוק, וימאו, אודיסי) או לקובץ וידאו');
+  // מקור התמונה: נשמר רק כשהמנהל מחובר (השדה מוסתר לשאר המשתמשים)
+  const srcWrap = document.getElementById('mkpub-source-wrap');
+  const photoSource = (srcWrap && !srcWrap.hidden && typeof isAdmin === 'function' && isAdmin()) ? ((document.getElementById('mkpub-source') || {}).value || '').trim().slice(0, 80) : '';
   const lockOn = (document.getElementById('mkpub-lock-on') || {}).checked;
   let lockCode = lockOn ? ((document.getElementById('mkpub-lock-code') || {}).value || '').trim().slice(0, 24) : '';
   if (lockOn && (mkPub.pdfData || mkPub.videoFileData || videoHv) && !lockCode) lockCode = mkPubGenCode();
@@ -36839,19 +36844,15 @@ async function mkPubSend() {
     if (!Number.isFinite(ts) || ts <= Date.now() + 30000) return fail('יש לבחור תאריך ושעה עתידיים לתזמון המודעה');
     publishAt = ts;
   }
+  // אורח יכול לשלוח: המודעה נשמרת כממתינה לאישור מנהל (ראו qpPublish)
   const curUser = typeof auth !== 'undefined' && auth.currentUser;
-  if (!curUser || curUser.isAnonymous) {
-    fail('יש להתחבר לחשבון כדי לפרסם — המודעה תישמר במחשב ובמובייל');
-    if (typeof openLiveChatLogin === 'function') openLiveChatLogin();
-    return false;
-  }
   err.hidden = true; go.disabled = true; go.textContent = publishAt ? 'מתזמן…' : 'מפרסם…';
   // משתמשים במסלול הפרסום הקיים: ממלאים את נתוני השיחה ומפרסמים מאחורי הקלעים
   qpEnsureModal();
   document.getElementById('qp-messages').innerHTML = '';
   qpData = { title, images: mkPub.images.slice(0, 5), summary: desc, communityId: mkPub.communityId || null, type: 'photo', pageSection: 'secondhand', isProduct: true, tags: {}, tagIndex: 0, price: priceTxt === '' ? '' : String(price), offerType: proj ? 'פרויקט' : biz ? 'עסק' : 'מכירה', region: '', stock, publishAt,
     link: proj || biz ? link : '', bizName, video: videoHv ? videoTxt.slice(0, 400) : '', projectKind: proj ? mkPub.pk : '', projectArea: proj ? area : '',
-    pdfData: mkPub.pdfData || '', pdfName: mkPub.pdfName || '', videoFile: mkPub.videoFileData || '', videoFileName: mkPub.videoFileName || '', lockCode };
+    pdfData: mkPub.pdfData || '', pdfName: mkPub.pdfName || '', videoFile: mkPub.videoFileData || '', videoFileName: mkPub.videoFileName || '', lockCode, photoSource };
   { const a = mkPubAutoCalc(); qpData.dept = a.dept; qpData.hashtags = a.tags; }
   await qpPublish();
   const out = document.getElementById('qp-messages').innerText || '';
@@ -36863,7 +36864,8 @@ async function mkPubSend() {
     if (typeof libRefresh === 'function') libRefresh();
     if (typeof rentRender === 'function') rentRender();
     const whenTxt = publishAt ? `תעלה ב־${new Date(publishAt).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : title;
-    glassBanner({ title: publishAt ? 'המודעה תוזמנה' : 'המודעה פורסמה', sub: whenTxt, icon: 'ok', ms: 3000 });
+    const pendingApproval = !curUser || curUser.isAnonymous;
+    glassBanner({ title: pendingApproval ? 'המודעה נשלחה לאישור מנהל' : (publishAt ? 'המודעה תוזמנה' : 'המודעה פורסמה'), sub: whenTxt, icon: 'ok', ms: 3000 });
     return true;
   } else {
     go.disabled = false;
@@ -42870,10 +42872,44 @@ function evCardHTML(ev) {
     </div>
     <div class="ev-bot">
       <div class="ev-avatars">${stack}</div>
-      <button type="button" class="ev-join-pill${joined ? ' on' : ''}" onclick="event.stopPropagation(); evToggleJoin('${artEsc(ev.id)}')">${joined ? 'משתתף/ת ✓' : `+ הצטרפות (${total})`}</button>
+      <button type="button" class="ev-join-pill${joined ? ' on' : ''}" onclick="event.stopPropagation(); ${joined ? `evToggleJoin('${artEsc(ev.id)}')` : `evMakeOffer('${artEsc(ev.id)}')`}">${joined ? 'משתתף/ת ✓' : 'הצעה'}</button>
     </div>
   </article>`;
 }
+// הצעה לאירוע: פותחת הודעה פרטית למארגן, עם טקסט התחלתי שהמשתמש יכול לערוך לפני שליחה
+function evMakeOffer(id) {
+  const ev = evUserList().concat(EV_DEMO).find(e => String(e.id) === String(id));
+  if (!ev) return;
+  const host = (Array.isArray(ev.people) && ev.people[0]) || null;
+  if (!host || !host.uid) {
+    if (typeof showCopyToast === 'function') showCopyToast('לאירוע הזה אין מארגן עם חשבון, אי אפשר לשלוח לו הודעה');
+    return;
+  }
+  // הודעה פרטית דורשת חשבון רשום: אורח מופנה להתחברות/הרשמה
+  const me = auth.currentUser;
+  if (!me || me.isAnonymous) {
+    try { sessionStorage.setItem('bw_pending_offer', String(id)); } catch (e) {}
+    if (typeof showCopyToast === 'function') showCopyToast('כדי לשלוח הצעה צריך להתחבר או להירשם');
+    if (typeof openLiveChatLogin === 'function') openLiveChatLogin();
+    return;
+  }
+  const note = `היי, אני מעוניין/ת להצטרף לאירוע "${ev.title}" (${[ev.when, ev.where].filter(Boolean).join(' · ')}). `;
+  Promise.resolve(typeof dmStartWith === 'function' ? dmStartWith(host.uid, host.name || 'מארגן') : null).then(() => {
+    setTimeout(() => {
+      const inp = document.getElementById('dm-input');
+      if (inp) { inp.value = note; inp.focus(); if (typeof dmAutoGrow === 'function') dmAutoGrow(inp); }
+    }, 400);
+  });
+}
+window.evMakeOffer = evMakeOffer;
+// הצעה שנשמרה לפני ההתחברות: נפתחת אוטומטית אחרי שהמשתמש מתחבר
+setInterval(function () {
+  try {
+    const id = sessionStorage.getItem('bw_pending_offer');
+    const u = auth.currentUser;
+    if (id && u && !u.isAnonymous) { sessionStorage.removeItem('bw_pending_offer'); evMakeOffer(id); }
+  } catch (e) {}
+}, 1000);
 function eventsSectionHTML() {
   const list = evUserList().concat(EV_DEMO);
   return `<section class="lib-row ev-sec" aria-label="אירועים סביבך">
@@ -43262,14 +43298,12 @@ function _detailsRender(p) {
       ${row('nick', 'שם משתמש', I.user, p.nickname, `<input id="prf-nick" type="text" maxlength="40" placeholder="שם משתמש…" value="${escHtml(p.nickname || '')}">`)}
       ${row('city', 'מקום מגורים', I.pin, p.aboutCity, `<input id="prf-city" type="text" maxlength="60" placeholder="עיר / מקום מגורים…" value="${escHtml(p.aboutCity || '')}">`)}
       ${row('age', 'גיל', I.cake, p.age ? String(p.age) : '', `<input id="prf-age" type="number" min="1" max="120" inputmode="numeric" placeholder="גיל…" value="${escHtml(p.age ? String(p.age) : '')}">`)}
-      ${row('job', 'עיסוק', I.job, p.occupation, `<input id="prf-job" type="text" maxlength="60" placeholder="מה אתם עושים בחיים…" value="${escHtml(p.occupation || '')}">`)}
       ${row('bio', 'על עצמי', I.note, p.bio, `<textarea id="prf-bio" maxlength="300" rows="3" placeholder="כמה מילים על עצמכם…">${escHtml(p.bio || '')}</textarea>`)}
     </div>
     <div class="prf-group-t">רשתות</div>
     <div class="prf-group">
       ${row('tg', 'טלגרם', I.send, p.telegram, `<input id="prf-tg" type="text" dir="ltr" maxlength="80" placeholder="@username" value="${escHtml(p.telegram || '')}">`)}
       ${row('ig', 'אינסטגרם', I.cam, p.instagram, `<input id="prf-ig" type="text" dir="ltr" maxlength="100" placeholder="@username" value="${escHtml(p.instagram || '')}">`)}
-      ${row('fb', 'פייסבוק', I.fb, p.facebook, `<input id="prf-fb" type="text" dir="ltr" maxlength="100" placeholder="facebook.com/..." value="${escHtml(p.facebook || '')}">`)}
       ${row('web', 'אתר אישי', I.web, p.website, `<input id="prf-web" type="text" dir="ltr" maxlength="120" placeholder="example.com" value="${escHtml(p.website || '')}">`)}
     </div>
     <div class="prf-group-t">חשבון</div>

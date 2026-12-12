@@ -243,7 +243,7 @@
 (function () {
   if (window.__bwHideNF) return;
   window.__bwHideNF = true;
-  var LABELS = ['חדשות', 'חדשות 📰', 'פורומים', 'News', 'Forums'];
+  var LABELS = ['חדשות', 'חדשות 📰', 'פורומים', 'News', 'Forums', 'Factories & 3D', 'Inventory & Store'];
   var PAGE_SEL = '[data-page-id="page-news-main"], [data-page-id="page-forums-main"], .news-page, .forums-page';
   var queued = false;
   function shown(el) { return el && el.offsetParent !== null; }
