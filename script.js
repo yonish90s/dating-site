@@ -40679,7 +40679,9 @@ function rentDetailHTML(r) {
   const sideHTML = `<header class="mk-wi-head"><div><b>עוד ב${escHtml(sec === 'used' ? 'יד 2' : sec === 'biz' ? 'עסקים' : sec === 'proj' ? 'פרויקטים' : sec === 'store' ? 'אחסון' : 'השכרה')}</b><small>${side.length} מודעות · לפי המודעה הזו</small></div><button type="button" class="mk-wi-x" onclick="rentBack()" aria-label="סגירה">✕</button></header><div class="mk-wi-list">${wiRow(r, true)}${side.map(x => wiRow(x, false)).join('')}</div>`;
   // במובייל: הקטגוריה, שם המודעה והמחיר מוצגים למעלה — מעל שורת המוכר
   const mkCatTxt = mktIsBiz(r) ? 'עסק' : mktIsProj(r) ? ['פרויקט', projAreaName(projAreaOf(r)), (PROJ_SUB[r.pd] || {}).name].filter(Boolean).join(' · ') : r.kind === 'used' ? (r.offer || 'יד 2') : rentCatOf(r.cat).name;
-  const mkTopMob = `<div class="mk-top-mob"><span class="mk-cat">${escHtml(mkCatTxt)}</span><div class="mk-tprow"><h2 class="mk-title">${escHtml(r.title)}</h2>${rentPriceShort(r) ? `<div class="mp-price">${rentPriceShort(r)}</div>` : ''}</div></div>`;
+  // בראש המודעה: רק השם — בלי תגית הקטגוריה ("מכירה") ובלי המחיר ("ללא מחיר")
+  const mkTopMob = `<div class="mk-top-mob"><div class="mk-tprow"><h2 class="mk-title">${escHtml(r.title)}</h2></div></div>`;
+  void mkCatTxt;
   return `<div class="mk-watch"><div class="mk-wmain">${mkTopMob}<header class="mk-head"><button type="button" class="rn-back" onclick="rentBack()" aria-label="חזרה">→</button>
       <button type="button" class="mk-seller" onclick="rentOpenSeller('${artEsc(r.uid || '')}', '${artEsc(owner)}')">${isUserVerified(r.uid || '', owner, r.verified) ? verifiedSealHTML(15) : ''}${who}</button>
       <button type="button" class="mk-rate" data-seller="${escHtml(r.uid || '')}" onclick="rentRevOpen()">${rentRateHTML(0, 0)}</button>
@@ -40707,8 +40709,7 @@ function rentDetailHTML(r) {
       </div>
       <div class="mp-info">
         <div class="mk-toprow"><div class="mk-topmain">
-        <span class="mk-cat">${escHtml(mktIsBiz(r) ? 'עסק' : mktIsProj(r) ? ['פרויקט', projAreaName(projAreaOf(r)), (PROJ_SUB[r.pd] || {}).name].filter(Boolean).join(' · ') : r.kind === 'used' ? (r.offer || 'יד 2') : rentCatOf(r.cat).name)}</span>
-        <div class="mk-tprow"><h2 class="mk-title">${escHtml(r.title)}</h2>${rentPriceShort(r) ? `<div class="mp-price">${rentPriceShort(r)}</div>` : ''}</div>
+        <div class="mk-tprow"><h2 class="mk-title">${escHtml(r.title)}</h2></div>
         ${projLink ? `<a class="mk-plink" href="${escHtml(projLink)}" target="_blank" rel="noopener nofollow ugc" dir="ltr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>${escHtml(mktLinkHost(projLink))}</a>` : ''}
         ${mktStockLineHTML(r)}
         <div class="mk-buyrow"><div class="mk-buy">
