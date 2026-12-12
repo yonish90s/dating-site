@@ -29568,6 +29568,8 @@ html.theme-dark .fbs-panel small{color:#bdbdbd!important}
 html.theme-dark .fbs-panel .fbs-sep{background:#262626!important}
 html.theme-dark .fbs-panel .fbs-x{background:#1a1a1a!important;color:#fff!important}
 @media (max-width:900px){html,body{height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
+.main-layout{height:100vh!important;height:100dvh!important}
+#mainContent{padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
 #mainContent{overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-x pan-y!important}}
 .home-pager{display:flex!important;justify-content:center!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important;margin:18px auto 28px!important;padding:0 12px!important;direction:rtl!important}
 .home-pager .hp-b{min-width:44px!important;height:44px!important;padding:0 12px!important;border-radius:14px!important;border:1px solid #333!important;background:#111!important;color:#fff!important;font:inherit!important;font-size:16px!important;font-weight:700!important;cursor:pointer!important;transition:transform .15s,background .2s!important}
@@ -44209,6 +44211,14 @@ async function detailsOpen() {
   const local = _detailsLoadLocal();
   _detailsRender(local);
   const u = auth.currentUser;
+  // חסרים פרטים? פותחים מיד את האשף המהיר (שאלה אחת בכל מסך) במקום לבקש למלא את כל הרשימה
+  if (u && !u.isAnonymous && !document.getElementById('pw-modal')) {
+    setTimeout(async () => {
+      let p = _detailsLoadLocal();
+      try { p = { ...p, ...((await get(ref(db, `website/users/${u.uid}/profile`))).val() || {}) }; } catch (e) {}
+      if (profileMissing(p).length && document.querySelector('.prf-page') && !document.getElementById('pw-modal')) pwOpen();
+    }, 400);
+  }
   if (u && !u.isAnonymous) {
     try {
       const snap = await get(ref(db, `website/users/${u.uid}/profile`));
