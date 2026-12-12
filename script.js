@@ -29534,6 +29534,29 @@ function applySiteTheme() {
     const st = document.createElement('style'); st.id = 'ds-brown-css';
     st.textContent = `@layer dsbrown{html.theme-dark,html.theme-dark body,html.theme-dark #mainContent,html.theme-dark .main-content{background-color:#000!important}
 html.theme-dark body{color:#fff}
+html.theme-dark #auth-modal.auth-modal-overlay{background:#000!important}
+html.theme-dark #auth-modal .au-card{background:#0d0d0d!important;color:#fff!important;border:1px solid #262626!important}
+html.theme-dark #auth-modal .au-title,html.theme-dark #auth-modal h2,html.theme-dark #auth-modal h3{color:#fff!important}
+html.theme-dark #auth-modal .au-field{background:#161616!important;border-color:#333!important;color:#fff!important}
+html.theme-dark #auth-modal .au-field input{color:#fff!important;background:transparent!important}
+html.theme-dark #auth-modal .au-field input::placeholder{color:#a3a3a3!important}
+html.theme-dark #auth-modal form button[type=submit]{background:#fff!important;color:#000!important}
+html.theme-dark .mnav-panel.fbs-panel{background:#0d0d0d!important;color:#fff!important}
+html.theme-dark .fbs-panel .fbs-row{background:transparent!important;color:#fff!important}
+html.theme-dark .fbs-panel .fbs-row:hover,html.theme-dark .fbs-panel .fbs-row:focus-visible{background:#1a1a1a!important}
+html.theme-dark .fbs-panel .fbs-h,html.theme-dark .fbs-panel b{color:#fff!important}
+html.theme-dark .fbs-panel small{color:#bdbdbd!important}
+html.theme-dark .fbs-panel .fbs-sep{background:#262626!important}
+html.theme-dark .fbs-panel .fbs-x{background:#1a1a1a!important;color:#fff!important}
+html.theme-dark .fa-b.msg{background:#161616!important;color:#fff!important;border:1px solid #333!important}
+html.theme-dark .fa-b.msg svg{stroke:#fff!important}
+html.theme-dark .mk-rv-write,html.theme-dark .mk-rev-text{background:#161616!important;color:#fff!important;border:1px solid #333!important}
+html.theme-dark .mk-rev-text::placeholder{color:#a3a3a3!important}
+html.theme-dark #m-sheet .ms-panel{background:#0d0d0d!important;color:#fff!important}
+html.theme-dark #m-sheet .ms-head{background:#0d0d0d!important;color:#fff!important;border-color:#262626!important}
+html.theme-dark #m-sheet .ms-foot{background:#0d0d0d!important;border-color:#262626!important}
+html.theme-dark #m-sheet .ped-f,html.theme-dark #m-sheet .dsg-name,html.theme-dark #m-sheet .dsg-row span{color:#fff!important}
+html.theme-dark #m-sheet .ped-f input,html.theme-dark #m-sheet .ped-f textarea{background:#161616!important;color:#fff!important;border-color:#333!important}
 html.theme-dark ::selection{background:#efc6dd;color:#2a1a22}
 html.theme-dark{scrollbar-color:#333 #000}
 .prf-must{margin:0 0 14px!important;padding:12px 14px!important;border-radius:16px!important;background:rgba(237,197,95,.12)!important;border:1px solid rgba(237,197,95,.45)!important;color:#f3d98f!important;font-size:14px!important;line-height:1.5!important;animation:dsMustIn .5s cubic-bezier(.2,1.3,.4,1) both}
