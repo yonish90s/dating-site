@@ -29529,6 +29529,13 @@ function setSiteTheme(mode) {
 function applySiteTheme() {
   // כל האתר בפלטה החומה-ורודה (המצב הכהה), בלי קשר לבחירה קודמת
   const dark = true;
+  if (!document.getElementById('ds-brown-css')) {
+    const st = document.createElement('style'); st.id = 'ds-brown-css';
+    st.textContent = `@layer dsbrown{html.theme-dark,html.theme-dark body,html.theme-dark #mainContent,html.theme-dark .main-content{background-color:#1c1714!important}
+html.theme-dark ::selection{background:#efc6dd;color:#2a1a22}
+html.theme-dark{scrollbar-color:#4a3d33 #1c1714}}`;
+    document.head.prepend(st);
+  }
   const dc = document.getElementById('dark-css'); if (dc) { if (!dc.getAttribute('href')) dc.href = dc.dataset.href; dc.media = dark ? 'all' : 'not all'; }
   document.documentElement.classList.toggle('theme-dark', dark);
   document.body?.classList.toggle('light-mode', !dark);
