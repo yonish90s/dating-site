@@ -29590,6 +29590,24 @@ html.theme-dark .pfa-card small,html.theme-dark .pfa-card .pfa-link{color:#e5e5e
 .pfa-card .pfa-likes{display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin:0 0 12px!important}
 .pfa-card .pfa-likes span{padding:5px 11px!important;border-radius:99px!important;background:#1a1a1a!important;border:1px solid #333!important;color:#fff!important;font-size:13px!important}
 html.theme-dark .cookie-bar,html.theme-dark .ck-btns{color:#fff!important}
+html.theme-dark .hdr-search{background:#111!important;border:1px solid #2e2e2e!important;color:#fff!important}
+html.theme-dark .hdr-search input{background:transparent!important;color:#fff!important}
+html.theme-dark .hdr-search input::placeholder{color:#8a8a8a!important}
+html.theme-dark .hdr-search-go{background:#1f1f1f!important;color:#fff!important}
+html.theme-dark .hdr-search-go svg{stroke:#fff!important}
+html.theme-dark .bwl-row.bwl-new{background:#fff!important;color:#000!important}
+html.theme-dark .bwl-row.bwl-new *{color:#000!important}
+html.theme-dark .tw-media,html.theme-dark .mk-wi-img,html.theme-dark .rn-det-img,html.theme-dark .mp-img,html.theme-dark .mp-slide{background:#0d0d0d!important}
+.tw-post .tw-media>img,.tw-post .tw-strip img{object-fit:contain!important;background:#0d0d0d!important}
+html.theme-dark .rn-det-img img,html.theme-dark .mp-slide img{object-fit:contain!important}
+html.theme-dark .mk-wi-tx small{color:#bdbdbd!important}
+html.theme-dark .pf-body,html.theme-dark .pf-feed{background:transparent!important;color:#fff!important}
+html.theme-dark .pf-mkt{background:#0d0d0d!important;border:1px solid #262626!important;border-radius:18px!important;color:#fff!important}
+html.theme-dark .pf-mkt h3{color:#fff!important}
+html.theme-dark .md-pill{background:#161616!important;color:#fff!important;border:1px solid #333!important}
+.card-follow-h{width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border-radius:50%!important;display:inline-grid!important;place-items:center!important;background:#161616!important;color:#fff!important;border:1px solid #333!important}
+.card-follow-h.on{background:#fff!important;color:#000!important;border-color:#fff!important}
+.card-follow-h svg{width:18px!important;height:18px!important}
 .mfb-pill.mfb-geo{display:inline-flex!important;align-items:center!important;gap:5px!important;opacity:1!important}
 .mfb-pill.mfb-geo.on{color:#edc55f!important}
 .home-pager{display:flex!important;justify-content:center!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important;margin:18px auto 28px!important;padding:0 12px!important;direction:rtl!important}
@@ -30208,7 +30226,7 @@ async function followIconClick(uid, name, btn) {
     const on = !btn.classList.contains('on');
     const isEn = (typeof langGet === 'function' ? langGet() : document.documentElement.lang) === 'en';
     const lbl = on ? (isEn ? 'Following' : 'נעקב') : (isEn ? 'Follow' : 'עקוב');
-    document.querySelectorAll(`.card-follow-h[onclick*="'${uid}'"]`).forEach(b => { b.classList.toggle('on', on); b.textContent = lbl; });
+    document.querySelectorAll(`.card-follow-h[onclick*="'${uid}'"]`).forEach(b => { b.classList.toggle('on', on); b.innerHTML = fdFollowIcon(on); b.title = lbl; void lbl; });
     return;
   }
   await toggleFollow(uid, name, null);
@@ -30217,9 +30235,9 @@ async function followIconClick(uid, name, btn) {
   const lbl = on ? (isEn ? 'Following' : 'נעקב') : (isEn ? 'Follow' : 'עקוב');
   if (btn && btn.classList && btn.classList.contains('card-follow-h')) {
     btn.classList.toggle('on', on);
-    btn.textContent = lbl;
+    btn.innerHTML = fdFollowIcon(on); btn.title = lbl;
   }
-  document.querySelectorAll(`.card-follow-h[onclick*="'${uid}'"]`).forEach(b => { b.classList.toggle('on', on); b.textContent = lbl; });
+  document.querySelectorAll(`.card-follow-h[onclick*="'${uid}'"]`).forEach(b => { b.classList.toggle('on', on); b.innerHTML = fdFollowIcon(on); b.title = lbl; });
   document.querySelectorAll(`.pti-follow[onclick*="'${uid}'"]`).forEach(b => {
     b.classList.toggle('on', on);
     b.innerHTML = on ? FOLLOWING_ICON : FOLLOW_ICON;
@@ -32448,7 +32466,7 @@ function cardFollowHeadHTML(a) {
   const fid = a.authorId || (a.author ? 'demo_' + String(a.author).trim() : '');
   if (!fid) return '';
   const on = typeof isFollowing === 'function' && isFollowing(fid);
-  return `<button type="button" class="card-follow-h${on ? ' on' : ''}" onclick="event.stopPropagation(); followIconClick('${artEsc(fid)}', '${artEsc(a.author || '')}', this)">${on ? 'נעקב' : 'עקוב'}</button>`;
+  return `<button type="button" class="card-follow-h${on ? ' on' : ''}" onclick="event.stopPropagation(); followIconClick('${artEsc(fid)}', '${artEsc(a.author || '')}', this)" title="${on ? 'במעקב' : 'מעקב'}" aria-label="${on ? 'הפסקת מעקב' : 'מעקב'} אחרי ${escHtml(a.author || 'משתמש')}">${fdFollowIcon(on)}</button>`;
 }
 Object.assign(UI_EN, { 'קרא עוד...': 'See more...', 'הצעות': 'Suggestions', 'עקיבה': 'Follow', 'עקוב': 'Follow', 'במעקב': 'Following', 'נעקב': 'Following' });
 
