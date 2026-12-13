@@ -1,15 +1,15 @@
 /* מסך מלא לתמונות המודעות — ראו viewer.js. מצב בהיר: לבן ושחור; מצב כהה: שחור */
 html.pv-open, html.pv-open body { overflow: hidden !important; }
 #pv-viewer {
-  --pv-bg: #ffffff; --pv-fg: #0f1419; --pv-sub: #536471; --pv-pill: #f2f3f5; --pv-pill-h: #e7e9ec; --pv-line: #eff3f4;
-  --pv-btn: #0f1419; --pv-btn-fg: #ffffff;
+  --pv-bg: #f1ece4; --pv-fg: #26211d; --pv-sub: #536471; --pv-pill: #e7e0d7; --pv-pill-h: #dfd7cb; --pv-line: #e6dfd5;
+  --pv-btn: #26211d; --pv-btn-fg: #f1ece4;
   position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column;
   background: var(--pv-bg); color: var(--pv-fg);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Heebo", sans-serif;
   animation: pvIn .18s ease-out; transition: background .15s;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-html.theme-dark #pv-viewer { --pv-bg: #000000; --pv-fg: #e7e9ea; --pv-sub: #71767b; --pv-pill: #16181c; --pv-pill-h: #202327; --pv-line: #2f3336; --pv-btn: #eff3f4; --pv-btn-fg: #0f1419; }
+html.theme-dark #pv-viewer { --pv-bg: #1b1714; --pv-fg: #dfd7cb; --pv-sub: #786e65; --pv-pill: #29231f; --pv-pill-h: #2f2924; --pv-line: #37302c; --pv-btn: #e6dfd5; --pv-btn-fg: #26211d; }
 @keyframes pvIn { from { opacity: 0; } to { opacity: 1; } }
 #pv-viewer button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #pv-viewer .pv-top { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; direction: ltr; }
@@ -36,7 +36,7 @@ html.theme-dark #pv-viewer { --pv-bg: #000000; --pv-fg: #e7e9ea; --pv-sub: #7176
 #pv-viewer .pv-av > *, #pv-viewer .pv-av img { width: 100% !important; height: 100% !important; border-radius: 50%; object-fit: cover; }
 #pv-viewer .pv-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 #pv-viewer .pv-who b { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#pv-viewer .pv-ver { width: 17px; height: 17px; border-radius: 50%; background: #1d9bf0; color: #fff; display: inline-grid; place-items: center; }
+#pv-viewer .pv-ver { width: 17px; height: 17px; border-radius: 50%; background: #1d9bf0; color: #f1ece4; display: inline-grid; place-items: center; }
 #pv-viewer .pv-who small { font-size: 14px; color: var(--pv-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #pv-viewer .pv-follow { flex: 0 0 auto; height: 38px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--pv-btn); color: var(--pv-btn-fg) !important; font-weight: 700; font-size: 15px; }
 #pv-viewer .pv-cap { padding: 8px 0 12px; font-size: 16px; line-height: 1.4; }
