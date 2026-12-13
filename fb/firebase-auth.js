@@ -80,7 +80,8 @@ function googleFailMsg(e) {
 }
 async function redeemGoogle(pending) {
   if (!pending.idToken) throw authError(pending.error === 'access_denied' ? 'auth/popup-closed-by-user' : 'auth/internal-error');
-  return cred(await api('/auth/google', { idToken: pending.idToken }), 'google.com');
+  const res = await api('/auth/google', { idToken: pending.idToken }); // קודם התשובה, ואז cred (מוגדר בהמשך הקובץ)
+  return cred(res, 'google.com');
 }
 let redirectResultP = null;  // נקרא פעם אחת ע"י getRedirectResult
 let redirectBusy = null;     // כל עוד ההתחברות מ-Google רצה — לא מתחברים כאורח
