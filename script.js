@@ -1,5 +1,5 @@
 import { initializeApp } from "/fb/firebase-app.js";
-import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signOut, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, EmailAuthProvider, linkWithCredential, setPersistence, browserLocalPersistence, browserSessionPersistence, RecaptchaVerifier, linkWithPhoneNumber } from "/fb/firebase-auth.js?v=2";
+import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signOut, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, EmailAuthProvider, linkWithCredential, setPersistence, browserLocalPersistence, browserSessionPersistence, RecaptchaVerifier, linkWithPhoneNumber } from "/fb/firebase-auth.js?v=3";
 import { getDatabase, ref, set, get, child, onValue, push, update, increment, runTransaction, onDisconnect } from "/fb/firebase-database.js";
 import { initSiteTexts } from "./site-texts.js?v=1";
 import { SITE_FEATURES, defaultFeaturePrefs, getFeaturePrefsSync, loadFeaturePrefs, saveFeaturePrefs, getUserRoles, visibleFeatures, hiddenInMoreFeatures } from "./features.js?v=2";

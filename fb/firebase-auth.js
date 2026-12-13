@@ -57,8 +57,45 @@ subscribe({
     lastUid = uid;
   }
 });
+// חזרה מ-Google (זרימת redirect, בעיקר במובייל): משלימים את ההתחברות כבר בטעינת המודול, לפני שהאתר
+// מודיע "אין משתמש" — אחרת האתר מספיק להתחבר כאורח אנונימי, והחיבור האנונימי דורס את החיבור של Google.
+function takePendingGoogle() {
+  let pending = null;
+  try { pending = JSON.parse(sessionStorage.getItem('sitedb_google_result') || 'null'); } catch (e) {}
+  if (!pending) { try { pending = JSON.parse(localStorage.getItem('sitedb_google_result') || 'null'); } catch (e) {} }
+  try { sessionStorage.removeItem('sitedb_google_result'); } catch (e) {}
+  try { localStorage.removeItem('sitedb_google_result'); } catch (e) {}
+  if (!pending || (pending.t && Date.now() - pending.t > 10 * 60 * 1000)) return null;
+  return pending;
+}
+function googleFailMsg(e) {
+  if (!e || e.code === 'auth/popup-closed-by-user') return;
+  const msg = 'ההתחברות עם Google נכשלה — נסו שוב';
+  let n = 0;
+  const show = () => {
+    if (typeof window.showCopyToast === 'function') window.showCopyToast(msg);
+    else if (++n < 20) setTimeout(show, 300);
+  };
+  show();
+}
+async function redeemGoogle(pending) {
+  if (!pending.idToken) throw authError(pending.error === 'access_denied' ? 'auth/popup-closed-by-user' : 'auth/internal-error');
+  return cred(await api('/auth/google', { idToken: pending.idToken }), 'google.com');
+}
+let redirectResultP = null;  // נקרא פעם אחת ע"י getRedirectResult
+let redirectBusy = null;     // כל עוד ההתחברות מ-Google רצה — לא מתחברים כאורח
+{
+  const pending = takePendingGoogle();
+  if (pending) {
+    redirectResultP = redeemGoogle(pending);
+    redirectResultP.catch(googleFailMsg);
+    redirectBusy = redirectResultP.catch(() => null).finally(() => { redirectBusy = null; });
+  }
+}
+
 // בטעינה: מוודאים שהחיבור השמור עדיין תקף, ואז מודיעים למאזינים
 (async () => {
+  if (redirectBusy) await redirectBusy;
   if (getState()) { try { await currentToken(); } catch (e) {} }
   const s = getState(); syncUser(s ? s.user : null); lastUid = s ? s.user.uid : null;
   ready = true;
@@ -83,8 +120,13 @@ const cred = (res, providerId, operationType = 'signIn') => {
 };
 
 export async function signInAnonymously() {
-  if (authObj.currentUser && authObj.currentUser.isAnonymous) return { user: authObj.currentUser, providerId: null, operationType: 'signIn' };
-  return cred(await api('/auth/anon'), null);
+  if (redirectBusy) await redirectBusy;
+  const has = () => authObj.currentUser ? { user: authObj.currentUser, providerId: null, operationType: 'signIn' } : null;
+  if (has()) return has();
+  const res = await api('/auth/anon');
+  // אם בינתיים המשתמש התחבר באמת (Google / סיסמה) — לא דורסים את החיבור שלו בחשבון אורח
+  if (authObj.currentUser && !authObj.currentUser.isAnonymous) return has();
+  return cred(res, null);
 }
 export async function signInWithEmailAndPassword(auth, email, password) {
   return cred(await api('/auth/login', { email, password }), null);
@@ -193,15 +235,13 @@ export async function signInWithRedirect(auth, provider) {
   return new Promise(() => {});
 }
 export async function getRedirectResult() {
-  let pending;
-  try { pending = JSON.parse(sessionStorage.getItem('sitedb_google_result') || 'null'); } catch (e) {}
-  if (!pending) { try { pending = JSON.parse(localStorage.getItem('sitedb_google_result') || 'null'); } catch (e) {} }
+  if (redirectResultP) { const p = redirectResultP; redirectResultP = null; return p; }
+  // תוצאה שהגיעה אחרי הטעינה (למשל החזרה מ-Google נפתחה בלשונית אחרת)
+  const pending = takePendingGoogle();
   if (!pending) return null;
-  try { sessionStorage.removeItem('sitedb_google_result'); } catch (e) {}
-  try { localStorage.removeItem('sitedb_google_result'); } catch (e) {}
-  if (pending.t && Date.now() - pending.t > 10 * 60 * 1000) return null;
-  if (!pending.idToken) throw authError('auth/internal-error');
-  return cred(await api('/auth/google', { idToken: pending.idToken }), 'google.com');
+  const p = redeemGoogle(pending);
+  p.catch(googleFailMsg);
+  return p;
 }
 export const browserPopupRedirectResolver = {};
 export async function linkWithPopup(user, provider) { return signInWithPopup(getAuth(), provider); }
