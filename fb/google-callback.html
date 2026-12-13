@@ -1,28 +1,51 @@
 <!doctype html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>מתחברים…</title></head>
-<body style="font-family:system-ui,sans-serif;text-align:center;padding-top:40px">מתחברים…
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מתחברים…</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1b1714;color:#f1ece4;font-family:Heebo,system-ui,sans-serif;text-align:center}
+  .box{padding:24px;max-width:340px}
+  p{color:#a5998c;margin:10px 0 18px;line-height:1.5}
+  a{display:inline-block;padding:12px 22px;border-radius:14px;background:#e6c66f;color:#1b1714;font-weight:700;text-decoration:none}
+</style></head>
+<body><div class="box" id="box"><h2 id="t">מתחברים…</h2><p id="s">רגע אחד</p></div>
 <script>
-// חוזרים מ-Google עם id_token בחלק ה-# של הכתובת ומעבירים אותו לעמוד שביקש להתחבר
+// חוזרים מ-Google עם id_token בחלק ה-# של הכתובת
 (function () {
   var h = new URLSearchParams(location.hash.slice(1));
   var data = { type: 'sitedb-google', idToken: h.get('id_token'), state: h.get('state'), error: h.get('error') };
   history.replaceState(null, '', location.pathname);
+
+  // חלון קופץ (מחשב): מעבירים את הטוקן לעמוד שפתח את החלון
   if (window.opener && !window.opener.closed) {
-    window.opener.postMessage(data, location.origin);
+    try { window.opener.postMessage(data, location.origin); } catch (e) {}
     window.close();
     return;
   }
-  // זרימת redirect (בלי חלון קופץ)
-  // המצב נשמר גם ב-localStorage (בנייד החזרה יכולה להגיע ללשונית אחרת)
-  var saved = {};
-  try { saved = JSON.parse(sessionStorage.getItem('sitedb_google_state') || 'null') || JSON.parse(localStorage.getItem('sitedb_google_state') || '{}') || {}; } catch (e) {}
-  try { sessionStorage.removeItem('sitedb_google_state'); localStorage.removeItem('sitedb_google_state'); } catch (e) {}
-  data.t = Date.now();
-  if (saved.state && saved.state === data.state) {
-    var s = JSON.stringify(data);
-    try { sessionStorage.setItem('sitedb_google_result', s); } catch (e) {}
-    try { localStorage.setItem('sitedb_google_result', s); } catch (e) {}
+
+  function fail(back, msg) {
+    document.getElementById('t').textContent = 'ההתחברות עם Google לא הושלמה';
+    document.getElementById('s').textContent = msg || 'נסו שוב בעוד רגע.';
+    var a = document.createElement('a'); a.href = back || '/'; a.textContent = 'חזרה לאתר';
+    document.getElementById('box').appendChild(a);
   }
-  location.replace(saved.back || '/');
+  if (data.error) { location.replace('/'); return; } // ביטול בחירת החשבון
+  if (!data.idToken) { fail('/'); return; }
+
+  // הפניה (מובייל): השרת בודק את העוגייה ששמר בהתחלה ומחזיר חיבור מוכן
+  fetch('/auth/google-web', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: data.idToken, state: data.state }) })
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (x) {
+      var j = x.j || {};
+      if (!x.ok || !j.idToken || !j.refreshToken) {
+        var code = j.error && j.error.code;
+        return fail(j.back, code === 'auth/user-disabled' ? 'החשבון הזה חסום.' : code === 'auth/redirect-expired' ? 'עבר יותר מדי זמן — לחצו שוב על "המשך עם Google".' : '');
+      }
+      var st = { user: j.user, idToken: j.idToken, refreshToken: j.refreshToken, exp: Date.now() + (j.expiresIn || 3600) * 1000, persist: 'local' };
+      try { sessionStorage.removeItem('sitedb_auth_v1'); } catch (e) {}
+      try { localStorage.setItem('sitedb_auth_v1', JSON.stringify(st)); } catch (e) {}
+      try { localStorage.setItem('sitedb_google_done', JSON.stringify({ isNewUser: !!j.isNewUser, t: Date.now() })); } catch (e) {}
+      location.replace(j.back || '/');
+    })
+    .catch(function () { fail('/', 'בעיית חיבור לאינטרנט — נסו שוב.'); });
 })();
 </script></body></html>

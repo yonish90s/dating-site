@@ -226,18 +226,20 @@ export async function signInWithPopup(auth, provider) {
 }
 export async function signInWithRedirect(auth, provider) {
   if (!provider || provider.providerId !== 'google.com') throw authError('auth/operation-not-allowed');
-  const state = rnd();
-  // נשמר גם ב-localStorage: בנייד (למשל אתר שנוסף למסך הבית) החזרה מ-Google יכולה להגיע ללשונית אחרת
-  const saved = JSON.stringify({ state, back: location.href, t: Date.now() });
-  try { sessionStorage.setItem('sitedb_google_state', saved); } catch (e) {}
-  try { localStorage.setItem('sitedb_google_state', saved); } catch (e) {}
-  const url = await googleUrl(provider, state);
-  location.assign(url);
+  // השרת שומר את מצב הכניסה בעוגייה ושולח ל-Google; דף החזרה מקבל ממנו חיבור מוכן (ראו server/worker.js)
+  location.assign('/auth/google/start?back=' + encodeURIComponent(location.pathname + location.search + location.hash));
   return new Promise(() => {});
 }
 export async function getRedirectResult() {
   if (redirectResultP) { const p = redirectResultP; redirectResultP = null; return p; }
-  // תוצאה שהגיעה אחרי הטעינה (למשל החזרה מ-Google נפתחה בלשונית אחרת)
+  // כניסה שהושלמה בדף החזרה מ-Google (החיבור כבר נשמר שם)
+  let done = null;
+  try { done = JSON.parse(localStorage.getItem('sitedb_google_done') || 'null'); localStorage.removeItem('sitedb_google_done'); } catch (e) {}
+  if (done && Date.now() - (done.t || 0) < 10 * 60 * 1000) {
+    await authStateReady();
+    if (authObj.currentUser && !authObj.currentUser.isAnonymous) return { user: authObj.currentUser, providerId: 'google.com', operationType: 'signIn', _tokenResponse: { isNewUser: !!done.isNewUser } };
+  }
+  // תוצאה בשיטה הישנה (מישהו שהתחיל להתחבר לפני העדכון)
   const pending = takePendingGoogle();
   if (!pending) return null;
   const p = redeemGoogle(pending);

@@ -14,12 +14,60 @@ export { SiteDB } from './db.js';
 const API = { chat, geo, mcp, receipt, agent: vercel(agentH) };
 const dbStub = env => env.SITE_DB.get(env.SITE_DB.idFromName('main'));
 
+// ===== כניסה עם Google בהפניה (מובייל) — השרת מנהל את הכול =====
+// /auth/google/start: שומר state + nonce + כתובת החזרה בעוגייה (HttpOnly) ושולח ל-Google.
+// Google מחזיר ל-/fb/google-callback.html, והדף הזה שולח את ה-id_token ל-/auth/google-web,
+// שבודק את העוגייה ומחזיר חיבור מוכן. הדפדפן לא צריך לזכור כלום בדרך (sessionStorage/localStorage),
+// ולכן זה עובד גם כשהחזרה מ-Google נפתחת בלשונית אחרת או בדפדפן שמוחק אחסון.
+const GCK = 'ds_gsi';
+const rndHex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+const safeBack = (b, origin) => { try { const u = new URL(b || '/', origin); return u.origin === origin ? u.pathname + u.search + u.hash : '/'; } catch (e) { return '/'; } };
+function readCookie(req, name) {
+  const m = (req.headers.get('cookie') || '').split(/;\s*/).find(c => c.startsWith(name + '='));
+  return m ? decodeURIComponent(m.slice(name.length + 1)) : null;
+}
+function googleStart(url, env) {
+  const clientId = String(env.GOOGLE_CLIENT_ID || '').split(',')[0].trim();
+  if (!clientId) return new Response('Google login is not configured', { status: 503 });
+  const state = rndHex(16), nonce = rndHex(16);
+  const back = safeBack(url.searchParams.get('back'), url.origin);
+  const q = new URLSearchParams({
+    client_id: clientId, response_type: 'id_token', scope: 'openid email profile',
+    redirect_uri: url.origin + '/fb/google-callback.html', nonce, state, prompt: 'select_account'
+  });
+  const val = encodeURIComponent(JSON.stringify({ state, nonce, back }));
+  return new Response(null, { status: 302, headers: {
+    location: 'https://accounts.google.com/o/oauth2/v2/auth?' + q,
+    'set-cookie': `${GCK}=${val}; Path=/; Max-Age=900; HttpOnly; Secure; SameSite=Lax`,
+    'cache-control': 'no-store'
+  } });
+}
+async function googleWeb(request, url, env) {
+  const clear = `${GCK}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+  const fail = (code, back = '/') => new Response(JSON.stringify({ error: { code }, back }), { status: 400, headers: { 'content-type': 'application/json', 'set-cookie': clear, 'cache-control': 'no-store' } });
+  let saved = null, body = {};
+  try { saved = JSON.parse(readCookie(request, GCK) || 'null'); } catch (e) {}
+  try { body = await request.json(); } catch (e) {}
+  if (!saved || !saved.state) return fail('auth/redirect-expired');
+  if (body.state !== saved.state) return fail('auth/invalid-credential', saved.back);
+  // ה-nonce בתוך הטוקן חייב להיות זה ששמרנו (החתימה עצמה נבדקת במסד הנתונים)
+  let claims = {};
+  try { claims = JSON.parse(atob(String(body.idToken || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) {}
+  if (claims.nonce !== saved.nonce) return fail('auth/invalid-credential', saved.back);
+  const h = new Headers(request.headers); h.set('content-type', 'application/json'); h.delete('authorization');
+  const res = await dbStub(env).fetch(new Request(url.origin + '/auth/google', { method: 'POST', headers: h, body: JSON.stringify({ idToken: body.idToken }) }));
+  const j = await res.json().catch(() => ({}));
+  return new Response(JSON.stringify({ ...j, back: saved.back }), { status: res.status, headers: { 'content-type': 'application/json', 'set-cookie': clear, 'cache-control': 'no-store' } });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const p = url.pathname;
 
     if (p.startsWith('/db/') || p.startsWith('/auth/')) {
+      if (p === '/auth/google/start') return googleStart(url, env);
+      if (p === '/auth/google-web' && request.method === 'POST') return googleWeb(request, url, env);
       if (p === '/auth/config') {
         return new Response(JSON.stringify({ googleClientId: env.GOOGLE_CLIENT_ID || null }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } });
       }
