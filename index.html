@@ -1371,6 +1371,31 @@ html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_
 html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) #cookie-card .ck-sw::after{inset:auto!important;min-width:0!important;min-height:0!important;width:16px!important;height:16px!important;top:3px!important;inset-inline-start:3px!important;border-radius:50%!important}
 html body:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) #cookie-card .ck-sw[aria-checked="true"]::after{inset-inline-start:23px!important}
 }</style>
+<script id="google-btn-direct">
+/* "המשך עם Google": כל לחיצה בתוך הכפתור (גם אם שכבה אחרת מכסה אותו) עוברת ישר לשרת, שמעביר ל-Google.
+   לא תלוי בקוד הראשי של האתר, בחלונות קופצים או בזיכרון הדפדפן. */
+(function () {
+  var busy = false, sx = 0, sy = 0;
+  document.addEventListener('touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { capture: true, passive: true });
+  function go(e) {
+    if (e.changedTouches) { var t = e.changedTouches[0]; if (Math.abs(t.clientX - sx) > 12 || Math.abs(t.clientY - sy) > 12) return; } // גלילה, לא לחיצה
+    var b = document.getElementById('auth-google-login-btn');
+    if (!b || busy) return;
+    var r = b.getBoundingClientRect();
+    if (!r.width || !r.height) return; // הכפתור לא מוצג
+    var p = e.changedTouches ? e.changedTouches[0] : e;
+    if (p.clientX < r.left || p.clientX > r.right || p.clientY < r.top || p.clientY > r.bottom) return;
+    var ua = navigator.userAgent || '';
+    if (/FBAN|FBAV|Instagram|TikTok|BytedanceWebview|Line\//i.test(ua)) return; // באפליקציות האלה הקוד הראשי מציג הסבר
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    busy = true; setTimeout(function () { busy = false; }, 4000);
+    b.style.opacity = '.6';
+    location.href = '/auth/google/start?back=' + encodeURIComponent(location.pathname + location.search);
+  }
+  document.addEventListener('touchend', go, { capture: true, passive: false });
+  document.addEventListener('click', go, true);
+})();
+</script>
 </head>
 <body>
   <!-- באנר העוגיות נמצא בתחתית הדף (cookie-bar) -->
