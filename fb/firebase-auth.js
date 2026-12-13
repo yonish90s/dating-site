@@ -184,15 +184,22 @@ export async function signInWithPopup(auth, provider) {
 export async function signInWithRedirect(auth, provider) {
   if (!provider || provider.providerId !== 'google.com') throw authError('auth/operation-not-allowed');
   const state = rnd();
-  sessionStorage.setItem('sitedb_google_state', JSON.stringify({ state, back: location.href }));
-  location.assign(await googleUrl(provider, state));
+  // נשמר גם ב-localStorage: בנייד (למשל אתר שנוסף למסך הבית) החזרה מ-Google יכולה להגיע ללשונית אחרת
+  const saved = JSON.stringify({ state, back: location.href, t: Date.now() });
+  try { sessionStorage.setItem('sitedb_google_state', saved); } catch (e) {}
+  try { localStorage.setItem('sitedb_google_state', saved); } catch (e) {}
+  const url = await googleUrl(provider, state);
+  location.assign(url);
   return new Promise(() => {});
 }
 export async function getRedirectResult() {
   let pending;
   try { pending = JSON.parse(sessionStorage.getItem('sitedb_google_result') || 'null'); } catch (e) {}
+  if (!pending) { try { pending = JSON.parse(localStorage.getItem('sitedb_google_result') || 'null'); } catch (e) {} }
   if (!pending) return null;
-  sessionStorage.removeItem('sitedb_google_result');
+  try { sessionStorage.removeItem('sitedb_google_result'); } catch (e) {}
+  try { localStorage.removeItem('sitedb_google_result'); } catch (e) {}
+  if (pending.t && Date.now() - pending.t > 10 * 60 * 1000) return null;
   if (!pending.idToken) throw authError('auth/internal-error');
   return cred(await api('/auth/google', { idToken: pending.idToken }), 'google.com');
 }

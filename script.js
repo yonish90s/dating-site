@@ -1,5 +1,5 @@
 import { initializeApp } from "/fb/firebase-app.js";
-import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signOut, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, EmailAuthProvider, linkWithCredential, setPersistence, browserLocalPersistence, browserSessionPersistence, RecaptchaVerifier, linkWithPhoneNumber } from "/fb/firebase-auth.js";
+import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signOut, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, EmailAuthProvider, linkWithCredential, setPersistence, browserLocalPersistence, browserSessionPersistence, RecaptchaVerifier, linkWithPhoneNumber } from "/fb/firebase-auth.js?v=2";
 import { getDatabase, ref, set, get, child, onValue, push, update, increment, runTransaction, onDisconnect } from "/fb/firebase-database.js";
 import { initSiteTexts } from "./site-texts.js?v=1";
 import { SITE_FEATURES, defaultFeaturePrefs, getFeaturePrefsSync, loadFeaturePrefs, saveFeaturePrefs, getUserRoles, visibleFeatures, hiddenInMoreFeatures } from "./features.js?v=2";
@@ -13190,6 +13190,8 @@ function obCleanHandle(v) { return String(v || '').trim().toLowerCase().replace(
 function openSignupSteps() {
   const u = auth.currentUser;
   if (!u || u.isAnonymous) return;
+  // משתמש חדש: האשף המהיר (4 חלונות) במקום שלבי ההרשמה הישנים — כדי שלא ייפתחו שני חלונות אחד על השני
+  if (typeof pwOpen === 'function') { try { const om = document.getElementById('ob-modal'); if (om) om.style.display = 'none'; } catch (e) {} pwOpen(); return; }
   const name = (typeof liveChatUserName === 'function' && liveChatUserName()) || u.displayName || '';
   ob = { step: 1, handle: obCleanHandle(name), photo: '', name, bio: '', busy: false, err: '' };
   let m = document.getElementById('ob-modal');
@@ -44430,6 +44432,7 @@ function pwRender() {
         <p class="pw-err" role="alert">${escHtml(pw.err || '')}</p>
       </div>
       <button type="button" class="pw-go" id="pw-go" onclick="pwNext()">${s === 3 ? 'סיום' : 'הבא'}</button>
+      ${auth.currentUser && !auth.currentUser.isAnonymous ? '' : `<button type="button" class="pw-login" onclick="pwClose(); if (typeof openLiveChatLogin === 'function') openLiveChatLogin();">יש לי כבר חשבון — התחברות</button>`}
     </div>`;
   ilPlacesFill();
   const i = document.getElementById('pw-in');
@@ -44521,6 +44524,7 @@ function pwCss() {
 #pw-modal .pw-err{color:#f19a9a!important;font-size:14px!important;min-height:20px!important;margin:10px 0 0!important}
 #pw-modal .pw-go{width:100%!important;height:58px!important;margin-top:16px!important;border:0!important;border-radius:18px!important;background:linear-gradient(135deg,#edc55f,#f0b4d4)!important;color:#1a1206!important;font:inherit!important;font-size:18px!important;font-weight:800!important;cursor:pointer!important;transition:transform .15s!important}
 #pw-modal .pw-go:active{transform:scale(.97)!important}
+#pw-modal .pw-login{display:block!important;width:100%!important;margin-top:10px!important;min-height:44px!important;border:0!important;background:none!important;color:#d4d4d4!important;font:inherit!important;font-size:15px!important;text-decoration:underline!important;cursor:pointer!important}
 #pw-modal .pw-go:disabled{opacity:.6!important}
 #pw-modal .pw-card.pw-shake{animation:pwShake .4s both}
 @keyframes pwUp{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
@@ -44535,11 +44539,17 @@ Object.assign(window, { pwOpen, pwNext, pwPrev, pwClose, pwAge, pwCity, pwKind }
 // כניסה ראשונה לאתר: האשף נפתח מיד (4 חלונות) — עד שממלאים אותו פעם אחת
 setTimeout(() => {
   try { if (localStorage.getItem('pw_done') === '1') return; } catch (e) { return; }
-  if (document.getElementById('pw-modal') || document.querySelector('#auth-modal.show, .auth-modal-overlay[style*="flex"]')) return;
+  const am = document.getElementById('auth-modal');
+  if (document.getElementById('pw-modal') || (am && getComputedStyle(am).display !== 'none') || /[?&#](state|id_token)=/.test(location.href)) return;
   if (!profileMissing(_detailsLoadLocal()).length) { try { localStorage.setItem('pw_done', '1'); } catch (e) {} return; }
   try { sessionStorage.setItem('pw_shown', (auth.currentUser && auth.currentUser.uid) || 'guest'); } catch (e) {}
   pwOpen();
 }, 1800);
+// כשחלון ההתחברות נפתח — האשף נסגר, כדי שלא יסתיר אותו
+try {
+  const amObs = () => { const am = document.getElementById('auth-modal'); if (!am) return setTimeout(amObs, 1000); new MutationObserver(() => { if (getComputedStyle(am).display !== 'none' && document.getElementById('pw-modal')) pwClose(); }).observe(am, { attributes: true, attributeFilter: ['style', 'class'] }); };
+  amObs();
+} catch (e) {}
 // אחרי התחברות: אם חסרים פרטים — האשף נפתח פעם אחת בכל ביקור
 try {
   onAuthStateChanged(auth, u => {

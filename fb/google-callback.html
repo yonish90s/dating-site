@@ -13,10 +13,16 @@
     return;
   }
   // זרימת redirect (בלי חלון קופץ)
+  // המצב נשמר גם ב-localStorage (בנייד החזרה יכולה להגיע ללשונית אחרת)
   var saved = {};
-  try { saved = JSON.parse(sessionStorage.getItem('sitedb_google_state') || '{}'); } catch (e) {}
-  sessionStorage.removeItem('sitedb_google_state');
-  if (saved.state && saved.state === data.state) sessionStorage.setItem('sitedb_google_result', JSON.stringify(data));
+  try { saved = JSON.parse(sessionStorage.getItem('sitedb_google_state') || 'null') || JSON.parse(localStorage.getItem('sitedb_google_state') || '{}') || {}; } catch (e) {}
+  try { sessionStorage.removeItem('sitedb_google_state'); localStorage.removeItem('sitedb_google_state'); } catch (e) {}
+  data.t = Date.now();
+  if (saved.state && saved.state === data.state) {
+    var s = JSON.stringify(data);
+    try { sessionStorage.setItem('sitedb_google_result', s); } catch (e) {}
+    try { localStorage.setItem('sitedb_google_result', s); } catch (e) {}
+  }
   location.replace(saved.back || '/');
 })();
 </script></body></html>
