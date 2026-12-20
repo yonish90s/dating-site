@@ -21,3 +21,5 @@ fs = [f for f in subprocess.check_output(['git', 'ls-files']).decode().split('\\
 json.dump({'bytes': sum(os.path.getsize(f) for f in fs), 'files': len(fs), 't': int(time.time() * 1000)}, open('site-stats.json', 'w'))
 "
 echo "built: script.min.js style.min.css dark.min.css site-stats.json"
+# מקצר שרשראות #_ ל-255 (Chrome ממילא לא סופר יותר) — חוסך ~3MB בלי לשנות עיצוב
+python3 tools/capchains.py style.min.css dark.min.css mono.min.css
