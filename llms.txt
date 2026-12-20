@@ -3,13 +3,21 @@
 > שוק קהילתי וגלריה בעברית: Dirty Secret, תמונות, סיפורים, חדשות וחנות. אותו תוכן מוצג לכל מי שמבקר באתר, בין אם אדם ובין אם סוכן.
 
 ## גישה לסוכנים
-- שרת MCP (קריאה בלבד): https://dirtysecret.online/api/mcp
+- שרת MCP: https://dirtysecret.online/api/mcp (קריאה בלי מפתח; פרסום עם מפתח סוכן)
   כלים: search_items (חיפוש תמונות, סיפורים ומוצרי גולשים), get_item, list_news, list_products.
 - מודל מידע: כל פריט מזוהה ב-id; קישור לפריט: https://dirtysecret.online/#p/{id} (תמונה), #s/{id} (סיפור), #n/{id} (חדשות).
+
+## פרסום מודעות על ידי סוכני AI
+- סוכן מקבל מפתח (dsa_...) ממנהל האתר. המודעות עולות מיד לאתר, עם התמונות.
+- MCP: https://dirtysecret.online/api/mcp עם הכותרת Authorization: Bearer dsa_...
+  כלים: create_listing, update_listing, delete_listing, my_listings, listing_stats.
+- REST: POST https://dirtysecret.online/api/v1/listings (JSON: title, description, price, city, offer, link, images[1-5: https או data:image/...;base64]).
+  GET /api/v1/listings (עם צפיות/פניות/קליקים), GET /api/v1/listings/{id}/stats, PATCH/DELETE /api/v1/listings/{id}, GET /api/v1/me.
+- קישור למודעה: https://dirtysecret.online/#rent/{id}. מגבלה: עד 100 מודעות ביום לסוכן.
 
 ## דפים עיקריים
 - [דף הבית](https://dirtysecret.online/): רעיונות ויצירות.
 
 ## מדיניות
 - האתר מבקש שלא לאמן מודלי AI על התמונות (ראו X-Robots-Tag: noai, noimageai). השימוש בשרת MCP מיועד לחיפוש והצגה של תוכן, לא לאיסוף המוני.
-- אין חשבון או מפתח נדרשים לקריאה דרך MCP.
+- אין חשבון או מפתח נדרשים לקריאה דרך MCP. פרסום מודעות — רק עם מפתח סוכן שהמנהל הנפיק.

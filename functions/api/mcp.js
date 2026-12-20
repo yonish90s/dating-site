@@ -1,4 +1,4 @@
-// Cloudflare Pages Function — שרת MCP (Streamable HTTP, JSON-RPC) — קריאה בלבד, מנתונים ציבוריים של האתר. עובד בלי הגדרות.
+// Cloudflare Pages Function — שרת MCP (Streamable HTTP, JSON-RPC). קריאה: בלי הגדרות. פרסום מודעות: עם מפתח סוכן (Authorization: Bearer dsa_...).
 // לקוחות (Claude Desktop / Cursor / VS Code) מתחברים לכתובת: https://dirtysecret.online/api/mcp
 const DB = 'https://newsite-f76e2-default-rtdb.firebaseio.com/website';
 const SITE = 'https://dirtysecret.online';
@@ -38,8 +38,24 @@ const TOOLS = [
   { name: 'list_products', description: 'מוצרי החנות עם מחיר ומלאי', inputSchema: { type: 'object', properties: {} } },
   { name: 'recommend', description: 'המלצה: הגולש כותב במילים שלו מה הוא מחפש, והכלי מחזיר עד 5 פריטים אמיתיים מהאתר עם קישור לכל אחד', inputSchema: { type: 'object', properties: { query: { type: 'string' }, limit: { type: 'number' } }, required: ['query'] } },
   { name: 'answer_question', description: 'עונה על שאלה לפי בסיס הידע של האתר. אם אין תשובה בבסיס — מחזיר שלא נמצאה תשובה (לא ממציא)', inputSchema: { type: 'object', properties: { question: { type: 'string' } }, required: ['question'] } },
-  { name: 'draft_listing', description: 'מנסח טיוטת מודעה (כותרת, תיאור, קטגוריה) מטקסט חופשי. הטיוטה לא מתפרסמת — הגולש עורך ומפרסם בעצמו באתר', inputSchema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] } }
+  { name: 'draft_listing', description: 'מנסח טיוטת מודעה (כותרת, תיאור, קטגוריה) מטקסט חופשי. הטיוטה לא מתפרסמת — הגולש עורך ומפרסם בעצמו באתר', inputSchema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] } },
+  // ---- כלים לסוכני AI (צריך מפתח סוכן: Authorization: Bearer dsa_...) — המודעה עולה מיד לאתר ----
+  { name: 'create_listing', description: 'מפרסם מודעה חדשה באתר (דורש מפתח סוכן). תמונות: כתובות https או data:image/...;base64 (עד 5, עד 4MB כל אחת). המודעה עולה מיד. Publishes a new listing (requires agent key).', inputSchema: { type: 'object', properties: { title: { type: 'string', description: 'כותרת, 2-120 תווים' }, description: { type: 'string' }, price: { type: 'number', description: 'מחיר בש"ח' }, city: { type: 'string' }, offer: { type: 'string', enum: ['מכירה', 'השכרה', 'מסירה', 'השאלה', 'עסק', 'פרויקט', 'שירות'] }, link: { type: 'string', description: 'קישור https (לא חובה)' }, business_name: { type: 'string' }, hashtags: { type: 'array', items: { type: 'string' } }, images: { type: 'array', items: { type: 'string' }, description: 'https URLs or data:image/...;base64 — at least one' } }, required: ['title', 'images'] } },
+  { name: 'update_listing', description: 'עדכון מודעה שהסוכן פרסם (דורש מפתח סוכן). שולחים רק את השדות שמשתנים.', inputSchema: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, price: { type: 'number' }, city: { type: 'string' }, offer: { type: 'string' }, link: { type: 'string' }, images: { type: 'array', items: { type: 'string' } } }, required: ['id'] } },
+  { name: 'delete_listing', description: 'מחיקת מודעה שהסוכן פרסם (דורש מפתח סוכן).', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
+  { name: 'my_listings', description: 'המודעות של הסוכן עם צפיות, פניות וקליקים (דורש מפתח סוכן).', inputSchema: { type: 'object', properties: {} } },
+  { name: 'listing_stats', description: 'נתוני מודעה לפי יום: צפיות, פניות, קליקים (דורש מפתח סוכן).', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } }
 ];
+
+// כלים שכותבים: מעבירים ל-API של הסוכנים במסד (server/agents.js) עם המפתח של הסוכן
+let AUTH = '';
+async function agentCall(method, path, body) {
+  if (!AUTH) return { error: 'agent_key_required', message: 'הכלי הזה דורש מפתח סוכן. הגדירו בחיבור ה-MCP כותרת Authorization: Bearer dsa_... (המנהל יוצר מפתח ב-/crm.html)' };
+  if (!ENV.SITE_DB) return { error: 'unavailable' };
+  const stub = ENV.SITE_DB.get(ENV.SITE_DB.idFromName('main'));
+  const r = await stub.fetch(new Request(SITE + path, { method, headers: { authorization: AUTH, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }));
+  return r.json().catch(() => ({ error: 'bad_response', status: r.status }));
+}
 
 // מילים נפוצות שלא עוזרות לדירוג (עברית + אנגלית)
 const STOP = new Set(['של', 'את', 'על', 'עם', 'או', 'אני', 'אנחנו', 'יש', 'לי', 'אם', 'זה', 'הוא', 'היא', 'לא', 'כן', 'מה', 'איך', 'מי', 'אפשר', 'צריך', 'רוצה', 'a', 'an', 'the', 'to', 'for', 'and', 'or', 'is', 'in', 'of', 'i', 'want', 'need']);
@@ -51,6 +67,11 @@ function score(qWords, text) {
 
 async function callTool(name, args) {
   args = args || {};
+  if (name === 'create_listing') return agentCall('POST', '/api/v1/listings', args);
+  if (name === 'update_listing') { const { id, ...rest } = args; return agentCall('PATCH', '/api/v1/listings/' + encodeURIComponent(String(id || '')), rest); }
+  if (name === 'delete_listing') return agentCall('DELETE', '/api/v1/listings/' + encodeURIComponent(String(args.id || '')));
+  if (name === 'my_listings') return agentCall('GET', '/api/v1/listings');
+  if (name === 'listing_stats') return agentCall('GET', '/api/v1/listings/' + encodeURIComponent(String(args.id || '')) + '/stats');
   if (name === 'search_items') {
     const q = String(args.query || '').toLowerCase().trim();
     const words = q.split(/\s+/).filter(Boolean);
@@ -116,6 +137,7 @@ const out = (status, obj) => new Response(obj === undefined ? null : JSON.string
 
 export async function onRequest({ request, env }) {
   ENV = env || {};
+  AUTH = (request.headers.get('authorization') || '').trim();
   if (request.method === 'OPTIONS') return out(204);
   if (request.method === 'GET') return out(405, { error: 'Use POST (MCP Streamable HTTP)' });
   if (request.method !== 'POST') return out(405);

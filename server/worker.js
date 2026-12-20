@@ -66,6 +66,7 @@ export default {
     const p = url.pathname;
 
     if (p.startsWith('/verify/')) return dbStub(env).fetch(request); // אימות פנים (server/verify.js)
+    if (p === '/t' || p.startsWith('/api/v1/') || p.startsWith('/crm/')) return dbStub(env).fetch(request); // סוכנים, CRM, מעקב (server/agents.js)
 
     if (p.startsWith('/db/') || p.startsWith('/auth/')) {
       if (p === '/auth/google/start') return googleStart(url, env);

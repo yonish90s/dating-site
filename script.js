@@ -21692,6 +21692,8 @@ async function dmStartWith(otherUid, otherName, prefill, refObj) {
   const u = auth.currentUser;
   if (!otherUid) { if (typeof showCopyToast === 'function') showCopyToast('לא ניתן לשלוח הודעה למשתמש זה'); return; }
   if (otherUid === u.uid) { if (typeof showCopyToast === 'function') showCopyToast('זו המודעה שלך 🙂'); return; }
+  // פנייה ממודעה פתוחה — נספרת ב-CRM כליד
+  try { if (typeof rentUI !== 'undefined' && rentUI.open) { const r0 = rentFind(rentUI.open); if (r0 && r0.uid === otherUid) siteTrack('contact', r0.id); } } catch (e) {}
   await openMessages();
   dmOpenConv(dmConvId(u.uid, otherUid), otherUid, otherName || 'משתמש', prefill, refObj);
 }
@@ -40687,8 +40689,29 @@ function recordAdViewer(r) {
     }).catch(() => {});
   } catch (e) {}
 }
+// מעקב ל-CRM (צפייה / פנייה): השרת סופר פעם ביום לכל גולש ומודעה (server/agents.js)
+function siteTrack(e, id) {
+  try {
+    if (!id) return;
+    const tok = (() => { try { const s = JSON.parse(localStorage.getItem('sitedb_auth_v1') || sessionStorage.getItem('sitedb_auth_v1') || 'null'); return s && s.idToken; } catch (x) { return null; } })();
+    fetch('/t', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ e, id: String(id).slice(0, 60) }) }).catch(() => {});
+  } catch (x) {}
+}
+window.siteTrack = siteTrack;
+// קישור ישיר למודעה: https://dirtysecret.online/#rent/<id> (סוכנים מקבלים את הקישור הזה מה-API)
+(() => {
+  const go = (tries = 0) => {
+    const m = /^#rent\/([A-Za-z0-9_-]{2,60})$/.exec(location.hash || '');
+    if (!m) return;
+    if (typeof rentFind === 'function' && rentFind(m[1])) { rentOpen(m[1]); return; }
+    if (tries < 40) setTimeout(() => go(tries + 1), 250);
+  };
+  window.addEventListener('hashchange', () => go());
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go, 400)); else setTimeout(go, 400);
+})();
 function rentOpen(id) {
   const r = rentFind(id); if (!r) return;
+  siteTrack('view', r.id);
   if (document.querySelector('.lib-page')) window.__rentFromHome = true;
   else if (document.querySelector('.rent-page .rn-inner')) window.__rentFromHome = false;
   rentUI.open = id;
