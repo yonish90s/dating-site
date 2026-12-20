@@ -11,12 +11,14 @@
 //   3. המנהל רואה את התמונות ליד תמונות הפרופיל ומאשר/דוחה (POST /verify/admin/review).
 //      באישור נכתב website/verified_users/<uid> = true, והתמונות נמחקות.
 import { splitPath } from './tree.js';
+import { initWebauthnTables, webauthnOptions, webauthnRegister, webauthnAssert } from './webauthn.js';
 
 const DIRS = ['right', 'up', 'left', 'down'];
 const OPEN_MS = 5 * 60 * 1000;   // כמה זמן יש להשלים סריקה אחרי שהתחילה
 const MIN_SCAN_MS = 3000;        // סריקה אמיתית לוקחת לפחות כמה שניות
 const MAX_IMG = 160 * 1024;      // תמונה בודדת (JPEG קטן ~320px)
 const STARTS_PER_HOUR = 6;
+const STARTS_PER_IP_HOUR = 20;   // גם אורחים יכולים להתאמת — מגבילים לפי כתובת IP
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const err = (code, status = 400) => json({ error: { code } }, status);
@@ -42,6 +44,9 @@ export function initVerifyTables(sql) {
   sql.exec(`CREATE TABLE IF NOT EXISTS face_verif (id TEXT PRIMARY KEY, uid TEXT NOT NULL, steps TEXT NOT NULL, created INTEGER NOT NULL, submitted INTEGER, status TEXT NOT NULL, frames TEXT, reviewed INTEGER, note TEXT)`);
   sql.exec(`CREATE INDEX IF NOT EXISTS face_verif_uid ON face_verif(uid, created)`);
   sql.exec(`CREATE INDEX IF NOT EXISTS face_verif_status ON face_verif(status, submitted)`);
+  // עמודות שנוספו אחרי ההעלאה הראשונה
+  for (const col of ['fp INTEGER', 'ip TEXT']) { try { sql.exec(`ALTER TABLE face_verif ADD COLUMN ${col}`); } catch (e) {} }
+  initWebauthnTables(sql);
 }
 
 export async function handleVerify(db, request, p, bearer) {
@@ -61,15 +66,37 @@ export async function handleVerify(db, request, p, bearer) {
   }
 
   if (p === '/verify/start' && request.method === 'POST') {
-    if (auth.provider === 'anonymous') return err('verify/sign-in-required', 403);
     if (isVerified(auth.uid)) return json({ status: 'approved' });
     if (sql.exec(`SELECT 1 FROM face_verif WHERE uid = ? AND status = 'pending'`, auth.uid).toArray().length) return json({ status: 'pending' });
     const recent = sql.exec(`SELECT COUNT(*) AS n FROM face_verif WHERE uid = ? AND created > ?`, auth.uid, now - 3600e3).toArray()[0].n;
     if (recent >= STARTS_PER_HOUR) return err('verify/too-many-requests', 429);
+    const ip = request.headers.get('cf-connecting-ip') || '';
+    if (ip && sql.exec(`SELECT COUNT(*) AS n FROM face_verif WHERE ip = ? AND created > ?`, ip, now - 3600e3).toArray()[0].n >= STARTS_PER_IP_HOUR) return err('verify/too-many-requests', 429);
     const id = randHex(16);
     const steps = shuffle(DIRS);
-    sql.exec(`INSERT INTO face_verif (id, uid, steps, created, status) VALUES (?, ?, ?, ?, 'open')`, id, auth.uid, JSON.stringify(steps), now);
+    sql.exec(`INSERT INTO face_verif (id, uid, steps, created, status, ip) VALUES (?, ?, ?, ?, 'open', ?)`, id, auth.uid, JSON.stringify(steps), now, ip);
     return json({ id, steps, expiresIn: OPEN_MS / 1000 });
+  }
+
+  // ---------- טביעת אצבע (WebAuthn) — שלב נוסף בתוך סריקה פתוחה ----------
+  if (p.startsWith('/verify/fp/') && request.method === 'POST') {
+    const row = sql.exec(`SELECT * FROM face_verif WHERE id = ?`, String(body.ref || body.id || '')).toArray()[0];
+    if (!row || row.uid !== auth.uid || row.status !== 'open' || now - row.created > OPEN_MS) return err('verify/not-found', 404);
+    const name = (db.user(auth.uid) || {}).name || (auth.provider === 'anonymous' ? 'אורח' : 'משתמש');
+    try {
+      if (p === '/verify/fp/options') return json(webauthnOptions(sql, auth, url, row.id, name));
+      if (p === '/verify/fp/register') {
+        await webauthnRegister(sql, auth, url, body);
+        return json(webauthnOptions(sql, auth, url, row.id, name)); // עכשיו get — חתימה אמיתית
+      }
+      if (p === '/verify/fp/assert') {
+        const r = await webauthnAssert(sql, auth, url, body);
+        if (r.ref !== row.id) return err('verify/fp-failed');
+        sql.exec(`UPDATE face_verif SET fp = ? WHERE id = ?`, now, row.id);
+        return json({ ok: true });
+      }
+    } catch (e) { return json({ error: { code: 'verify/fp-failed', message: String(e.message || e) } }, 400); }
+    return err('verify/not-found', 404);
   }
 
   if (p === '/verify/submit' && request.method === 'POST') {
@@ -111,12 +138,12 @@ export async function handleVerify(db, request, p, bearer) {
   if (p === '/verify/admin/check') return json({ admin: true });
 
   if (p === '/verify/admin/list') {
-    const rows = sql.exec(`SELECT id, uid, steps, submitted, frames FROM face_verif WHERE status = 'pending' ORDER BY submitted ASC LIMIT 100`).toArray();
+    const rows = sql.exec(`SELECT id, uid, steps, submitted, frames, fp FROM face_verif WHERE status = 'pending' ORDER BY submitted ASC LIMIT 100`).toArray();
     return json({
       items: rows.map(r => {
         const u = db.user(r.uid) || {};
         const profile = db.readRaw(`website/users/${r.uid}/profile`);
-        return { id: r.id, uid: r.uid, submitted: r.submitted, frames: JSON.parse(r.frames || '[]'), account: { name: u.name || null, photo: u.photo || null, created: u.created || null }, profile: profile || null };
+        return { id: r.id, uid: r.uid, submitted: r.submitted, frames: JSON.parse(r.frames || '[]'), fingerprint: !!r.fp, account: { name: u.name || null, photo: u.photo || null, created: u.created || null, guest: u.provider === 'anonymous' }, profile: profile || null };
       })
     });
   }

@@ -133,7 +133,9 @@ async function loadVerify() {
     const pics = profileImages(it.profile);
     if (it.account.photo && !pics.includes(it.account.photo)) pics.unshift(it.account.photo);
     const c = document.createElement('div'); c.className = 'card';
-    c.innerHTML = `<div class="row"><strong style="font-size:17px">${esc(name)}</strong><span class="muted">נשלח ${new Date(it.submitted).toLocaleString('he-IL')}</span></div>
+    c.innerHTML = `<div class="row"><strong style="font-size:17px">${esc(name)}</strong><span class="muted">נשלח ${new Date(it.submitted).toLocaleString('he-IL')}</span>
+        ${it.fingerprint ? '<span class="pill approved" title="המכשיר חתם על אתגר מהשרת אחרי טביעת אצבע / Face ID">☝︎ טביעת אצבע אומתה</span>' : '<span class="pill draft">בלי טביעת אצבע</span>'}
+        ${it.account.guest ? '<span class="pill hidden">אורח</span>' : ''}</div>
       <div class="muted" style="margin-top:8px">תמונות הפרופיל:</div>
       <div class="frames profile">${pics.length ? pics.map(p => `<figure><img src="${esc(p)}" alt=""></figure>`).join('') : '<span class="muted">אין תמונות פרופיל — אי אפשר להשוות</span>'}</div>
       <div class="muted">תמונות הסריקה:</div>

@@ -12,7 +12,8 @@ const jpeg = 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8,
 
 ok((await post('/verify/start')).status === 401, 'start without login → 401');
 const anon = await post('/auth/anon');
-ok((await post('/verify/start', {}, anon.body.idToken)).status === 403, 'anonymous user cannot verify');
+const ga = await post('/verify/start', {}, anon.body.idToken);
+ok(ga.status === 200 && ga.body.steps.length === 4, 'guest can start a verification', ga);
 
 const su = await post('/auth/signup', { email: `v${Date.now()}@example.com`, password: 'secret123' });
 const tok = su.body.idToken;

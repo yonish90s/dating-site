@@ -135,7 +135,7 @@ export async function openFaceVerify() {
     btn.onclick = action || close;
   };
   const errText = code => ({
-    signin: 'צריך להתחבר לחשבון כדי לעבור אימות.',
+    signin: 'צריך להיכנס לאתר (אפשר גם כאורח) כדי לעבור אימות.',
     'verify/sign-in-required': 'צריך להתחבר עם אימייל או Google (לא כאורח).',
     'verify/too-many-requests': 'יותר מדי ניסיונות. נסה שוב בעוד שעה.',
     'verify/expired': 'עבר יותר מדי זמן. נסה שוב.',
@@ -144,8 +144,9 @@ export async function openFaceVerify() {
   })[code] || 'משהו השתבש. נסה שוב.';
 
   // ---- מצב נוכחי מהשרת ----
+  // גם אורחים יכולים להתאמת (התג נשמר על החשבון, וגם אם יירשמו אחר כך — אותו חשבון)
   const s = getState();
-  if (!s || !s.user || s.user.isAnonymous) return finish('צריך להתחבר', errText(s && s.user ? 'verify/sign-in-required' : 'signin'));
+  if (!s || !s.user) return finish('צריך להיכנס לאתר', errText('signin'));
   let start;
   try {
     const st = await api('/verify/status');
@@ -310,19 +311,70 @@ export async function openFaceVerify() {
       else if (blinkClosed && b < 0.25) {
         phase = 'send';
         ring.setAttribute('class', 'fv-ring ok');
-        submit();
+        cancelAnimationFrame(raf);
+        fingerprintThenSubmit();
       }
     }
   };
   raf = requestAnimationFrame(tick);
 
-  async function submit() {
+  // ---- טביעת אצבע / Face ID של המכשיר (WebAuthn) ----
+  // המכשיר חותם על אתגר מהשרת, והשרת בודק את החתימה — זה לא משהו שהדפדפן יכול לזייף.
+  // כל קריאה ל-WebAuthn מופעלת מלחיצה (Safari דורש לחיצה של המשתמש).
+  const skip = el('button', 'fv-btn'); skip.textContent = 'דלג על טביעת אצבע'; skip.style.borderColor = 'transparent'; skip.style.color = '#999';
+  card.insertBefore(skip, note);
+  const bin = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), c => c.charCodeAt(0));
+  const b64u = buf => { const u = new Uint8Array(buf); let x = ''; for (let i = 0; i < u.length; i++) x += String.fromCharCode(u[i]); return btoa(x).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const toPK = o => {
+    const pk = { ...o.publicKey, challenge: bin(o.publicKey.challenge) };
+    if (pk.user) pk.user = { ...pk.user, id: bin(pk.user.id) };
+    if (pk.allowCredentials) pk.allowCredentials = pk.allowCredentials.map(c => ({ ...c, id: bin(c.id) }));
+    return pk;
+  };
+  async function fingerprintThenSubmit() {
+    let supported = false;
+    try { supported = !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) {}
+    if (!supported || closed) return submit(false);
+    if (stream) { stream.getTracks().forEach(tr => tr.stop()); stream = null; }
+    let opts;
+    try { opts = await api('/verify/fp/options', { ref: start.id }); } catch (e) { return submit(false); }
+    const ask = (t, sub2, label) => {
+      say(t, sub2, 'neutral');
+      btn.innerHTML = '<span aria-hidden="true">☝︎</span> ' + label; btn.className = 'fv-btn gold'; btn.style.display = 'block'; btn.disabled = false;
+      skip.style.display = 'block';
+    };
+    skip.onclick = () => { skip.style.display = 'none'; submit(false); };
+    ask('אישור בטביעת אצבע', 'אשר עם טביעת האצבע או Face ID של המכשיר — זה מחזק את האימות', 'אימות בטביעת אצבע');
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        if (opts.mode === 'create') {
+          const c = await navigator.credentials.create({ publicKey: toPK(opts) });
+          opts = await api('/verify/fp/register', { ref: start.id, id: c.id, clientDataJSON: b64u(c.response.clientDataJSON), attestationObject: b64u(c.response.attestationObject) });
+          // עכשיו המכשיר צריך לחתום (פעם שנייה) — כפתור נוסף כי Safari דורש לחיצה לכל פעולה
+          ask('עוד אישור אחד', 'המכשיר שמר מפתח. אשר פעם נוספת כדי לחתום עליו', 'אישור');
+          return;
+        }
+        const a = await navigator.credentials.get({ publicKey: toPK(opts) });
+        await api('/verify/fp/assert', { ref: start.id, id: a.id, clientDataJSON: b64u(a.response.clientDataJSON), authenticatorData: b64u(a.response.authenticatorData), signature: b64u(a.response.signature) });
+        skip.style.display = 'none';
+        submit(true);
+      } catch (e) {
+        btn.disabled = false;
+        say('טביעת האצבע לא אושרה', 'אפשר לנסות שוב או לדלג — הסריקה עדיין תישלח לבדיקה', '');
+        try { opts = await api('/verify/fp/options', { ref: start.id }); } catch (x) {}
+      }
+    };
+  }
+
+  async function submit(withFp) {
+    skip.style.display = 'none';
     cancelAnimationFrame(raf);
     say('שולח לבדיקה…', '', 'neutral');
     try {
       await api('/verify/submit', { id: start.id, frames });
       check.style.display = 'flex';
-      finish('הסריקה הושלמה ✓', 'התמונות נשלחו לבדיקת מנהל האתר. התג "מאומת" יופיע בפרופיל שלך אחרי האישור.', 'ok', 'המשך לאתר');
+      finish(withFp ? 'הסריקה וטביעת האצבע הושלמו ✓' : 'הסריקה הושלמה ✓', 'התמונות נשלחו לבדיקת מנהל האתר. התג "מאומת" יופיע בפרופיל שלך אחרי האישור.', 'ok', 'המשך לאתר');
     } catch (e) {
       finish('האימות לא נשלח', errText(e.code), '', 'נסה שוב', () => { close(); setTimeout(openFaceVerify, 50); });
     }

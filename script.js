@@ -20659,7 +20659,10 @@ async function dmStartVoice() {
         const now = Date.now();
         const myName = dmName();
         try {
-          await push(ref(db, `${dmBase(convId)}/messages`), { from: curU.uid, fromName: myName, text: '', audio: dataUrl, audioDur: durSec, timestamp: now });
+          const encAudio = await dmE2EE.seal(convId, otherUid, { audio: dataUrl, audioDur: durSec });
+          await push(ref(db, `${dmBase(convId)}/messages`), encAudio
+            ? { from: curU.uid, fromName: myName, text: '', enc: encAudio, audioDur: durSec, timestamp: now }
+            : { from: curU.uid, fromName: myName, text: '', audio: dataUrl, audioDur: durSec, timestamp: now });
           if (typeof trackEvent === 'function') trackEvent('dm_send');
           const last = '🎤 הודעה קולית';
           if (dmIsGroup(convId)) { await dsGroupTouch(convId, `${myName}: ${last}`); return; }
@@ -20866,7 +20869,8 @@ async function dmShowLoadingThread(name) {
 const dmE2EE = (() => {
   const sharedCache = new Map();
   let publishedUid = '';
-  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  // בחלקים — תמונות והקלטות גדולות מדי ל-String.fromCharCode(...all)
+  const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   async function ensureMyKeys() {
     const u = typeof auth !== 'undefined' && auth.currentUser;
@@ -20919,7 +20923,33 @@ const dmE2EE = (() => {
       return new TextDecoder().decode(pt);
     } catch (e) { return '🔒 הודעה מוצפנת (מפתח שונה במכשיר זה)'; }
   }
-  return { ensureMyKeys, getSharedKey, encrypt, decrypt };
+  // גרסה 2: מצפינים אובייקט שלם — טקסט, תמונה, הקלטה או PDF (לא רק טקסט)
+  const SEALED = ['text', 'img', 'audio', 'audioDur', 'pdfData', 'pdfName'];
+  async function seal(convId, otherUid, obj) {
+    try {
+      const key = await getSharedKey(convId, otherUid);
+      if (!key) return null;
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+      return { v: 2, iv: b64(iv), ct: b64(ct) };
+    } catch (e) { return null; }
+  }
+  // מפענח הודעה מוצפנת ומעתיק את התוכן לתוך m (כדי שההצגה הרגילה תעבוד)
+  const openCache = new Map(); // כל עדכון בשיחה מגיע מחדש — לא מפענחים שוב תמונות שכבר פוענחו
+  async function open(convId, otherUid, m) {
+    const enc = m.enc;
+    const ck = convId + '|' + enc.iv;
+    let obj = openCache.get(ck);
+    if (!obj) {
+      const txt = await decrypt(convId, otherUid, enc);
+      if (enc.v === 2) { try { obj = JSON.parse(txt); } catch (e) {} }
+      if (!obj || typeof obj !== 'object') obj = { text: txt };
+      else if (txt.startsWith('🔒')) obj = { text: txt };
+      if (!String(obj.text || '').startsWith('🔒')) openCache.set(ck, obj);
+    }
+    for (const k of SEALED) if (obj[k] !== undefined) m[k] = obj[k];
+  }
+  return { ensureMyKeys, getSharedKey, encrypt, decrypt, seal, open };
 })();
 try { onAuthStateChanged(auth, u => { if (u) dmE2EE.ensureMyKeys().catch(() => {}); }); } catch (e) {}
 
@@ -21024,7 +21054,7 @@ async function dmOpenConv(convId, otherUid, otherName, prefill, refObj) {
     const list = Object.entries(val).map(([id, m]) => Object.assign({ _id: id }, m)).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
     await Promise.all(list.map(async m => {
       if (m && m.enc && m.enc.iv && m.enc.ct && !m._dec) {
-        m.text = await dmE2EE.decrypt(convId, otherUid, m.enc);
+        await dmE2EE.open(convId, otherUid, m);
         m._dec = true;
       }
     }));
@@ -21537,7 +21567,10 @@ async function dmSendCurrent() {
   const myName = dmName();
   try {
     for (let k = 0; k < imgs.length; k++) {
-      await push(ref(db, `${dmBase(convId)}/messages`), { from: u.uid, fromName: myName, text: '', img: imgs[k], timestamp: now + k });
+      const encImg = await dmE2EE.seal(convId, otherUid, { img: imgs[k] });
+      await push(ref(db, `${dmBase(convId)}/messages`), encImg
+        ? { from: u.uid, fromName: myName, text: '', enc: encImg, timestamp: now + k }
+        : { from: u.uid, fromName: myName, text: '', img: imgs[k], timestamp: now + k });
     }
     let sentEnc = false;
     if (text || refObj) {
@@ -21610,12 +21643,15 @@ function dmPickPdf() {
       const extraText = txtEl ? txtEl.value.trim() : '';
       if (txtEl && extraText) { txtEl.value = ''; dmAutoGrow(txtEl); }
       try {
-        await push(ref(db, `${dmBase(convId)}/messages`), {
-          from: u.uid, fromName: myName, text: extraText, pdfData, pdfName, timestamp: now
-        });
-        if (dmIsGroup(convId)) { await dsGroupTouch(convId, `${myName}: 📄 ${pdfName}`); return; }
-        await update(ref(db, `website/user_dms/${u.uid}/${convId}`), { otherUid, otherName, lastText: '📄 ' + pdfName, lastTime: now, unread: false });
-        await update(ref(db, `website/user_dms/${otherUid}/${convId}`), { otherUid: u.uid, otherName: myName, lastText: '📄 ' + pdfName, lastTime: now, unread: true });
+        // מוצפן כשאפשר (עד ~1MB — מעבר לזה רשומה מוצפנת גדולה מדי למסד, ונשלח כרגיל)
+        const encPdf = pdfData.length <= 1400000 ? await dmE2EE.seal(convId, otherUid, { text: extraText, pdfData, pdfName }) : null;
+        await push(ref(db, `${dmBase(convId)}/messages`), encPdf
+          ? { from: u.uid, fromName: myName, text: '', enc: encPdf, timestamp: now }
+          : { from: u.uid, fromName: myName, text: extraText, pdfData, pdfName, timestamp: now });
+        const lastPdf = encPdf ? '📄 קובץ' : '📄 ' + pdfName;
+        if (dmIsGroup(convId)) { await dsGroupTouch(convId, `${myName}: ${lastPdf}`); return; }
+        await update(ref(db, `website/user_dms/${u.uid}/${convId}`), { otherUid, otherName, lastText: lastPdf, lastTime: now, unread: false });
+        await update(ref(db, `website/user_dms/${otherUid}/${convId}`), { otherUid: u.uid, otherName: myName, lastText: lastPdf, lastTime: now, unread: true });
       } catch (e) {
         if (typeof showCopyToast === 'function') showCopyToast('שגיאה בשליחת ה-PDF');
       }
