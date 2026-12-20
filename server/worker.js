@@ -65,6 +65,8 @@ export default {
     const url = new URL(request.url);
     const p = url.pathname;
 
+    if (p.startsWith('/verify/')) return dbStub(env).fetch(request); // אימות פנים (server/verify.js)
+
     if (p.startsWith('/db/') || p.startsWith('/auth/')) {
       if (p === '/auth/google/start') return googleStart(url, env);
       if (p === '/auth/google-web' && request.method === 'POST') return googleWeb(request, url, env);

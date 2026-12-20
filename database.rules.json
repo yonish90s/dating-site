@@ -72,6 +72,9 @@
       "verified_users": {
         ".read": true
       },
+      "partner_ads": {
+        ".read": true
+      },
       "admin_uid": {
         ".read": true
       },

@@ -17,7 +17,7 @@ SECURITY = '''/*
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(self), geolocation=(self), payment=()
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(self), payment=()
   Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   X-Robots-Tag: index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1
 '''
