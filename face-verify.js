@@ -338,6 +338,25 @@ document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('[data-face-verify], a[href="#verify-face"]');
   if (t) { e.preventDefault(); openFaceVerify(); }
 });
+// כפתור "סריקת פנים" ליד הכפתור הקיים "שליחת תעודת זהות למנהל" (בכרטיס "אימות ת"ז" בפרופיל).
+// הכרטיס נבנה בקוד הראשי של האתר, לכן מחפשים אותו כשהוא מופיע ומוסיפים לידו כפתור באותו עיצוב.
+function addFaceButtons() {
+  for (const b of document.querySelectorAll('button:not([data-fv-near]), a:not([data-fv-near])')) {
+    if (b.textContent.trim() !== 'שליחת תעודת זהות למנהל') continue;
+    b.setAttribute('data-fv-near', '');
+    const f = document.createElement('button');
+    f.type = 'button';
+    f.className = b.className;
+    f.style.cssText = b.style.cssText;
+    f.textContent = 'סריקת פנים';
+    // עוצרים את הלחיצה כאן, כדי שקוד של הכפתור הקיים (אם מאזין לפי class) לא יפתח את שליחת התעודה
+    f.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openFaceVerify(); });
+    b.insertAdjacentElement('beforebegin', f);
+  }
+}
+let fvPend = 0;
+new MutationObserver(() => { if (!fvPend) fvPend = requestAnimationFrame(() => { fvPend = 0; addFaceButtons(); }); }).observe(document.documentElement, { childList: true, subtree: true });
+
 const fromHash = () => { if (location.hash === '#verify-face') openFaceVerify(); };
 window.addEventListener('hashchange', fromHash);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fromHash); else fromHash();
