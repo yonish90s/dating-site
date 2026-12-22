@@ -59,9 +59,9 @@ def main():
 
     # כללי מטמון לפי קובץ (ב-_headers אין regex כמו ב-vercel.json, אז כותבים כלל לכל קובץ)
     # ב-Cloudflare יש מגבלה של 100 כללים ב-_headers, לכן תיקיית rent (רק תמונות) מקבלת כלל אחד
-    rules = ['/rent/*\n  Cache-Control: ' + IMG + '\n']
+    rules = ['/rent/*\n  Cache-Control: ' + IMG + '\n', '/comics/*.webp\n  Cache-Control: ' + IMG + '\n']
     for rel in sorted(files):
-        if rel.startswith('rent/'):
+        if rel.startswith(('rent/', 'comics/')):
             continue
         low = rel.lower()
         path = '/' + rel.replace(' ', '%20')

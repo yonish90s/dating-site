@@ -732,7 +732,8 @@
     { t: 'בית', key: 'home', go: function () { run('goToHomePage'); } },
     { t: 'במעקב', key: 'feed', go: function () { run('mktFeedOpen'); } },
     { t: 'פגישות', key: 'deals', go: function () { run('meetsOpen'); } },
-    { t: 'אישי', key: 'details', go: function () { run('detailsOpen'); } }
+    { t: 'אישי', key: 'details', go: function () { run('detailsOpen'); } },
+    { t: 'קומיקס', key: 'comics', go: function () { run('comicsOpen'); } }
   ];
   // טאבים למנהל: ניהול מלאי/מכירות (תובנות) ובקשות לאישור
   var ADMIN_TABS = [
