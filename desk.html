@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>השולחן שלי</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16302b;--soft:#5d716b;--bg:#dfe7e1;--card:#f8faf6;--line:#d3ddd5;--lime:#d5ee5e;--coral:#ff7a59;--sky:#a9d8ee;--plum:#553a63;--pine:#1f5a4c;--r:22px}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font:400 15px/1.45 Rubik,system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;padding-bottom:96px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 11px;width:100%;min-width:0;color:var(--ink)}
+main,.top{max-width:1240px;margin:auto;padding:0 18px}
+.top{display:flex;align-items:center;gap:14px;padding-top:20px;padding-bottom:16px}
+.top h1{font-size:22px;font-weight:900}
+.top .find{margin-inline-start:auto;max-width:300px;position:relative;flex:1}
+.res{position:absolute;inset-inline:0;top:46px;background:#fff;border-radius:14px;box-shadow:0 12px 34px #16302b33;z-index:9;overflow:hidden}
+.res button{display:block;width:100%;text-align:start;padding:10px 13px}.res button:hover{background:var(--bg)}
+.g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;grid-auto-flow:dense}
+.c{background:var(--card);border-radius:var(--r);padding:16px;grid-column:span 3;position:relative;overflow:hidden;min-height:150px;display:flex;flex-direction:column;gap:10px}
+.s2{grid-column:span 2}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+.c h2{font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.c h2 small,.mut{color:var(--soft);font-weight:400;font-size:13px}
+.big{font-size:38px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.row>.mut{flex:none}.c .row{flex-wrap:wrap}.c .row>input,.c .row>select{flex:1 1 56px;width:auto}.sp{justify-content:space-between}.end{margin-top:auto}
+.b{background:var(--ink);color:#fff;border-radius:12px;padding:9px 15px;font-weight:500;white-space:nowrap;flex:none}
+.b.l{background:var(--line);color:var(--ink)}.b.y{background:var(--lime);color:var(--ink)}
+.ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--line);flex:none;font-weight:700}
+.x{color:var(--soft);width:30px;height:30px;flex:none;font-size:17px}
+.dark{background:var(--ink);color:#fff}.dark .mut,.dark h2 small{color:#b5c9c1}
+.lime{background:var(--lime)}.sky{background:var(--sky)}.coral{background:var(--coral);color:#2b120b}.coral .mut{color:#5a2415}.plum{background:var(--plum);color:#fff}.plum .mut,.plum h2 small{color:#dccbe5}
+.sky .mut{color:#2c5667}.lime .mut{color:#4b5a1a}
+.flap{display:flex;gap:4px;direction:ltr;justify-content:center}
+.flap i{font:700 clamp(26px,4.6vw,52px)/1.35 Rubik;background:linear-gradient(#28473f 49.5%,#0c1f1b 49.5% 51%,#21403a 51%);border-radius:8px;flex:0 1 54px;text-align:center;font-variant-numeric:tabular-nums}
+.li{display:flex;align-items:center;gap:9px;padding:6px 0;border-top:1px solid var(--line)}
+.li span.t{flex:1;overflow-wrap:anywhere}.li input[type=checkbox]{width:20px;height:20px;accent-color:var(--pine);flex:none}
+.done{text-decoration:line-through;color:var(--soft)}
+.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--pine);border-radius:9px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
+.seats{display:grid;grid-template-columns:repeat(3,1fr) 26px repeat(3,1fr);gap:5px;direction:ltr;text-align:center;font-size:12px;align-items:center}
+.seats button{height:26px;border-radius:7px 7px 4px 4px;background:var(--sky)}.seats button.on{background:var(--coral)}
+.pass{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:32px;font-weight:900}
+.pass svg{width:46px}.pass b:last-child{text-align:end}
+.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cells label{font-size:12px}
+.coral input{background:#ffffff66;border-color:#0000;font-weight:700;padding:6px 8px}
+.stamps{display:flex;flex-wrap:wrap;gap:10px}.stamp{border:2px solid currentColor;border-radius:9px;padding:5px 10px;font-weight:700;font-size:13px;text-align:center;line-height:1.2}
+.stamp:nth-child(3n+1){color:#b5452a;transform:rotate(-4deg)}.stamp:nth-child(3n+2){color:var(--pine);transform:rotate(3deg);border-radius:30px}.stamp:nth-child(3n){color:var(--plum);transform:rotate(-1deg)}
+.stamp small{display:block;font-weight:400}
+.phs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.phs div{position:relative}.phs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block}.phs .x{position:absolute;top:3px;inset-inline-end:3px;background:#fff;border-radius:50%}
+.tabs{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));inset-inline:0;margin:auto;width:max-content;max-width:calc(100% - 20px);background:var(--ink);border-radius:20px;padding:6px;display:flex;gap:2px;z-index:8}
+.tabs button{color:#cfded8;padding:10px 16px;border-radius:15px;font-weight:500}.tabs button.on{background:var(--lime);color:var(--ink)}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.days button{border-radius:13px;padding:7px 12px;text-align:center;flex:none;line-height:1.25;background:var(--bg)}.days button.on{background:var(--ink);color:#fff}
+.days small{display:block}
+.proj{border-radius:18px;padding:14px}.note{text-align:start;width:100%;padding:10px 12px;border-radius:13px}.note.on{background:var(--lime)}.note b{display:block}
+.md{overflow-wrap:anywhere}.md h3{font-size:21px;margin:10px 0 4px}.md ul{padding-inline-start:20px}.md p{margin:6px 0}
+.pay{position:relative;height:50px;border-radius:26px;background:var(--line);touch-action:none;display:grid;place-items:center;color:var(--soft);font-weight:500;overflow:hidden;user-select:none}
+.pay button{position:absolute;inset-inline-start:4px;top:4px;width:42px;height:42px;border-radius:50%;background:var(--coral);font-size:19px;touch-action:none}
+.empty{color:var(--soft);padding:8px 0}
+.gate{max-width:380px;margin:16vh auto;text-align:center;display:grid;gap:14px;padding:20px}
+#toast{position:fixed;bottom:92px;inset-inline:0;margin:auto;width:max-content;max-width:90%;background:var(--ink);color:#fff;padding:10px 17px;border-radius:14px;z-index:20}
+svg text{font-family:Rubik}
+@media(max-width:980px){.c{grid-column:span 6}.s8,.s7,.s5,.s6,.s4{grid-column:span 12}.s2,.c.s3{grid-column:span 6}}
+@media(max-width:560px){main,.top{padding-inline:12px}.g{gap:10px}.c{padding:13px;border-radius:18px}.c.w{grid-column:span 12}.tabs button{padding:10px 11px;font-size:14px}.big{font-size:31px}input,select,textarea{font-size:16px}}
+@media(prefers-reduced-motion:no-preference){.wave{animation:w 7s linear infinite}@keyframes w{to{transform:translateX(-200px)}}}
+</style>
+</head>
+<body>
+<div id="gate" class="gate"><h1>השולחן שלי</h1><p id="gmsg">בודק התחברות…</p><button class="b" id="login" hidden>כניסה עם Google</button></div>
+<div id="app" hidden>
+  <header class="top"><h1>השולחן שלי</h1><div class="find"><input id="q" type="search" placeholder="חיפוש במשימות, בפתקים ובטיול" aria-label="חיפוש"><div class="res" id="res" hidden></div></div></header>
+  <main id="m"></main>
+  <nav class="tabs" id="tabs"></nav>
+</div>
+<div id="toast" role="status" hidden></div>
+<script type="module">
+import { initializeApp } from "/fb/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "/fb/firebase-auth.js";
+import { getDatabase, ref, set, onValue } from "/fb/firebase-database.js";
+const OWNER = 'yoni98321@gmail.com';
+const auth = getAuth(initializeApp({})), db = getDatabase();
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const day = (d = new Date()) => d.toLocaleDateString('en-CA'), num = v => Number(String(v).replace(/,/g, '')) || 0;
+const fmt = (n, d = 2) => Number(n).toLocaleString('he-IL', { maximumFractionDigits: d }), uidGen = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const toast = t => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2400); };
+
+// ---------- נתונים: נשמרים בחשבון (users/<uid>/desk, קריאה לבעלים בלבד). תמונות והקלטות נשמרות רק במכשיר ----------
+const blank = () => ({ t: 0, city: { name: 'תל אביב', lat: 32.08, lon: 34.78 }, pack: [], bag: { w: 0, max: 23 }, cur: { a: 'EUR', b: 'ILS', v: 100 }, cnt: { n: 0, name: 'מונה' }, mood: {}, stamps: [], clock: 'America/New_York', focus: 25,
+  trip: { from: '', to: '', flight: '', board: '', gate: '', seat: '', stops: [], items: [], budget: 0 }, projects: [], notes: [], biz: { name: 'הכנסות', rows: [], parts: [] }, bills: [] });
+let S = blank(), me = null, saveT = 0, tab = 'day', selDay = day(), selNote = '', q = '', range = 12, W = null, sea = null, rates = {}, split = { sum: '', n: 2, tip: 10 }, focusEnd = 0, heading = null, rec = null, media = [];
+const write = async () => { clearTimeout(saveT); saveT = 0; try { await set(ref(db, `website/users/${me.uid}/desk`), JSON.stringify(S)); } catch (e) { console.error(e); toast('השמירה לא הצליחה. נסו שוב'); } };
+const save = (r = true) => { S.t = Date.now(); clearTimeout(saveT); saveT = setTimeout(write, 500); if (r) render(); };
+addEventListener('visibilitychange', () => { if (document.hidden && saveT) write(); });
+
+const idb = () => new Promise((ok, no) => { const r = indexedDB.open('desk', 1); r.onupgradeneeded = () => r.result.createObjectStore('m', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const mdb = async (mode, f) => { const d = await idb(); return new Promise((ok, no) => { const r = f(d.transaction('m', mode).objectStore('m')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
+const mediaLoad = async () => { try { media.forEach(m => URL.revokeObjectURL(m.url)); media = (await mdb('readonly', s => s.getAll())).map(m => ({ ...m, url: URL.createObjectURL(m.blob) })).sort((a, b) => b.id.localeCompare(a.id)); } catch (e) { media = []; } soft(); };
+const mediaAdd = async (kind, blob) => { try { await mdb('readwrite', s => s.put({ id: uidGen(), kind, blob })); } catch (e) { toast('אין מקום לשמור במכשיר'); } mediaLoad(); };
+
+// ---------- מזג אוויר, ים ושערי מטבע ----------
+const getJ = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
+async function weather() {
+  const { lat, lon } = S.city, k = `latitude=${lat}&longitude=${lon}&timezone=auto`; W = sea = null;
+  await Promise.all([
+    getJ(`https://api.open-meteo.com/v1/forecast?${k}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max`).then(j => W = j).catch(() => W = 'err'),
+    getJ(`https://marine-api.open-meteo.com/v1/marine?${k}&current=wave_height,wave_period`).then(j => sea = j.current).catch(() => sea = 'err')]);
+  soft();
+}
+async function rate() { const { a, b } = S.cur, k = a + b; if (rates[k]) return; if (a === b) { rates[k] = 1; return soft(); } try { rates[k] = (await getJ(`https://api.frankfurter.dev/v1/latest?base=${a}&symbols=${b}`)).rates[b]; } catch (e) { rates[k] = 'err'; } soft(); }
+const geo = async n => { const r = ((await getJ(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&name=${encodeURIComponent(n)}`)).results || [])[0]; if (!r) throw new Error('none'); return { name: r.name, lat: r.latitude, lon: r.longitude }; };
+const sky = c => c === 0 ? 'בהיר' : c < 3 ? 'מעונן חלקית' : c === 3 ? 'מעונן' : c < 50 ? 'ערפל' : c < 68 || (c > 79 && c < 83) ? 'גשם' : c < 80 || c === 85 || c === 86 ? 'שלג' : 'סופת רעמים';
+const skyIcon = c => c < 3 ? '<circle cx="32" cy="32" r="14" fill="#ffc93c"/><g stroke="#ffc93c" stroke-width="5" stroke-linecap="round"><path d="M32 6v5M32 53v5M6 32h5M53 32h5M14 14l3 3M47 47l3 3M50 14l-3 3M17 47l-3 3"/></g>' : '<path d="M18 46a12 12 0 0 1 1-24 16 16 0 0 1 30 5 10 10 0 0 1-1 19z" fill="#fff" stroke="#16302b" stroke-width="3"/>' + (c > 50 ? '<path d="M22 52l-3 7M33 52l-3 7M44 52l-3 7" stroke="#2c7da0" stroke-width="4" stroke-linecap="round"/>' : '');
+function bring() { if (!W || W === 'err') return []; const d = W.daily, o = []; if (d.precipitation_probability_max[0] >= 40) o.push('מטרייה'); if (d.uv_index_max[0] >= 6) o.push('קרם הגנה', 'כובע'); if (d.temperature_2m_min[0] < 13) o.push('מעיל'); if (d.temperature_2m_max[0] > 29) o.push('בקבוק מים'); return o.length ? o : ['שום דבר מיוחד']; }
+const WORDS = [['Hola', 'es-ES', 'ספרדית', 'שלום'], ['Obrigado', 'pt-PT', 'פורטוגזית', 'תודה'], ['Hoi', 'nl-NL', 'הולנדית', 'היי'], ['Grazie', 'it-IT', 'איטלקית', 'תודה'], ['Bonjour', 'fr-FR', 'צרפתית', 'בוקר טוב'], ['Danke', 'de-DE', 'גרמנית', 'תודה'], ['Kalimera', 'el-GR', 'יוונית', 'בוקר טוב'], ['Tack', 'sv-SE', 'שוודית', 'תודה'], ['Merhaba', 'tr-TR', 'טורקית', 'שלום'], ['Děkuji', 'cs-CZ', 'צ׳כית', 'תודה']];
+let wi = Math.floor(Date.now() / 864e5) % WORDS.length;
+const CUR = ['ILS', 'USD', 'EUR', 'GBP', 'JPY', 'CHF', 'THB', 'TRY', 'PLN', 'CZK', 'HUF', 'ZAR', 'AUD', 'CAD'];
+const ZONES = [['America/New_York', 'ניו יורק'], ['America/Los_Angeles', 'לוס אנג׳לס'], ['Europe/London', 'לונדון'], ['Europe/Amsterdam', 'אמסטרדם'], ['Asia/Shanghai', 'שנגחאי'], ['Asia/Tokyo', 'טוקיו'], ['Asia/Bangkok', 'בנגקוק'], ['Australia/Sydney', 'סידני']];
+const MOODS = ['קשה', 'ככה ככה', 'בסדר', 'טוב', 'מצוין'];
+const opt = (l, v) => l.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${a}"${String(a) === String(v) ? ' selected' : ''}>${b}</option>`; }).join('');
+const add = (a, ph, extra = '') => `<form class="row" data-f="${a}">${extra}<input name="x" placeholder="${ph}" aria-label="${ph}" required maxlength="120"><button class="ic" aria-label="הוספה">+</button></form>`;
+const del = (a, i) => `<button class="x" data-a="${a}" data-i="${i}" aria-label="מחיקה">×</button>`;
+
+const V = {};
+V.day = () => {
+  const c = W && W !== 'err' ? W.current : null, wave = sea && sea !== 'err' ? sea.wave_height : null, r = rates[S.cur.a + S.cur.b], mood = S.mood[day()], h = Math.min(34, (wave || 0) * 14 + 5), w = WORDS[wi];
+  const wv = (y, a) => 'M0 ' + y + Array.from({ length: 6 }, (_, i) => ` q50 ${-a} 100 0 t100 0`).join('') + ' V130 H0z', each = num(split.sum) * (1 + split.tip / 100) / split.n;
+  const pd = S.pack.filter(p => p.d).length, ph = media.filter(m => m.kind === 'photo'), vo = media.filter(m => m.kind === 'voice');
+  return `<div class="g">
+  <section class="c dark w s5"><div class="flap" id="flap"></div><div class="row sp end"><span>${new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}</span><span class="mut">${S.projects.flatMap(p => p.tasks).filter(t => !t.d).length} משימות פתוחות</span></div></section>
+  <section class="c sky w s4" style="padding-bottom:70px"><h2>מצב הים <small class="mut">${esc(S.city.name)}</small></h2><div class="big">${wave != null ? fmt(wave, 1) + ' מ׳' : sea ? '—' : '…'}</div><span class="mut">${wave != null ? (wave < .5 ? 'ים שקט' : wave < 1.2 ? 'גלים נוחים' : 'גלים גבוהים') + (sea.wave_period ? `, כל ${fmt(sea.wave_period, 0)} שניות` : '') : sea ? 'אין נתוני ים לעיר הזאת' : 'טוען'}</span>
+    <svg viewBox="0 0 400 130" preserveAspectRatio="none" style="position:absolute;inset:auto 0 0;width:100%;height:74px" aria-hidden="true"><path class="wave" d="${wv(60, h)}" fill="#4fa9cf"/><path class="wave" style="animation-duration:11s" d="${wv(82, h * .8)}" fill="#1f7ba6"/></svg></section>
+  <section class="c lime"><div class="row sp"><div class="big">${c ? Math.round(c.temperature_2m) + '°' : W ? '—' : '…'}</div><svg viewBox="0 0 64 64" width="58" aria-hidden="true">${c ? skyIcon(c.weather_code) : ''}</svg></div><span>${c ? `${sky(c.weather_code)}, רוח ${Math.round(c.wind_speed_10m)} קמ״ש` : W ? 'אין חיבור למזג האוויר' : 'טוען'}</span><form class="row end" data-f="city"><input name="x" value="${esc(S.city.name)}" aria-label="עיר" required><button class="b">עדכון</button></form></section>
+
+  <section class="c w s4"><h2>רשימת אריזה <small>${pd} מתוך ${S.pack.length}</small></h2><div>${S.pack.map((p, i) => `<div class="li"><input type="checkbox" data-c="pack" data-i="${i}" aria-label="${esc(p.x)}"${p.d ? ' checked' : ''}><span class="t${p.d ? ' done' : ''}">${esc(p.x)}</span>${del('packDel', i)}</div>`).join('') || '<p class="empty">מה לוקחים? הוסיפו פריט ראשון.</p>'}</div><div class="end">${add('pack', 'פריט')}</div></section>
+  <section class="c"><h2>משקל מזוודה</h2><div class="big">${fmt(S.bag.w, 1)} <small style="font-size:15px">ק״ג</small></div><div class="bar"><i style="width:${Math.min(100, S.bag.w / S.bag.max * 100)}%${S.bag.w > S.bag.max ? ';background:var(--coral)' : ''}"></i></div><div class="row end"><input type="number" step="0.1" min="0" data-n="bag.w" value="${S.bag.w}" aria-label="משקל"><span class="mut">מתוך</span><input type="number" min="1" data-n="bag.max" value="${S.bag.max}" aria-label="מותר"></div></section>
+  <section class="c w s5"><h2>המרת מטבע <small>${r && r !== 'err' ? `1 ${S.cur.a} = ${fmt(r, 4)} ${S.cur.b}` : ''}</small></h2><div class="row"><input type="number" min="0" step="any" data-n="cur.v" value="${S.cur.v}" aria-label="סכום"><select data-s="cur.a" aria-label="ממטבע">${opt(CUR, S.cur.a)}</select><button class="ic" data-a="swap" aria-label="החלפת כיוון">⇄</button><select data-s="cur.b" aria-label="למטבע">${opt(CUR, S.cur.b)}</select></div><div class="big end">${r === 'err' ? '—' : r ? fmt(S.cur.v * r) + ' ' + S.cur.b : '…'}</div><span class="mut">${r === 'err' ? 'השער לא זמין כרגע' : 'שער יומי של הבנק המרכזי האירופי'}</span></section>
+
+  <section class="c dark"><h2>מצב ריכוז</h2><div class="big" id="foc">${focusEnd ? '' : String(S.focus).padStart(2, '0') + ':00'}</div><div class="row end">${focusEnd ? '' : `<select data-s="focus" aria-label="דקות">${opt([[15, '15 דק׳'], [25, '25 דק׳'], [45, '45 דק׳'], [60, '60 דק׳']], S.focus)}</select>`}<button class="b y" data-a="focus">${focusEnd ? 'עצירה' : 'התחלה'}</button></div></section>
+  <section class="c"><h2>מילה להיום <small>${w[2]}</small></h2><div class="big" dir="ltr" style="text-align:right;font-size:31px">${w[0]}</div><span class="mut">${w[3]}</span><div class="row end"><button class="b" data-a="say">השמעה</button><button class="b l" data-a="word">מילה אחרת</button></div></section>
+  <section class="c"><h2>להביא היום</h2>${bring().map(b => `<b>${b}</b>`).join('') || '<span class="mut">לפי מזג האוויר</span>'}</section>
+  <section class="c sky"><h2><input data-t="cnt.name" value="${esc(S.cnt.name)}" aria-label="שם המונה" style="background:#ffffff80;border:0"></h2><div class="row sp end"><button class="ic" data-a="dec" aria-label="פחות">−</button><div class="big">${S.cnt.n}</div><button class="ic" data-a="inc" aria-label="עוד">+</button></div></section>
+
+  <section class="c w s6 plum"><h2>איך היה היום? <small>${mood != null ? MOODS[mood] : 'עוד לא סימנת'}</small></h2><input type="range" min="0" max="4" value="${mood ?? 2}" data-mood aria-label="מצב רוח" style="accent-color:var(--lime)"><div class="row end" style="align-items:flex-end;height:54px;gap:5px" aria-label="14 הימים האחרונים">${Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); const v = S.mood[day(d)]; return `<i title="${day(d)}" style="flex:1;border-radius:5px;height:${v == null ? 4 : 14 + v * 10}px;background:${v == null ? '#ffffff30' : 'var(--lime)'}"></i>`; }).join('')}</div></section>
+  <section class="c w s6"><h2>חלוקת חשבון</h2><div class="row"><input type="number" min="0" step="any" id="spsum" value="${esc(split.sum)}" placeholder="סכום" aria-label="סכום"><input type="number" min="1" id="spn" value="${split.n}" aria-label="סועדים" style="max-width:80px"><span class="mut">סועדים</span></div><div class="row">${[0, 10, 12, 15].map(t => `<button class="b${split.tip === t ? '' : ' l'}" data-a="tip" data-i="${t}">${t}%</button>`).join('')}<span class="mut">טיפ</span></div><div class="row sp end"><span class="mut">לכל אחד</span><b class="big" id="speach">${fmt(each)}</b></div></section>
+
+  <section class="c"><h2>מצפן</h2><svg viewBox="0 0 120 120" width="112" style="margin:auto"><circle cx="60" cy="60" r="54" fill="#fff"/><g id="ndl" style="transform-origin:60px 60px;transform:rotate(${-(heading || 0)}deg)"><path d="M60 18l9 42h-18z" fill="#ff7a59"/><path d="M60 102l9-42h-18z" fill="#16302b"/><text x="60" y="15" text-anchor="middle" font-size="11" font-weight="700">N</text></g></svg><button class="b l" data-a="compass">${heading == null ? 'הפעלה בטלפון' : 'פעיל'}</button></section>
+  <section class="c"><h2>שעון עולם</h2><svg viewBox="0 0 120 120" width="112" style="margin:auto"><circle cx="60" cy="60" r="54" fill="#fff"/>${Array.from({ length: 12 }, (_, i) => `<path d="M60 10v7" stroke="#16302b" stroke-width="2.5" transform="rotate(${i * 30} 60 60)"/>`).join('')}<path id="hh" d="M60 62V34" stroke="#16302b" stroke-width="6" stroke-linecap="round"/><path id="mm" d="M60 62V22" stroke="#16302b" stroke-width="4" stroke-linecap="round"/><path id="ss" d="M60 66V20" stroke="#ff7a59" stroke-width="2"/></svg><select data-s="clock" aria-label="עיר">${opt(ZONES, S.clock)}</select></section>
+  <section class="c w s6"><h2>הקלטות <small>במכשיר הזה</small></h2><div>${vo.map(m => `<div class="li"><audio controls src="${m.url}" style="flex:1;min-width:0;height:36px"></audio>${del('mdel', m.id)}</div>`).join('') || '<p class="empty">עוד אין הקלטות.</p>'}</div><button class="b end" data-a="rec" style="align-self:start">${rec ? 'עצירה ושמירה' : 'הקלטה חדשה'}</button></section>
+
+  <section class="c w s7"><h2>תמונות <small>במכשיר הזה</small></h2><div class="phs">${ph.map(m => `<div><img src="${m.url}" alt="">${del('mdel', m.id)}</div>`).join('')}</div>${ph.length ? '' : '<p class="empty">עוד אין תמונות.</p>'}<label class="b end" style="align-self:start;cursor:pointer">הוספת תמונות<input type="file" accept="image/*" multiple id="phin" style="position:absolute;opacity:0;width:1px;height:1px"></label></section>
+  <section class="c w s5"><h2>דרכון <small>${S.stamps.length} מקומות</small></h2><div class="stamps">${S.stamps.map((s, i) => `<button class="stamp" data-a="stampDel" data-i="${i}" title="לחיצה מוחקת">${esc(s.x)}<small>${esc(s.d)}</small></button>`).join('') || '<p class="empty">איפה כבר היית?</p>'}</div><div class="end">${add('stamp', 'עיר או מדינה')}</div></section></div>`;
+};
+
+V.trip = () => {
+  const T = S.trip, days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; }); const all = [...new Set([...days.map(d => day(d)), ...T.items.map(i => i.d)])].sort();
+  const it = T.items.filter(i => i.d === selDay).sort((a, b) => a.h.localeCompare(b.h)), spent = T.items.reduce((a, i) => a + num(i.c), 0);
+  const P = T.stops, xs = P.map(p => p.lon), ys = P.map(p => p.lat), k = Math.cos((ys[0] || 0) * Math.PI / 180), dx = (Math.max(...xs) - Math.min(...xs)) * k || .01, dy = Math.max(...ys) - Math.min(...ys) || .01, sc = Math.min(230 / dx, 300 / dy), pt = p => [180 + ((p.lon - (Math.max(...xs) + Math.min(...xs)) / 2) * k) * sc, 200 - (p.lat - (Math.max(...ys) + Math.min(...ys)) / 2) * sc];
+  const inp = (k, l, ph = '') => `<label>${l}<input data-t="trip.${k}" value="${esc(T[k])}" placeholder="${ph}" maxlength="12"></label>`;
+  return `<div class="g"><section class="c coral w s7"><h2>כרטיס טיסה <input data-t="trip.flight" value="${esc(T.flight)}" placeholder="מס׳ טיסה" aria-label="מספר טיסה" style="max-width:120px"></h2>
+    <div class="pass"><b>${esc(T.from || 'מוצא').toUpperCase()}</b><svg viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M45 12H4M12 4l-8 8 8 8"/></svg><b>${esc(T.to || 'יעד').toUpperCase()}</b></div>
+    <div class="cells">${inp('from', 'מאיפה', 'TLV')}${inp('to', 'לאן', 'LIS')}${inp('board', 'עלייה למטוס', '20:55')}${inp('gate', 'שער', 'A12')}${inp('seat', 'מושב', '13F')}</div></section>
+  <section class="c w s5"><h2>בחירת מושב <small>${esc(T.seat || 'לא נבחר')}</small></h2><div class="seats">${['A', 'B', 'C', '', 'D', 'E', 'F'].map(x => `<span>${x}</span>`).join('')}${[11, 12, 13, 14, 15].map(n => ['A', 'B', 'C', '', 'D', 'E', 'F'].map(x => x ? `<button data-a="seat" data-i="${n + x}" aria-label="מושב ${n + x}" class="${T.seat === n + x ? 'on' : ''}"></button>` : `<span>${n}</span>`).join('')).join('')}</div><span class="mut">לתזכורת בלבד, לא מזמין מושב בחברת התעופה.</span></section>
+  <section class="c w s7"><h2>מסלול היום <small>${new Date(selDay + 'T12:00').toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}</small></h2><div class="days">${all.map(d => { const o = new Date(d + 'T12:00'); return `<button data-a="day" data-i="${d}" class="${d === selDay ? 'on' : ''}"><small>${o.toLocaleDateString('he-IL', { weekday: 'short' })}</small><b>${o.getDate()}</b>${T.items.some(i => i.d === d) ? ' •' : ''}</button>`; }).join('')}</div>
+    <div>${it.map(i => `<div class="li"><span class="mut" style="width:46px">${esc(i.h)}</span><span class="t"><b>${esc(i.x)}</b></span><span class="mut">${i.c ? '₪' + fmt(i.c) : ''}</span>${del('itemDel', i.id)}</div>`).join('') || '<p class="empty">היום הזה פנוי. הוסיפו תחנה ראשונה.</p>'}</div>
+    <form class="row end" data-f="item" style="flex-wrap:wrap"><input type="time" name="h" value="09:00" aria-label="שעה" style="flex:1 1 96px"><input name="x" placeholder="מה עושים?" aria-label="מה עושים" required style="flex:3 1 150px"><input type="number" name="c" min="0" step="any" placeholder="₪" aria-label="עלות" style="flex:1 1 70px"><button class="b">הוספה</button></form>
+    <div class="row sp"><span class="mut">הוצאות: ₪${fmt(spent)}${T.budget ? `, נשארו ₪${fmt(T.budget - spent)}` : ''}</span><label class="row mut">תקציב<input type="number" min="0" data-n="trip.budget" value="${T.budget || ''}" style="max-width:110px"></label></div></section>
+  <section class="c sky w s5"><h2>מפת המסלול</h2>${P.length ? `<svg viewBox="0 0 360 400" style="width:100%;max-height:400px"><path d="M${P.map(p => pt(p).map(n => n.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="#ff7a59" stroke-width="5" stroke-linejoin="round" stroke-dasharray="1 10" stroke-linecap="round"/>${P.map((p, i) => { const [x, y] = pt(p); return `<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#16302b" stroke-width="4"/><text x="${x}" y="${y - 16}" text-anchor="middle" font-size="15" font-weight="700" fill="#16302b">${i + 1}. ${esc(p.name)}</text>`; }).join('')}</svg><div class="row" style="flex-wrap:wrap">${P.map((p, i) => `<span class="row" style="gap:0">${esc(p.name)}${del('stopDel', i)}</span>`).join('')}</div>` : '<p class="mut">הוסיפו ערים לפי הסדר והמסלול יצויר כאן.</p>'}<div class="end">${add('stop', 'עיר')}</div></section></div>`;
+};
+
+const PC = ['lime', 'sky', 'coral', 'plum'];
+V.tasks = () => {
+  const n = S.projects.flatMap(p => p.tasks).filter(t => !t.d && (!t.u || t.u <= day())).length;
+  return `<div class="g"><section class="c dark w s12" style="min-height:0"><div class="row sp" style="flex-wrap:wrap"><div class="big" style="font-size:28px">${n ? `${n} משימות להיום` : 'אין משימות להיום'}</div><div style="flex:0 1 300px;color:var(--ink)">${add('proj', 'פרויקט חדש')}</div></div></section>
+  ${S.projects.map((p, i) => { const d = p.tasks.filter(t => t.d).length, pc = p.tasks.length ? Math.round(d / p.tasks.length * 100) : 0; return `<section class="c w s4"><div class="proj ${PC[i % 4]}"><h2>${esc(p.x)}${del('projDel', i)}</h2><div class="row sp mut" style="margin:6px 0"><span>${d} מתוך ${p.tasks.length}</span><span>${pc}%</span></div><div class="bar" style="background:#ffffff70"><i style="width:${pc}%;background:var(--ink)"></i></div></div>
+    <div>${p.tasks.map((t, j) => `<div class="li"><input type="checkbox" data-c="task" data-i="${i}.${j}" aria-label="${esc(t.x)}"${t.d ? ' checked' : ''}><span class="t${t.d ? ' done' : ''}">${esc(t.x)}${t.u ? `<br><small class="mut"${!t.d && t.u < day() ? ' style="color:#b5452a"' : ''}>${new Date(t.u + 'T12:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'short' })}</small>` : ''}</span>${del('taskDel', i + '.' + j)}</div>`).join('') || '<p class="empty">אין עדיין משימות.</p>'}</div>
+    <form class="end" data-f="task" data-i="${i}" style="display:grid;gap:7px"><input name="x" placeholder="משימה חדשה" aria-label="משימה חדשה" required maxlength="160"><div class="row"><input type="date" name="u" aria-label="תאריך יעד"><button class="b">הוספה</button></div></form></section>`; }).join('') || '<section class="c w s12"><p class="empty">כתבו למעלה שם של פרויקט, ואז הוסיפו לו משימות.</p></section>'}</div>`;
+};
+
+const md = s => esc(s).split('\n').map(l => /^#+ /.test(l) ? `<h3>${l.replace(/^#+ /, '')}</h3>` : /^- /.test(l) ? `<ul><li>${l.slice(2)}</li></ul>` : l.trim() ? `<p>${l}</p>` : '').join('').replace(/<\/ul><ul>/g, '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s>])#([\p{L}\d_]+)/gu, '$1<b style="color:var(--pine)">#$2</b>');
+const calc = s => s.split('\n').map(l => { const m = l.match(/^\s*([\d\s.+\-*/()]+)=\s*$/); if (!m || !/[+\-*/]/.test(m[1])) return l; try { const v = arith(m[1]); return Number.isFinite(v) ? l.trimEnd() + ' ' + +v.toFixed(6) : l; } catch (e) { return l; } }).join('\n');
+function arith(src) { const t = src.match(/\d+\.?\d*|\.\d+|[+\-*/()]/g); let i = 0; const f = () => { const x = t[i++]; if (x === '-') return -f(); if (x === '(') { const v = e(); if (t[i++] !== ')') throw 0; return v; } if (!/\d/.test(x)) throw 0; return +x; }, m = () => { let v = f(); while (t[i] === '*' || t[i] === '/') v = t[i++] === '*' ? v * f() : v / f(); return v; }, e = () => { let v = m(); while (t[i] === '+' || t[i] === '-') v = t[i++] === '+' ? v + m() : v - m(); return v; }; const v = e(); if (i < t.length) throw 0; return v; }
+V.notes = () => {
+  const n = S.notes.find(x => x.id === selNote) || S.notes[0]; if (n) selNote = n.id;
+  return `<div class="g"><section class="c w s4"><h2>פתקים <button class="b" data-a="noteNew">פתק חדש</button></h2><div>${[...S.notes].sort((a, b) => b.t - a.t).map(x => `<button class="note${n && x.id === n.id ? ' on' : ''}" data-a="note" data-i="${x.id}"><b>${esc(x.x || 'ללא כותרת')}</b><small class="mut">${new Date(x.t).toLocaleDateString('he-IL')} ${esc(x.b.slice(0, 40))}</small></button>`).join('') || '<p class="empty">עוד אין פתקים.</p>'}</div></section>
+  <section class="c w s8">${n ? `<input id="nt" value="${esc(n.x)}" placeholder="כותרת" aria-label="כותרת" style="font-size:22px;font-weight:700;border:0"><textarea id="nb" rows="10" aria-label="תוכן הפתק" placeholder="כתבו כאן">${esc(n.b)}</textarea><span class="mut"># כותרת, - רשימה, **מודגש**, #תגית. שורה כמו 12*3= מחושבת לבד.</span><div class="md" id="np">${md(n.b)}</div><button class="b l end" style="align-self:start" data-a="noteDel" data-i="${n.id}">מחיקת הפתק</button>` : '<p class="empty">פתחו פתק חדש כדי להתחיל.</p>'}</section></div>`;
+};
+
+V.nums = () => {
+  const B = S.biz, R = [...B.rows].sort((a, b) => a.m.localeCompare(b.m)).slice(-range), last = R.at(-1), prev = R.at(-2), ch = last && prev && prev.v ? (last.v - prev.v) / prev.v * 100 : null, mx = Math.max(1, ...R.map(r => r.v)), X = i => 640 - 14 - (R.length > 1 ? i * (590 / (R.length - 1)) : 295), Y = v => 200 - v / mx * 165;
+  const xy = R.map((r, i) => [640 - X(i), Y(r.v)]), tot = B.parts.reduce((a, p) => a + p.v, 0), col = ['#1f5a4c', '#ff7a59', '#553a63', '#4fa9cf', '#a8bd3a', '#16302b']; let off = 0;
+  return `<div class="g"><section class="c dark w s4"><h2>${esc(B.name)} <small>${last ? last.m : ''}</small></h2><div class="big">${last ? '₪' + fmt(last.v, 0) : '—'}</div><span class="mut">${ch == null ? 'צריך שני חודשים להשוואה' : `${ch >= 0 ? 'עלייה' : 'ירידה'} של ${fmt(Math.abs(ch), 1)}% מהחודש הקודם`}</span></section>
+  <section class="c w s4"><h2>סה״כ בתקופה</h2><div class="big">₪${fmt(R.reduce((a, r) => a + r.v, 0), 0)}</div><span class="mut">${R.length} חודשים</span></section><section class="c lime w s4"><h2>ממוצע לחודש</h2><div class="big">₪${fmt(R.length ? R.reduce((a, r) => a + r.v, 0) / R.length : 0, 0)}</div></section>
+  <section class="c w s8"><h2>לאורך זמן <span class="row">${[[6, 'חצי שנה'], [12, 'שנה'], [24, 'שנתיים']].map(([k, l]) => `<button class="b${range === k ? '' : ' l'}" style="padding:6px 11px" data-a="range" data-i="${k}">${l}</button>`).join('')}</span></h2>${R.length ? `<svg viewBox="0 0 640 232" style="width:100%;direction:ltr" role="img" aria-label="גרף לפי חודש">${[0, .5, 1].map(f => `<path d="M10 ${Y(mx * f)}H630" stroke="#d3ddd5"/><text x="10" y="${Y(mx * f) - 5}" font-size="11" fill="#5d716b">${fmt(mx * f, 0)}</text>`).join('')}<path d="M${xy.map(p => p.join(' ')).join('L')}" fill="none" stroke="#1f5a4c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>${xy.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#f8faf6" stroke="#1f5a4c" stroke-width="3"><title>${R[i].m}: ₪${fmt(R[i].v)}</title></circle>${R.length <= 12 || i % 3 === 0 ? `<text x="${p[0]}" y="224" text-anchor="middle" font-size="11" fill="#5d716b">${R[i].m.slice(5)}/${R[i].m.slice(2, 4)}</text>` : ''}`).join('')}</svg>` : '<p class="empty">הזינו חודש וסכום כדי לראות גרף.</p>'}<form class="row end" data-f="row"><input type="month" name="m" value="${day().slice(0, 7)}" aria-label="חודש" required><input type="number" step="any" name="x" placeholder="סכום ₪" aria-label="סכום" required><button class="b">שמירה</button></form></section>
+  <section class="c w s4"><h2>לפי מקור</h2>${tot ? `<svg viewBox="0 0 120 120" width="150" style="margin:auto"><g transform="rotate(-90 60 60)">${B.parts.map((p, i) => { const f = p.v / tot * 289, o = off; off += f; return `<circle cx="60" cy="60" r="46" fill="none" stroke="${col[i % 6]}" stroke-width="14" stroke-dasharray="${Math.max(0, f - 2)} 289" stroke-dashoffset="${-o}"/>`; }).join('')}</g><text x="60" y="65" text-anchor="middle" font-size="15" font-weight="700">${fmt(tot, 0)}</text></svg>` : ''}<div>${B.parts.map((p, i) => `<div class="li"><i style="width:11px;height:11px;border-radius:4px;background:${col[i % 6]}"></i><span class="t">${esc(p.x)}</span><b>${fmt(p.v / tot * 100, 0)}%</b>${del('partDel', i)}</div>`).join('')}</div><form class="row end" data-f="part"><input name="x" placeholder="מקור" aria-label="מקור" required><input type="number" min="0.01" step="any" name="v" placeholder="₪" aria-label="סכום" required><button class="ic" aria-label="הוספה">+</button></form></section>
+  <section class="c w s12"><h2>תשלומים <small>סימון בלבד, לא מעביר כסף</small></h2><div class="g">${S.bills.map((b, i) => `<div class="s4 c" style="min-height:0;background:var(--bg)"><h2>${esc(b.x)}${del('billDel', i)}</h2><div class="big">₪${fmt(b.v)}</div>${b.p ? `<div class="row sp"><b>שולם ב־${esc(b.p)}</b><button class="b l" data-a="unpay" data-i="${i}">ביטול</button></div>` : `<div class="pay" data-i="${i}"><span>החליקו לסימון ששולם</span><button data-a="pay" data-i="${i}" aria-label="סימון ששולם">←</button></div>`}</div>`).join('') || '<p class="empty s12">אין תשלומים פתוחים.</p>'}</div><form class="row end" data-f="bill"><input name="x" placeholder="על מה?" aria-label="על מה" required><input type="number" min="0" step="any" name="v" placeholder="סכום ₪" aria-label="סכום" required><button class="b">הוספה</button></form></section></div>`;
+};
+
+const TABS = { day: 'היום', trip: 'טיול', tasks: 'משימות', notes: 'פתקים', nums: 'מספרים' };
+function render() {
+  if (!me) return;
+  $('#tabs').innerHTML = Object.entries(TABS).map(([k, l]) => `<button data-a="tab" data-i="${k}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''}>${l}</button>`).join('');
+  $('#m').innerHTML = V[tab](); tick();
+}
+// ציור שלא נובע מלחיצה: ממתין לסיום לחיצה, ושומר על השדה שמקלידים בו
+let down = false, waiting = false;
+const flush = () => { if (waiting) { waiting = false; soft(); } };
+addEventListener('pointerdown', () => down = true, true);
+['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => { down = false; setTimeout(flush, 0); }, true));
+function soft() {
+  if (down) { waiting = true; return; }
+  const e = document.activeElement, box = e && e.closest('#m') && e.matches('input,select,textarea,button') ? e : null; let key = '', v, a, b;
+  if (box) { const f = e.closest('[data-f]'), at = [...e.attributes].filter(x => x.name.startsWith('data-')).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
+    key = e.id ? '#' + e.id : f && e.name ? `[data-f="${f.dataset.f}"]${f.dataset.i ? `[data-i="${f.dataset.i}"]` : ''} [name="${e.name}"]` : at; v = e.value; try { a = e.selectionStart; b = e.selectionEnd; } catch (x) {} }
+  render();
+  const n = key && document.querySelector(key); if (!n) return;
+  n.focus({ preventScroll: true }); if (n.matches('input:not([type=checkbox]),textarea')) { n.value = v; try { n.setSelectionRange(a, b); } catch (x) {} }
+}
+const saveSoft = () => { save(false); setTimeout(soft, 0); };
+function tick() {
+  if (focusEnd && Date.now() >= focusEnd) { focusEnd = 0; toast('הזמן נגמר. כל הכבוד'); try { navigator.vibrate && navigator.vibrate(300); } catch (e) {} return render(); }
+  if (tab !== 'day' || !$('#flap')) return;
+  const d = new Date(), t = d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false }); if ($('#flap').dataset.t !== t) { $('#flap').dataset.t = t; $('#flap').innerHTML = [...t].map(c => `<i>${c}</i>`).join(''); }
+  if (focusEnd) { const s = Math.ceil((focusEnd - Date.now()) / 1000); $('#foc').textContent = String(s / 60 | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  const [h, m, s] = d.toLocaleTimeString('en-GB', { timeZone: S.clock }).split(':').map(Number), r = (i, a) => $(i).setAttribute('transform', `rotate(${a} 60 60)`); r('#hh', (h % 12 + m / 60) * 30); r('#mm', m * 6 + s / 10); r('#ss', s * 6);
+}
+setInterval(() => me && tick(), 1000);
+const path = (p, v) => { const k = p.split('.'), l = k.pop(); k.reduce((o, x) => o[x], S)[l] = v; };
+const A = {
+  tab: i => { tab = i; scrollTo(0, 0); render(); }, packDel: i => { S.pack.splice(i, 1); save(); }, swap: () => { [S.cur.a, S.cur.b] = [S.cur.b, S.cur.a]; save(); rate(); },
+  focus: () => { focusEnd = focusEnd ? 0 : Date.now() + S.focus * 6e4; render(); }, word: () => { wi = (wi + 1) % WORDS.length; render(); }, say: () => { if (!window.speechSynthesis) return toast('הדפדפן לא תומך בהשמעה'); const u = new SpeechSynthesisUtterance(WORDS[wi][0]); u.lang = WORDS[wi][1]; speechSynthesis.cancel(); speechSynthesis.speak(u); },
+  inc: () => { S.cnt.n++; save(); }, dec: () => { S.cnt.n = Math.max(0, S.cnt.n - 1); save(); }, tip: i => { split.tip = +i; render(); }, stampDel: i => { if (confirm(`למחוק את "${S.stamps[i].x}"?`)) { S.stamps.splice(i, 1); save(); } },
+  compass: async () => { try { const D = window.DeviceOrientationEvent; if (!D) throw 0; if (D.requestPermission && await D.requestPermission() !== 'granted') throw 0; const f = e => { const v = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null); if (v == null) return; const first = heading == null; heading = v; if (first && tab === 'day') render(); const n = $('#ndl'); if (n) n.style.transform = `rotate(${-v}deg)`; }; addEventListener('deviceorientationabsolute', f); addEventListener('deviceorientation', f); setTimeout(() => heading == null && toast('אין חיישן מצפן במכשיר הזה'), 1500); } catch (e) { toast('המצפן עובד רק בטלפון, אחרי אישור'); } },
+  rec: async () => { if (rec) return rec.stop(); try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }), ch = []; rec = new MediaRecorder(st); rec.ondataavailable = e => ch.push(e.data); rec.onstop = () => { st.getTracks().forEach(t => t.stop()); const b = new Blob(ch, { type: rec.mimeType }); rec = null; mediaAdd('voice', b); }; rec.start(); render(); } catch (e) { rec = null; toast('אין גישה למיקרופון'); } },
+  mdel: async i => { if (!confirm('למחוק?')) return; await mdb('readwrite', s => s.delete(i)); mediaLoad(); },
+  seat: i => { S.trip.seat = i; save(); }, day: i => { selDay = i; render(); }, itemDel: i => { S.trip.items = S.trip.items.filter(x => x.id !== i); save(); }, stopDel: i => { S.trip.stops.splice(i, 1); save(); },
+  projDel: i => { if (confirm(`למחוק את "${S.projects[i].x}" עם כל המשימות?`)) { S.projects.splice(i, 1); save(); } }, taskDel: i => { const [a, b] = i.split('.'); S.projects[a].tasks.splice(b, 1); save(); },
+  noteNew: () => { const id = uidGen(); S.notes.push({ id, x: '', b: '', t: Date.now() }); selNote = id; save(); $('#nt').focus(); }, note: i => { selNote = i; render(); }, noteDel: i => { if (confirm('למחוק את הפתק?')) { S.notes = S.notes.filter(n => n.id !== i); save(); } },
+  range: i => { range = +i; render(); }, partDel: i => { S.biz.parts.splice(i, 1); save(); }, billDel: i => { S.bills.splice(i, 1); save(); }, unpay: i => { S.bills[i].p = ''; save(); },
+  pay: (i, e) => { if (e.detail === 0) { S.bills[i].p = new Date().toLocaleDateString('he-IL'); save(); } else toast('החליקו את העיגול עד הסוף'); },
+  go: i => { const [t, id] = i.split('|'); tab = t; if (t === 'notes') selNote = id; if (t === 'trip') selDay = id; $('#q').value = ''; $('#res').hidden = true; render(); }
+};
+let slid = false;
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (slid) { slid = false; return; } A[b.dataset.a](b.dataset.i, e); });
+const F = {
+  pack: f => S.pack.push({ x: f.x, d: false }), stamp: f => S.stamps.push({ x: f.x, d: new Date().toLocaleDateString('he-IL', { month: 'short', year: 'numeric' }) }), proj: f => S.projects.push({ x: f.x, tasks: [] }), task: (f, i) => S.projects[i].tasks.push({ x: f.x, u: f.u, d: false }),
+  item: f => S.trip.items.push({ id: uidGen(), d: selDay, h: f.h, x: f.x, c: num(f.c) }), row: f => { S.biz.rows = S.biz.rows.filter(r => r.m !== f.m).concat({ m: f.m, v: num(f.x) }); }, part: f => S.biz.parts.push({ x: f.x, v: num(f.v) }), bill: f => S.bills.push({ x: f.x, v: num(f.v), p: '' }),
+  city: async f => { S.city = await geo(f.x); weather(); }, stop: async f => { S.trip.stops.push(await geo(f.x)); }
+};
+document.addEventListener('submit', async e => { const f = e.target.closest('[data-f]'); if (!f) return; e.preventDefault(); const k = f.dataset.f, i = f.dataset.i, o = Object.fromEntries([...new FormData(f)].map(([a, b]) => [a, String(b).trim()])); if (!o.x) return; try { await F[k](o, i); save(); const n = document.querySelector(`[data-f="${k}"]${i ? `[data-i="${i}"]` : ''} [name=x]`); if (n && k !== 'city') n.focus({ preventScroll: true }); } catch (x) { toast('לא מצאתי את העיר הזאת'); } });
+document.addEventListener('change', e => { const t = e.target, d = t.dataset;
+  if (d.c === 'pack') { S.pack[d.i].d = t.checked; saveSoft(); } else if (d.c === 'task') { const [a, b] = d.i.split('.'); S.projects[a].tasks[b].d = t.checked; saveSoft(); }
+  else if (d.n) { path(d.n, Math.max(d.n === 'bag.max' ? 1 : 0, num(t.value))); saveSoft(); } else if (d.t) { path(d.t, t.value.trim()); saveSoft(); } else if (d.s) { path(d.s, d.s === 'focus' ? +t.value : t.value); saveSoft(); if (d.s.startsWith('cur')) rate(); }
+  else if ('mood' in d) { S.mood[day()] = +t.value; saveSoft(); } else if (t.id === 'phin') [...t.files].forEach(f => mediaAdd('photo', f));
+  else if (t.id === 'nb') { const n = S.notes.find(n => n.id === selNote); n.b = calc(n.b); saveSoft(); } else if (t.id === 'nt') saveSoft(); });
+document.addEventListener('input', e => { const t = e.target;
+  if (t.id === 'spsum' || t.id === 'spn') { split.sum = $('#spsum').value; split.n = Math.max(1, num($('#spn').value)); $('#speach').textContent = fmt(num(split.sum) * (1 + split.tip / 100) / split.n); }
+  if (t.id === 'nt' || t.id === 'nb') { const n = S.notes.find(n => n.id === selNote); n[t.id === 'nt' ? 'x' : 'b'] = t.value; n.t = Date.now(); if (t.id === 'nb') $('#np').innerHTML = md(t.value); save(false); }
+  if (t.id === 'q') { const v = t.value.trim().toLowerCase(), hit = s => String(s).toLowerCase().includes(v), o = v ? [...S.notes.filter(n => hit(n.x + ' ' + n.b)).map(n => ['notes|' + n.id, n.x || 'פתק', 'פתק']), ...S.projects.flatMap(p => p.tasks.filter(k => hit(k.x)).map(k => ['tasks|', k.x, p.x])), ...S.trip.items.filter(k => hit(k.x)).map(k => ['trip|' + k.d, k.x, 'טיול'])].slice(0, 7) : []; $('#res').hidden = !v; $('#res').innerHTML = o.map(([i, a, b]) => `<button data-a="go" data-i="${esc(i)}">${esc(a)} <small class="mut">${esc(b)}</small></button>`).join('') || '<p style="padding:12px">לא נמצא כלום</p>'; } });
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#q').focus(); } if (e.key === 'Escape') $('#res').hidden = true; });
+document.addEventListener('pointerdown', e => { const h = e.target.closest('.pay button'); if (!h) return; const p = h.parentElement, x0 = e.clientX, mx = p.clientWidth - 50; let d = 0; h.setPointerCapture(e.pointerId);
+  h.onpointermove = v => { d = Math.min(mx, Math.max(0, x0 - v.clientX)); h.style.transform = `translateX(${-d}px)`; };
+  h.onpointerup = h.onpointercancel = () => { h.onpointermove = h.onpointerup = h.onpointercancel = null; if (d > mx * .85) { slid = true; setTimeout(() => slid = false, 50); S.bills[p.dataset.i].p = new Date().toLocaleDateString('he-IL'); save(); toast('סומן ששולם'); } else h.style.transform = ''; }; });
+
+let unsub = null;
+$('#login').onclick = () => { location.href = '/auth/google/start?back=' + encodeURIComponent(location.pathname); };
+onAuthStateChanged(auth, u => {
+  if (unsub) { unsub(); unsub = null; }
+  const ok = u && !u.isAnonymous && u.email === OWNER; me = ok ? u : null;
+  $('#gate').hidden = !!ok; $('#app').hidden = !ok || true;
+  if (!ok) { $('#gmsg').textContent = u && !u.isAnonymous ? 'העמוד הזה פרטי. החשבון המחובר לא מורשה.' : 'העמוד הזה פרטי. התחברו כדי להיכנס.'; $('#login').hidden = false; S = blank(); return; }
+  let first = true;
+  unsub = onValue(ref(db, `website/users/${u.uid}/desk`), s => {
+    let v = null; try { v = JSON.parse(s.val() || 'null'); } catch (e) {}
+    if (v && v.t > S.t) { const b = blank(); S = { ...b, ...v, trip: { ...b.trip, ...v.trip }, biz: { ...b.biz, ...v.biz } }; if (!first) soft(); }
+    if (first) { first = false; $('#app').hidden = false; render(); mediaLoad(); weather(); rate(); }
+  }, () => { $('#gate').hidden = false; $('#gmsg').textContent = 'טעינת הנתונים נכשלה. רעננו את העמוד.'; });
+});
+</script>
+</body>
+</html>

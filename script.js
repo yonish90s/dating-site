@@ -13113,7 +13113,7 @@ function authorAvHTML(item) {
   if (!item) return '';
   const uid = item.authorId || item.uid || '';
   const name = String(item.author || item.name || '').trim();
-  if (typeof isSiteAdminAuthor === 'function' && isSiteAdminAuthor(uid, name, item)) return '<span class="au-av au-av-site"><img src="./logo.png?v=2" alt=""></span>';
+  if ((!uid && name === 'Dirty Secret') || typeof isSiteAdminAuthor === 'function' && isSiteAdminAuthor(uid, name, item)) return '<span class="au-av au-av-site"><img src="./logo.png?v=2" alt=""></span>';
   let h = 0; for (const ch of (uid || name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const okUid = /^[A-Za-z0-9_-]{10,}$/.test(uid);
   // בלי משתמש אמיתי (פרופילי דוגמה): דמות מצוירת במקום האות
@@ -33103,7 +33103,7 @@ function adminTabBody() {
   if (adminTab === 'ads') return adsAdminHTML();
   if (adminTab === 'storage') { setTimeout(storageCalc, 0); return storageHTML(); }
   if (adminTab === 'assist') { setTimeout(askAdminLoad, 0); return '<div class="aska-page" id="aska-page"><div class="stor-loading">טוען…</div></div>'; }
-  return `<button type="button" class="adm-entry" onclick="entryLoginOpen()">חלון הכניסה: תצוגה ובחירת תמונה</button><button type="button" class="adm-entry" onclick="navigateToPage('page-requests-main')">העלאות שממתינות לאישור</button>${buildInfoPage()}`;
+  return `<button type="button" class="adm-entry" onclick="entryLoginOpen()">חלון הכניסה: תצוגה ובחירת תמונה</button><button type="button" class="adm-entry" onclick="navigateToPage('page-requests-main')">העלאות שממתינות לאישור</button><button type="button" class="adm-entry" onclick="sitePicsOpen()">העלאת תמונות מתיקייה</button><a class="adm-entry" href="/desk.html" style="text-decoration:none;display:inline-block">השולחן שלי</a>${buildInfoPage()}`;
 }
 function buildAdminPage() {
   if (!(typeof isAdmin === 'function' && isAdmin())) return '<div class="admin-page"><div class="algo-locked">🔒 העמוד הזה זמין למנהל האתר בלבד</div></div>';
@@ -37735,7 +37735,14 @@ const RENT_DEMO = [];
 let rentData = null, rentUnsub = null;
 // מטמון מקומי של המודעות: בכניסה לאתר הבית מצויר מיד מהעותק השמור, ואז מתעדכן מהשרת (בלי לחכות לחיבור)
 const RENT_CACHE_KEY = 'bw_rentals_cache_v1';
-const rentFromVal = v => Object.entries(v || {}).map(([id, r]) => Object.assign({ id }, r)).filter(r => r && r.title && r.active !== false);
+// תמונות כלליות של האתר (site: true): מוצגות בשם האתר, בלי קישור לחשבון שהעלה. הבעלים האמיתי נשמר ב-_own לצורך עריכה
+const SITE_ITEM_OWNER = 'Dirty Secret';
+function siteItemView(r) { return r.site === true ? Object.assign(r, { _own: r.uid || '', uid: '', owner: SITE_ITEM_OWNER, bizName: '' }) : r; }
+function mktIsMine(r) {
+  const u = typeof auth !== 'undefined' && auth.currentUser;
+  return !!(r && u && !u.isAnonymous && (r._own || r.uid) === u.uid);
+}
+const rentFromVal = v => Object.entries(v || {}).map(([id, r]) => Object.assign({ id }, r)).filter(r => r && r.title && r.active !== false).map(siteItemView);
 function rentCacheLoad() {
   try { const c = JSON.parse(localStorage.getItem(RENT_CACHE_KEY) || 'null'); if (c && c.v && Date.now() - (Number(c.at) || 0) < 14 * 864e5) return c.v; } catch (e) {}
   return null;
@@ -38257,9 +38264,9 @@ function rentHoverHTML(x) {
     ${b('לייק', 'M12 20.5l-1.4-1.3C5.4 14.5 2 11.4 2 7.6 2 4.5 4.4 2 7.5 2c1.7 0 3.4.8 4.5 2.1C13.1 2.8 14.8 2 16.5 2 19.6 2 22 4.5 22 7.6c0 3.8-3.4 6.9-8.6 11.6z', (sh ? `photoToggleLike('${sh}'); adFlashAvs('${id}','like','${artEsc(likeId)}','${sh}')` : `rentMark(this, 'like', '${id}'); likersWrite('${artEsc(likeId)}', this.classList.contains('on')); if(this.classList.contains('on')) adFlashAvs('${id}','like','${artEsc(likeId)}')`), liked, ` data-people="like" data-pid="${escHtml(likeId)}" data-iid="${escHtml(x.id)}"` + (sh ? ` data-like="${escHtml(x.shId)}"` : ''), 'mk-a-like', cnt(Number(itemLikesData[likeId]) || '', ` data-likes-n="${escHtml(likeId)}"`))}
     ${b('תגובות', 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z', `igCommentsOpen('${artEsc(rk)}', '${artEsc(x.title || '')}')`, false, '', 'mk-a-cmt')}
     ${b('ריפוסט', 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3', `repostersOpen('${artEsc(rk)}'); adFlashAvs('${id}','rep','${artEsc(rk)}')`, repostIsMine(rk), ` data-item="${escHtml(rk)}" data-people="rep" data-pid="${escHtml(rk)}"`, 'pti-repost mk-a-rep', cnt(repostCount(rk) || ''))}
-    ${b('הודעה בפרטי', 'M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6', `messageUploader('${id}', '${artEsc(x.title || '')}', '${artEsc(x.authorId || x.uid || '')}', '${artEsc(x.author || x.by || x.user || '')}')`, false, '', 'mk-a-share')}
-    <span role="button" tabindex="0" class="mk-a-deal${offered ? ' on' : ''}" data-deal-id="${escHtml(x.id)}"${x.shId ? ` data-deal-sh="${escHtml(x.shId)}"` : ''} aria-label="משא ומתן" title="משא ומתן — הצעת מחיר" onclick="${stop}mkCardHaggle(this, '${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg></span>
-    ${b('הצטרף', 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M17 11h6', `adJoinToggle('${id}')`, adIsJoined(x.id), ` data-join-btn="${escHtml(x.id)}"`, 'mk-a-join')}
+    ${x.site ? '' : b('הודעה בפרטי', 'M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6', `messageUploader('${id}', '${artEsc(x.title || '')}', '${artEsc(x.authorId || x.uid || '')}', '${artEsc(x.author || x.by || x.user || '')}')`, false, '', 'mk-a-share')}
+    ${x.site ? '' : `<span role="button" tabindex="0" class="mk-a-deal${offered ? ' on' : ''}" data-deal-id="${escHtml(x.id)}"${x.shId ? ` data-deal-sh="${escHtml(x.shId)}"` : ''} aria-label="משא ומתן" title="משא ומתן — הצעת מחיר" onclick="${stop}mkCardHaggle(this, '${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg></span>`}
+    ${x.site ? '' : b('הצטרף', 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M17 11h6', `adJoinToggle('${id}')`, adIsJoined(x.id), ` data-join-btn="${escHtml(x.id)}"`, 'mk-a-join')}
     ${b('שמירה', 'M6 4h12v17l-6-4.5L6 21z', `mkCountBump('${artEsc(svKey)}', this.classList.contains('on') ? -1 : 1); ` + (sh ? `photoToggleSave('${sh}')` : `rentMark(this, 'save', '${id}')`), saved, sh ? ` data-save="${escHtml(x.shId)}"` : '', 'mk-a-save')}
     ${b('דיווח', 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7', `postReportOpen('${id}', '${artEsc(x.title || '')}')`, false, '', 'mk-a-rep-flag')}
   </span>`;
@@ -38450,7 +38457,7 @@ function twPostHTML(r) {
       <b class="tw-who" onclick="event.stopPropagation(); rentOpenSeller('${artEsc(r.uid || '')}', '${artEsc(r.owner || '')}')">${biz ? BIZ_IC : ''}${escHtml(mktWho(r))}</b>
       <span class="tw-meta">${escHtml([mkWhereTxt(r), when].filter(Boolean).join(' · '))}</span>
       ${price}
-      ${cardFollowHeadHTML({ authorId: r.uid || '', author: mktWho(r) })}
+      ${r.site ? '' : cardFollowHeadHTML({ authorId: r.uid || '', author: mktWho(r) })}
       ${fdActsHTML(r, true)}
     </header>
     ${isMobCard ? actsHTML : ''}
@@ -40905,6 +40912,7 @@ function rentDetailHTML(r) {
             ${pill('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', 'ביקורות', 'rentRevOpen()', 'mk-pill-rev', '', '<b class="mk-rev-num">0</b>')}
             ${pill('<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>', 'פרטים', "const l=document.querySelector('.mk-lower'); if(l){ l.hidden=false; this.classList.add('on'); setTimeout(()=>l.scrollIntoView({behavior:'smooth', block:'start'}), 20); }", 'mk-pill-det')}
             ${email ? pill('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', 'מייל', `location.href='mailto:${artEsc(email)}'`) : ''}
+            ${mktIsMine(r) && (rentData || []).some(x => x.id === r.id) ? pill('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 'עריכה', `adEditOpen('${artEsc(r.id)}')`, 'mk-pill-edit') : ''}
             ${isAdmin() ? pill('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', 'מחיקה', `rentAdminDelete('${artEsc(r.id)}')`) : ''}
           </div>`;
   // במחשב: בעמודה משמאל שאר המודעות
@@ -40965,7 +40973,7 @@ function rentDetailHTML(r) {
         <div class="mk-lower" hidden>
           <div class="mk-accs">
             <details class="mp-acc mk-det-open" open><summary onclick="event.preventDefault()">פרטים</summary>${short ? `<p>${escHtml(short)}</p>` : ''}${(r.specs || []).filter(Boolean).length ? `<ul>${r.specs.filter(Boolean).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>` : ''}${(() => { const h = mkDetailsProfileHTML(r.uid, !short && !(r.specs || []).filter(Boolean).length); setTimeout(() => mkLoadSellerProfiles(), 0); return h; })()}</details>
-            ${(() => {
+            ${r.site ? '' : (() => {
               const sc = (typeof DEMO_SELLER_CONTACT !== 'undefined' && DEMO_SELLER_CONTACT[owner]) || {};
               const pinSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 1 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
               const mailSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
@@ -41429,6 +41437,101 @@ async function rentAdminDelete(id) {
   }
 }
 window.rentAdminDelete = rentAdminDelete;
+// ============================================================
+// עריכת מודעה: בעל המודעה משנה כותרת ומלל (חוקי השרת מתירים כתיבה רק לבעלים)
+// ============================================================
+function adEditOpen(id) {
+  const r = (rentData || []).find(x => x && x.id === id);
+  if (!r || !mktIsMine(r)) { showCopyToast('אפשר לערוך רק מודעות שלך'); return; }
+  openMSheet('עריכת מודעה', `<div class="rn-form">
+      <label>כותרת<input id="aded-title" maxlength="80" value="${escHtml(r.title || '')}"></label>
+      <label>מלל<textarea id="aded-desc" maxlength="${r.kind === 'used' ? 5000 : 600}" rows="7">${escHtml(r.desc || '')}</textarea></label>
+    </div>`, `<button type="button" class="ms-btn rn-go" onclick="adEditSave('${artEsc(id)}', this)">שמירה</button>`);
+}
+async function adEditSave(id, btn) {
+  const title = document.getElementById('aded-title').value.trim(), desc = document.getElementById('aded-desc').value.trim();
+  if (title.length < 2) { showCopyToast('צריך לכתוב כותרת'); return; }
+  btn.disabled = true; btn.textContent = 'שומר…';
+  try {
+    await update(ref(db, `website/rentals/${id}`), { title, desc });
+    const r = (rentData || []).find(x => x && x.id === id); if (r) Object.assign(r, { title, desc });
+    try {   // העותק המקומי של מי שפרסם מהמכשיר הזה
+      const loc = JSON.parse(localStorage.getItem('bw_local_listings') || '[]') || [], l = loc.find(x => x && x.id === id);
+      if (l) { Object.assign(l, { title, summary: desc, body: desc }); localStorage.setItem('bw_local_listings', JSON.stringify(loc)); }
+    } catch (e) {}
+    closeMSheet(); rentRender();
+    if (typeof libRefresh === 'function') libRefresh();
+    showCopyToast('✓ המודעה עודכנה');
+  } catch (e) {
+    console.error('ad edit failed:', e);
+    btn.disabled = false; btn.textContent = 'שמירה'; showCopyToast('השמירה נכשלה — נסו שוב');
+  }
+}
+
+// ============================================================
+// מנהל: העלאת תמונות כלליות מתיקייה (tools/photos). כל תמונה = פריט אחד עם כותרת ומלל, מתפרסם מיד בשם האתר.
+// מיועד לתמונות אווירה בלבד — לא לפרופילים של אנשים, ולכן אין בפריט הודעה, הצעה או הצטרפות.
+// ============================================================
+let sitePics = [];
+const SITE_PICS_KEY = 'bw_site_pics_done';
+const sitePicsDone = () => { try { return JSON.parse(localStorage.getItem(SITE_PICS_KEY) || '[]') || []; } catch (e) { return []; } };
+function sitePicsOpen() {
+  if (!isAdmin()) return;
+  sitePics.forEach(p => URL.revokeObjectURL(p.url)); sitePics = [];
+  openMSheet('העלאת תמונות מתיקייה', `<div class="rn-form">
+      <label class="rn-file">בחירת התיקייה photos<input type="file" id="sp-dir" webkitdirectory multiple onchange="sitePicsPick(this)"></label>
+      <label class="rn-file">או בחירת תמונות בודדות<input type="file" accept="image/*" multiple onchange="sitePicsPick(this)"></label>
+      <div id="sp-list"></div>
+      <label style="flex-direction:row;align-items:flex-start;gap:8px"><input type="checkbox" id="sp-ok" style="width:auto;flex:none;margin-top:3px"><span>אלה תמונות כלליות, בלי אנשים שמוצגים כחברים באתר</span></label>
+    </div>`, `<button type="button" class="ms-btn rn-go" id="sp-go" onclick="sitePicsPublish(this)" disabled>פרסום</button>`);
+}
+async function sitePicsPick(inp) {
+  const files = [...(inp.files || [])].filter(f => /\.(png|jpe?g|webp|gif)$/i.test(f.name) && !f.name.startsWith('.')).sort((a, b) => a.name.localeCompare(b.name, 'he', { numeric: true }));
+  const list = document.getElementById('sp-list');
+  sitePics.forEach(p => URL.revokeObjectURL(p.url));
+  const done = new Set(sitePicsDone());
+  sitePics = await Promise.all(files.map(async f => {
+    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+    return { f, h, url: URL.createObjectURL(f), was: done.has(h) };
+  }));
+  if (!list) return;
+  list.innerHTML = sitePics.length ? sitePics.map((p, i) => `<div class="sp-row" data-i="${i}" style="display:flex;gap:10px;padding:10px 0;border-top:1px solid rgba(128,128,128,.3)">
+      <img src="${p.url}" alt="" style="width:92px;height:92px;object-fit:cover;border-radius:10px;flex:none">
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+        <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" class="sp-on" style="width:auto"${p.was ? '' : ' checked'}><span class="sp-st">${p.was ? 'כבר הועלתה' : 'להעלות'}</span></label>
+        <input class="sp-title" maxlength="80" placeholder="כותרת" aria-label="כותרת"><textarea class="sp-desc" maxlength="1000" rows="2" placeholder="מלל (לא חובה)" aria-label="מלל"></textarea>
+      </div></div>`).join('') : '<p>לא נמצאו תמונות בתיקייה (PNG, JPG, WEBP או GIF).</p>';
+  document.getElementById('sp-go').disabled = !sitePics.length;
+}
+async function sitePicsPublish(btn) {
+  const u = auth.currentUser; if (!u || !isAdmin()) return;
+  if (!document.getElementById('sp-ok').checked) { showCopyToast('צריך לאשר שאלה תמונות כלליות'); return; }
+  const rows = [...document.querySelectorAll('#sp-list .sp-row')].filter(r => r.querySelector('.sp-on').checked);
+  if (!rows.length) { showCopyToast('לא נבחרו תמונות'); return; }
+  const miss = rows.find(r => r.querySelector('.sp-title').value.trim().length < 2);
+  if (miss) { showCopyToast('צריך כותרת לכל תמונה'); miss.querySelector('.sp-title').focus(); return; }
+  btn.disabled = true;
+  let n = 0, bad = 0;
+  for (const row of rows) {
+    const p = sitePics[Number(row.dataset.i)], st = row.querySelector('.sp-st');
+    btn.textContent = `מעלה ${n + bad + 1} מתוך ${rows.length}…`;
+    try {
+      let img = await artCompressImage(p.f, 1600, 0.85);
+      if (img.length > 2900000) img = await artCompressImage(p.f, 900, 0.75);
+      if (!/^data:image\//.test(img) || img.length > 2900000) throw new Error('image too large or unreadable');
+      const id = 'ph' + Date.now() + n;
+      await set(ref(db, `website/rentals/${id}`), { kind: 'used', offer: 'תמונה', site: true, uid: u.uid, owner: SITE_ITEM_OWNER,
+        title: row.querySelector('.sp-title').value.trim(), desc: row.querySelector('.sp-desc').value.trim(), price: 0, city: '', t: Date.now(), img, images: [img] });
+      n++; st.textContent = '✓ פורסמה'; row.querySelector('.sp-on').checked = false;
+      try { localStorage.setItem(SITE_PICS_KEY, JSON.stringify([...new Set(sitePicsDone().concat(p.h))].slice(-2000))); } catch (e) {}
+    } catch (e) { bad++; st.textContent = '✗ נכשלה'; console.error('site pic upload failed:', p.f.name, e); }
+  }
+  rentRender(); if (typeof libRefresh === 'function') libRefresh();
+  if (!bad) { closeMSheet(); showCopyToast(n === 1 ? '✓ התמונה פורסמה' : `✓ ${n} תמונות פורסמו`); return; }
+  btn.disabled = false; btn.textContent = 'ניסיון חוזר'; showCopyToast(`${n} פורסמו, ${bad} נכשלו`);
+}
+Object.assign(window, { adEditOpen, adEditSave, sitePicsOpen, sitePicsPick, sitePicsPublish });
+
 // בחירת כמות: כפתור עם רשימה נפתחת, והכמות הנבחרת מסומנת ב-✓
 function rentQtyOpts(r) {
   const m = rentMin(r), st = typeof mktStock === 'function' ? mktStock(r) : null;
@@ -45674,7 +45777,7 @@ function mgmtUserListings() {
   const u = typeof auth !== 'undefined' && auth.currentUser;
   const uid = u ? u.uid : '';
   const allMkt = typeof mktAll === 'function' ? mktAll() : [];
-  const ownMkt = uid ? allMkt.filter(r => r && r.uid === uid) : [];
+  const ownMkt = uid ? allMkt.filter(r => r && (r._own || r.uid) === uid) : [];
   const fromMkt = ownMkt.length ? ownMkt : allMkt.filter(r => r && r.title && Number(r.price) > 0);
   const seen = new Set();
   const out = [];
