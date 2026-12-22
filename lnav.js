@@ -117,7 +117,7 @@
     { id: 'msg', ic: 'msg', he: 'הודעות', go: function () { call('openMessages'); } },
     { id: 'saved', ic: 'saved', he: 'שמורים', go: function () { call('openFavoritesPage'); } },
     { id: 'me', ic: 'user', he: 'הפרופיל שלי', go: function () { clickNav(['Personal', 'אישי']); } },
-    { id: 'tools', ic: 'gear', he: 'כלים למוכרים', go: function () { call('mgmtOpen', 'store'); } }
+    { id: 'tools', ic: 'gear', he: 'כלי ניהול', admin: true, go: function () { call('mgmtOpen', 'store'); } }
   ];
 
   function build() {
@@ -128,16 +128,19 @@
     var html = '<button type="button" class="bwl-brand" data-act="home" aria-label="לדף הבית" title="דף הבית" style="cursor:pointer;background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:inherit;"><img class="bwl-logo" src="./logo.png?v=3" alt="" width="28" height="28"><span>Dirty Secret</span></button>';
     ITEMS.forEach(function (i) {
       var cls = i.id === 'new' ? 'bwl-row bwl-new' : 'bwl-row';
-      html += '<button type="button" class="' + cls + '" data-id="' + i.id + '"><span class="bwl-ic">' + svg(i.ic) + '</span><span>' + i.he + '</span></button>';
+      html += '<button type="button" class="' + cls + '" data-id="' + i.id + '"' + (i.admin ? ' data-admin hidden' : '') + '><span class="bwl-ic">' + svg(i.ic) + '</span><span>' + i.he + '</span></button>';
     });
     var silhouette = '<svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#b8c2ff"/><circle cx="20" cy="15" r="6.5" fill="#1e2a6b"/><path d="M8 36c1.5-7 6.5-10 12-10s10.5 3 12 10z" fill="#1e2a6b"/></svg>';
     var curLang = langNow();
     // שורת החלפת השפה הוסרה: האתר כולו בעברית
     if (SHOW_MCP_ROW) html += '<button type="button" class="bwl-row bwl-mcp" data-act="mcp" aria-label="חיבור לעוזר חכם"><span class="bwl-ic">' + svg('access') + '</span><span>חיבור לעוזר חכם</span></button>';
     html += '<div class="bwl-acct-row">' +
-      '<button type="button" class="bwl-row bwl-acct" data-act="acct" aria-label="חשבון"><span class="bwl-av">' + silhouette + '</span><span class="bwl-who"><b>הארגון שלי</b><small>תוכנית חינמית</small></span></button>' +
+      '<button type="button" class="bwl-row bwl-acct" data-act="acct" aria-label="חשבון"><span class="bwl-av">' + silhouette + '</span><span class="bwl-who"><b>החשבון שלי</b><small>הגדרות ויציאה</small></span></button>' +
       '<button type="button" class="bwl-toggle" data-act="close" aria-label="סגירת התפריט" title="סגירת התפריט">‹</button></div>';
     nav.innerHTML = html;
+    // כלי הניהול (הזמנות, מלאי, מכירות) מוצגים רק למנהל האתר
+    var adm = function () { var on = document.documentElement.classList.contains('is-admin'); nav.querySelectorAll('[data-admin]').forEach(function (b) { b.hidden = !on; b.style.setProperty('display', on ? '' : 'none', on ? '' : 'important'); }); };
+    adm(); new MutationObserver(adm).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     nav.addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b) return;

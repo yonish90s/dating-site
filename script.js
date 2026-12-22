@@ -447,7 +447,11 @@ function authSetMode(mode) {
   authMode = mode === 'signup' ? 'signup' : 'login';
   const su = authMode === 'signup';
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerHTML = v; };
-  set('au-title', su ? 'הצטרפו לקהילה' : 'ברוכים השבים');
+  set('au-title', su ? 'יצירת חשבון' : 'כניסה לחשבון');
+  // השורה בתחתית החלון: מציעה תמיד את הפעולה השנייה (במסך כניסה — הרשמה, ולהפך)
+  const swap = document.querySelector('#auth-modal .au-login-line');
+  if (swap && document.querySelector('#auth-modal .au-card.au-form-on')) swap.innerHTML = su ? '<span>כבר יש לך חשבון?</span><button type="button" class="au-link strong" onclick="authSetMode(\'login\')">כניסה</button>'
+    : '<span>אין לך חשבון?</span><button type="button" class="au-link strong" onclick="authSetMode(\'signup\')">הרשמה</button>';
   set('au-sub', su ? 'בוחרים שם משתמש וסיסמה — וזהו, בלי מייל.' : 'התחברו כדי להעלות, להגיב ולשלוח הודעות.');
   set('auth-username-btn', authBtnLabel());
   set('au-switch', su ? 'כבר יש לכם חשבון? <button type="button" class="au-link strong" onclick="authSetMode(\'login\')">כניסה</button>'
@@ -17539,7 +17543,7 @@ function buildUserPageHTML(authorId, authorName) {
         return `<div class="pf-stats"><span><b>${mine.length.toLocaleString('he-IL')}</b> מודעות</span><span><b class="pf-views-sum" data-keys="${escHtml(keys.join(','))}">${formatViews(views)}</b> צפיות</span><span><b id="pf-st-fol">—</b> עוקבים</span><span><b id="pf-st-fwg">—</b> נעקבים</span></div>
           <div class="pf-tabs2 md-tabs" role="tablist"><button type="button" class="on" onclick="pfTab2(this, 'mkt')">מודעות <small>${mine.length}</small></button><button type="button" onclick="pfTab2(this, 'rep')">ריפוסטים <small>${pfGridItems.length}</small></button><button type="button" class="pf-tab-about" onclick="pfTab2(this, 'about')">אודות</button></div>
           <div class="pf-body"><aside class="pf-about" id="pf-about">${pfAboutHTML(window._upState)}</aside><div class="pf-feed">`
-          + (mine.length ? `<section class="pf-mkt" data-pf="mkt"><h3>מודעות בשוק</h3>${mktSellerGridHTML(mine, true)}</section>` : '<div class="pf-empty" data-pf="mkt">עדיין אין מודעות</div>')
+          + (mine.length ? `<section class="pf-mkt" data-pf="mkt"><h3>מודעות</h3>${mktSellerGridHTML(mine, true)}</section>` : '<div class="pf-empty" data-pf="mkt">עדיין אין מודעות</div>')
           + (pfGridItems.length ? `<section class="pf-mkt" data-pf="rep" hidden><h3>שיתופים</h3><div class="pfg-grid">${pfGridCardsHTML('reposts')}</div></section>` : '<div class="pf-empty" data-pf="rep" hidden>עדיין אין ריפוסטים</div>')
           + '</div></div>';
       })()}
@@ -20018,7 +20022,7 @@ async function mktFeedOpen() {
   const me = x => !!myUid && x.uid === myUid;
   const by = x => x.uid ? `openUserPage('${artEsc(x.uid)}', '${artEsc(x.name)}')` : `rentOpenSeller('', '${artEsc(x.name)}')`;
   const cards = list => list.length ? `<div class="tw-feed-list fd-tw-feed">${list.map(x => `<div class="fd-item">${x.act === 'שיתף/ה' ? `<button type="button" class="fd-by" onclick="${by(x)}">${authorAvHTML({ author: x.name, uid: x.uid })}<span><b>${escHtml(me(x) ? 'אני' : x.name)}</b> ${x.act}</span></button>` : ''}${typeof twPostHTML === 'function' ? twPostHTML(x.r) : rentMiniHTML(x.r)}</div>`).join('')}</div>`
-    : '<div class="rn-empty">עדיין אין כאן כלום.<br>עקבו אחרי מוכרים כדי לראות מה הם מעלים ומשתפים.</div>';
+    : '<div class="rn-empty">עדיין אין כאן כלום.<br>עקבו אחרי אנשים שמעניינים אתכם, והמודעות החדשות שלהם יופיעו כאן.</div>';
   // הצעות למי לעקוב: מוכרים פעילים שעוד לא במעקב
   const seen = new Set(), sugg = [];
   all.slice().sort((a, b) => (b.t || 0) - (a.t || 0)).forEach(r => {
@@ -26946,7 +26950,7 @@ function shopListHTML() {
   return `<div class="sp-wrap" dir="${enUi ? 'ltr' : 'rtl'}">
     <div class="sp-card" role="region" aria-label="${enUi ? 'Plus subscription' : 'מנוי Plus'}">
       <button type="button" class="sp-x" onclick="if(typeof navigateToPage==='function')navigateToPage('page-rent-main')" aria-label="${enUi ? 'Close' : 'סגירה'}">×</button>
-      <h2>${enUi ? "Shituf Ra'ayonot Plus" : 'שיתוף רעיונות Plus'}</h2>
+      <h2>${enUi ? "Dirty Secret Plus" : 'מנוי Dirty Secret Plus'}</h2>
       <p class="sp-lead">${enUi ? 'Everything in Plus:' : 'מה כלול ב-Plus:'}</p>
       <ul class="sp-perks">${perks.map(t => `<li>${ok}<span>${t}</span></li>`).join('')}</ul>
       <div class="sp-plans">
@@ -27562,7 +27566,7 @@ function siteSearchEnsureDom() {
     </button>
     <div class="ss-field">
       <svg class="ss-mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="site-search-input" type="search" placeholder="חיפוש בשוק, עמודים, משתמשים..." autocomplete="off" enterkeyhint="search" aria-label="חיפוש באתר"
+      <input id="site-search-input" type="search" placeholder="חיפוש מודעות, אנשים ועמודים..." autocomplete="off" enterkeyhint="search" aria-label="חיפוש באתר"
         oninput="siteSearchInput(this.value)" onkeydown="ssDeskKey(event)">
       <button type="button" class="ss-clear" onclick="siteSearchClear()" aria-label="ניקוי">✕</button>
       <button type="button" class="ss-esc" onclick="closeSiteSearch()">esc</button>
@@ -31808,9 +31812,9 @@ async function openProfileEditor() {
   pedPhoto = null;
   if (!document.getElementById('ped-css')) {
     const css = document.createElement('style'); css.id = 'ped-css';
-    css.textContent = `#m-sheet .ped{direction:rtl;text-align:right;display:flex;flex-direction:column;gap:14px;padding:4px 2px 8px}
+    css.textContent = `#m-sheet .ped{direction:rtl;text-align:right;display:flex;flex-direction:column;gap:14px;padding:4px 18px 10px}
 #m-sheet .ped-photo{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0 4px}
-#m-sheet .ped-av{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#f472b6,#db2777);color:#fff;font-size:42px;font-weight:800;box-shadow:0 6px 20px rgba(219,39,119,.25);transition:transform .25s,opacity .25s;animation:pedIn .4s cubic-bezier(.2,1.3,.4,1) both}
+#m-sheet .ped-av{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#e6c36a,#9a7429);color:#1b1714;font-size:42px;font-weight:800;transition:transform .25s,opacity .25s;animation:pedIn .4s cubic-bezier(.2,1.3,.4,1) both}
 #m-sheet .ped-av.busy{opacity:.5;transform:scale(.94)}
 #m-sheet .ped-av img{width:100%;height:100%;object-fit:cover}
 @keyframes pedIn{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
@@ -31821,10 +31825,10 @@ async function openProfileEditor() {
 #m-sheet .ped-rm[hidden]{display:none}
 #m-sheet .ped-f{display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:700;color:#334155}
 #m-sheet .ped-f input,#m-sheet .ped-f textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:400;padding:12px 14px;border:1.5px solid #d4d4d8;border-radius:14px;background:#fff;color:#111;outline:none;resize:vertical}
-#m-sheet .ped-f input:focus,#m-sheet .ped-f textarea:focus{border-color:#db2777;box-shadow:0 0 0 3px rgba(219,39,119,.15)}
+#m-sheet .ped-f input:focus,#m-sheet .ped-f textarea:focus{border-color:#e6c36a;box-shadow:0 0 0 3px rgba(230,195,106,.2)}
 #m-sheet .ped-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
 #m-sheet .ped-err{color:#e11d48;font-size:13.5px;min-height:1em;margin:0}
-#m-sheet .ped-save{width:100%;min-height:50px;border:0;border-radius:16px;background:#db2777;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+#m-sheet .ped-save{width:100%;min-height:50px;border:0;border-radius:16px;background:#e6c36a;color:#1b1714;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
 #m-sheet .ped-save:disabled{opacity:.6}
 html.theme-dark #m-sheet .ped-f{color:#d4d4d8}
 html.theme-dark #m-sheet .ped-f input,html.theme-dark #m-sheet .ped-f textarea{background:#1c1c1f;color:#f4f4f5;border-color:#3f3f46}
@@ -36907,7 +36911,7 @@ function mktPurgeExpired() {
   const adminNow = typeof isAdmin === 'function' && isAdmin();
   const myUid = (typeof auth !== 'undefined' && auth.currentUser) ? auth.currentUser.uid : '';
   // כל משתמש מוחק את המודעות שפגו תוקפן שבבעלותו מ-website/rentals; מנהל מוחק את כולן כולל pages/media
-  (rentData || []).filter(r => mktExpired(r.t) && (adminNow || (myUid && r.uid === myUid))).forEach(r => {
+  (rentData || []).filter(r => !r.pic && mktExpired(r.t) && (adminNow || (myUid && r.uid === myUid))).forEach(r => {
     set(ref(db, `website/rentals/${r.id}`), null).catch(() => {});
   });
   if (mktPurged || !adminNow || typeof pages === 'undefined' || !Array.isArray(pages)) return;
@@ -36994,7 +36998,7 @@ function mkPubOpen() {
     </div>
     <div class="mkpub-xcompose">
       <input id="mkpub-title" class="mkpub-xtitle" maxlength="80" placeholder="כותרת המודעה…" oninput="mkPubAuto()">
-      <textarea id="mkpub-desc" class="mkpub-xbody" oninput="mkPubAuto()" rows="6" maxlength="5000" placeholder="מה קורה? תארו מה מוכרים או משתפים…"></textarea>
+      <textarea id="mkpub-desc" class="mkpub-xbody" oninput="mkPubAuto()" rows="6" maxlength="5000" placeholder="ספרו על עצמכם ואת מי הייתם רוצים להכיר…"></textarea>
       <div class="mkpub-imgs" id="mkpub-imgs" hidden></div>
       <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="mkpub-gen-btn" onclick="mkPubAiFromImg()">✨ מלא פרטים אוטומטית מהתמונה (AI)</button><button type="button" class="mkpub-gen-btn" onclick="mkPubEditInAi()">🎨 ערוך תמונה בצ׳אט AI</button></div>
     </div>
@@ -37755,11 +37759,12 @@ function rentSubscribe() {
   if (rentUnsub) return;
   try { if (typeof subscribeUserSubmissions === 'function') subscribeUserSubmissions(); } catch (e) {}
   if (rentData === null) { const c = rentCacheLoad(); if (c) rentData = rentFromVal(c); }
+  sitePicsLoad();
   try {
     rentUnsub = onValue(ref(db, 'website/rentals'), snap => {
       const v = snap.val() || {};
       rentCacheSave(v);
-      rentData = rentFromVal(v);
+      rentData = sitePicsMerge(rentFromVal(v));
       mktPurgeExpired();
       rentRender();
       try { apvRefresh(); } catch (e) {}
@@ -37769,9 +37774,21 @@ function rentSubscribe() {
     onAuthStateChanged(auth, () => { mktPurgeExpired(); if (!rentUI.open) rentRender(); });   // המנהל רואה את האיקס אחרי ההתחברות
   } catch (e) { rentData = []; }
 }
+// תמונות שהועלו מתיקיית photos במחשב (tools/publish-photos.py): קבצים ב-site-photos/ ורשימה ב-index.json.
+// הן לא פגות אחרי שבוע. כותרת ומלל שהמנהל ערך באתר נשמרים ב-website/site_pics וגוברים על הרשימה.
+let sitePicList = [], sitePicText = {};
+function sitePicsMerge(list) {
+  const pics = sitePicList.map(p => Object.assign({ kind: 'used', offer: 'תמונה', site: true, pic: true, uid: '', owner: SITE_ITEM_OWNER, price: 0, city: '', bizName: '', img: 'site-photos/' + p.file, images: ['site-photos/' + p.file] }, p, sitePicText[p.id] || {}));
+  return (list || []).filter(r => !r.pic).concat(pics);
+}
+async function sitePicsLoad() {
+  try { sitePicList = ((await (await fetch('/site-photos/index.json', { cache: 'no-cache' })).json()) || []).filter(p => p && p.id && p.file && p.title); } catch (e) { return; }
+  if (!sitePicList.length) return;
+  onValue(ref(db, 'website/site_pics'), s => { sitePicText = s.val() || {}; rentData = sitePicsMerge(rentData); rentRender(); if (typeof libRefresh === 'function') libRefresh(); }, () => {});
+}
 function rentAll() {
   const now = Date.now();
-  return (rentData || []).filter(r => !mktExpired(r.t) && (!r.publishAt || Number(r.publishAt) <= now)).map(r => {
+  return (rentData || []).filter(r => (r.pic || !mktExpired(r.t)) && (!r.publishAt || Number(r.publishAt) <= now)).map(r => {
     if (r.video && !r.hv && typeof mkVideoParse === 'function') r.hv = mkVideoParse(r.video);
     if (!r.htags && Array.isArray(r.hashtags)) r.htags = r.hashtags;
     return r;
@@ -39473,8 +39490,8 @@ function dlsHTML() {
   const tabs = `<nav class="dls-tabs"><button type="button" class="${dlsTab === 'in' ? 'on' : ''}${inHas ? ' has-new' : ''}" onclick="dlsSetTab('in')">התקבלו</button><button type="button" class="${dlsTab === 'out' ? 'on' : ''}${outHas ? ' has-new' : ''}" onclick="dlsSetTab('out')">נשלחו</button><button type="button" class="${dlsTab === 'dash' ? 'on' : ''}" onclick="dlsSetTab('dash')">בקרה</button>${dlsTab !== 'dash' && n && !demo ? `<small>${n} מחכות לתשובה שלך</small>` : ''}</nav>`;
   if (dlsTab === 'dash') return `${tabs}<div class="ua-page" id="dls-dash-host"></div>`;
   return `${tabs}
-    ${list.length ? `<div class="dls-grid">${list.map(o => dlsSqHTML(o, me, demo, turn(o))).join('')}</div>` : `<div class="rn-empty">${dlsTab === 'out' ? 'עדיין לא הצעת פגישה.<br>בכל שורה בפיד יש כפתור 🗓 להצעת פגישה.' : 'עדיין לא קיבלת הצעות לפגישה.'}</div>`}
-    ${demo ? `<p class="dls-note">${dlsTab === 'out' ? 'כך תיראה הצעה לפגישה ששלחת' : 'כך ייראו הצעות לפגישה כשיתחילו להגיע'} · בכל שורה בפיד יש כפתור 🗓 להצעת פגישה</p>` : ''}`;
+    ${list.length ? `<div class="dls-grid">${list.map(o => dlsSqHTML(o, me, demo, turn(o))).join('')}</div>` : `<div class="rn-empty">${dlsTab === 'out' ? 'עדיין לא הצעת פגישה.<br>כדי להציע, היכנסו לפרופיל או לשיחה עם מי שמעניין אתכם.' : 'עדיין לא קיבלת הצעות לפגישה.'}</div>`}
+    ${demo ? `<p class="dls-note">${dlsTab === 'out' ? 'כך תיראה הצעה לפגישה ששלחת' : 'אלה דוגמאות. כך ייראו הצעות לפגישה כשיתחילו להגיע'}.</p>` : ''}`;
 }
 function dlsOpen() {
   if (typeof mainContent === 'undefined' || !mainContent) return;
@@ -40912,7 +40929,7 @@ function rentDetailHTML(r) {
             ${pill('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', 'ביקורות', 'rentRevOpen()', 'mk-pill-rev', '', '<b class="mk-rev-num">0</b>')}
             ${pill('<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>', 'פרטים', "const l=document.querySelector('.mk-lower'); if(l){ l.hidden=false; this.classList.add('on'); setTimeout(()=>l.scrollIntoView({behavior:'smooth', block:'start'}), 20); }", 'mk-pill-det')}
             ${email ? pill('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', 'מייל', `location.href='mailto:${artEsc(email)}'`) : ''}
-            ${mktIsMine(r) && (rentData || []).some(x => x.id === r.id) ? pill('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 'עריכה', `adEditOpen('${artEsc(r.id)}')`, 'mk-pill-edit') : ''}
+            ${adCanEdit(r) ? pill('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 'עריכה', `adEditOpen('${artEsc(r.id)}')`, 'mk-pill-edit') : ''}
             ${isAdmin() ? pill('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', 'מחיקה', `rentAdminDelete('${artEsc(r.id)}')`) : ''}
           </div>`;
   // במחשב: בעמודה משמאל שאר המודעות
@@ -40922,7 +40939,7 @@ function rentDetailHTML(r) {
   const wiPrice = x => Number(x.price) > 0 ? '₪' + Number(x.price).toLocaleString('he-IL', { maximumFractionDigits: 2 }) : '';
   const wiImg = x => { const s = x.img || (x.images && x.images[0]) || ''; return s ? `<img src="${escHtml(s)}" alt="${escHtml(x.title || 'תמונת מוצר')}" loading="lazy">` : rentThumb(x); };
   const wiRow = (x, cur) => `<button type="button" class="mk-wi${cur ? ' cur' : ''}" aria-label="${escHtml(x.title || 'מודעה')}" ${cur ? 'aria-current="true"' : `onclick="rentOpen('${artEsc(x.id)}')"`}>${cur ? '<i class="mk-wi-play" aria-hidden="true">▶</i>' : ''}<span class="mk-wi-img">${wiImg(x)}${wiPrice(x) ? `<em class="mk-wi-price">${wiPrice(x)}</em>` : ''}<i class="mk-wi-bar" style="width:${cur ? 100 : 18 + (x.title.length * 7) % 70}%"></i></span><span class="mk-wi-tx"><b>${escHtml(x.title)}</b><small>${escHtml(x.owner || '')}</small>${x.city ? `<small class="mk-wi-city">${escHtml(x.city)}</small>` : ''}</span></button>`;
-  const sideHTML = `<header class="mk-wi-head"><div><b>עוד ב${escHtml(sec === 'used' ? 'יד 2' : sec === 'biz' ? 'עסקים' : sec === 'proj' ? 'פרויקטים' : sec === 'store' ? 'אחסון' : 'השכרה')}</b><small>${side.length} מודעות · לפי המודעה הזו</small></div><button type="button" class="mk-wi-x" onclick="rentBack()" aria-label="סגירה">✕</button></header><div class="mk-wi-list">${wiRow(r, true)}${side.map(x => wiRow(x, false)).join('')}</div>`;
+  const sideHTML = `<header class="mk-wi-head"><div><b>עוד מודעות</b><small>${side.length} מודעות · לפי המודעה הזו</small></div><button type="button" class="mk-wi-x" onclick="rentBack()" aria-label="סגירה">✕</button></header><div class="mk-wi-list">${wiRow(r, true)}${side.map(x => wiRow(x, false)).join('')}</div>`;
   // במובייל: הקטגוריה, שם המודעה והמחיר מוצגים למעלה — מעל שורת המוכר
   const mkCatTxt = mktIsBiz(r) ? 'עסק' : mktIsProj(r) ? ['פרויקט', projAreaName(projAreaOf(r)), (PROJ_SUB[r.pd] || {}).name].filter(Boolean).join(' · ') : r.kind === 'used' ? (r.offer || 'יד 2') : rentCatOf(r.cat).name;
   // בראש המודעה: רק השם — בלי תגית הקטגוריה ("מכירה") ובלי המחיר ("ללא מחיר")
@@ -40972,7 +40989,7 @@ function rentDetailHTML(r) {
         <div class="mk-sep"></div>
         <div class="mk-lower" hidden>
           <div class="mk-accs">
-            <details class="mp-acc mk-det-open" open><summary onclick="event.preventDefault()">פרטים</summary>${short ? `<p>${escHtml(short)}</p>` : ''}${(r.specs || []).filter(Boolean).length ? `<ul>${r.specs.filter(Boolean).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>` : ''}${(() => { const h = mkDetailsProfileHTML(r.uid, !short && !(r.specs || []).filter(Boolean).length); setTimeout(() => mkLoadSellerProfiles(), 0); return h; })()}</details>
+            <details class="mp-acc mk-det-open" open><summary onclick="event.preventDefault()">פרטים</summary>${short ? `<p>${escHtml(short)}</p>` : ''}${r.modEdit ? '<small class="mk-modedit">נערך על ידי צוות האתר</small>' : ''}${(r.specs || []).filter(Boolean).length ? `<ul>${r.specs.filter(Boolean).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>` : ''}${(() => { const h = mkDetailsProfileHTML(r.uid, !short && !(r.specs || []).filter(Boolean).length); setTimeout(() => mkLoadSellerProfiles(), 0); return h; })()}</details>
             ${r.site ? '' : (() => {
               const sc = (typeof DEMO_SELLER_CONTACT !== 'undefined' && DEMO_SELLER_CONTACT[owner]) || {};
               const pinSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 1 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
@@ -40982,7 +40999,7 @@ function rentDetailHTML(r) {
               if (r.city) items.push(`<div class="pfa-cell"><span class="pfa-ic">${pinSvg}</span><span>${escHtml(r.city)}</span></div>`);
               if (email || sc.email) items.push(`<a class="pfa-cell" href="mailto:${escHtml(email || sc.email)}"><span class="pfa-ic">${mailSvg}</span><span>${escHtml(email || sc.email)}</span></a>`);
               if (sc.phone) items.push(`<a class="pfa-cell" href="tel:${escHtml(sc.phone)}"><span class="pfa-ic">${phoneSvg}</span><span>${escHtml(sc.phone)}</span></a>`);
-              return `<details class="mp-acc mk-det-open mk-contact-acc" open><summary onclick="event.preventDefault()">פרטים ליצירת קשר</summary><div class="pfa-grid">${items.join('')}</div><div style="margin-top:10px"><button type="button" class="mk-contact-msg-btn" onclick="${ask}">💬 שלח הודעה למוכר</button></div></details>`;
+              return `<details class="mp-acc mk-det-open mk-contact-acc" open><summary onclick="event.preventDefault()">פרטים ליצירת קשר</summary><div class="pfa-grid">${items.join('')}</div><div style="margin-top:10px"><button type="button" class="mk-contact-msg-btn" onclick="${ask}">💬 שליחת הודעה</button></div></details>`;
             })()}
             ${r.video && /^[\w-]{11}$/.test(r.video) ? `<section class="mk-video"><h3>סרטון</h3><div class="mk-video-frame"><iframe src="https://www.youtube-nocookie.com/embed/${r.video}?rel=0" title="סרטון — ${escHtml(r.title || '')}" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></section>` : ''}
           </div>
@@ -41438,11 +41455,13 @@ async function rentAdminDelete(id) {
 }
 window.rentAdminDelete = rentAdminDelete;
 // ============================================================
-// עריכת מודעה: בעל המודעה משנה כותרת ומלל (חוקי השרת מתירים כתיבה רק לבעלים)
+// עריכת מודעה: בעל המודעה משנה כותרת ומלל; המנהל יכול לערוך כל מודעה (השרת אוכף את שניהם).
+// כשהמנהל עורך מודעה של אדם אחר היא מסומנת modEdit, ומוצג בה "נערך על ידי צוות האתר"
 // ============================================================
+function adCanEdit(r) { return !!r && (rentData || []).some(x => x && x.id === r.id) && (mktIsMine(r) || isAdmin()); }
 function adEditOpen(id) {
   const r = (rentData || []).find(x => x && x.id === id);
-  if (!r || !mktIsMine(r)) { showCopyToast('אפשר לערוך רק מודעות שלך'); return; }
+  if (!adCanEdit(r)) { showCopyToast('אפשר לערוך רק מודעות שלך'); return; }
   openMSheet('עריכת מודעה', `<div class="rn-form">
       <label>כותרת<input id="aded-title" maxlength="80" value="${escHtml(r.title || '')}"></label>
       <label>מלל<textarea id="aded-desc" maxlength="${r.kind === 'used' ? 5000 : 600}" rows="7">${escHtml(r.desc || '')}</textarea></label>
@@ -41453,8 +41472,12 @@ async function adEditSave(id, btn) {
   if (title.length < 2) { showCopyToast('צריך לכתוב כותרת'); return; }
   btn.disabled = true; btn.textContent = 'שומר…';
   try {
-    await update(ref(db, `website/rentals/${id}`), { title, desc });
-    const r = (rentData || []).find(x => x && x.id === id); if (r) Object.assign(r, { title, desc });
+    const r = (rentData || []).find(x => x && x.id === id); if (!r) throw new Error('listing gone');
+    const patch = mktIsMine(r) || r.site ? { title, desc } : { title, desc, modEdit: Date.now() };
+    if (r.pic) {   // תמונה מתיקיית photos: הטקסט הערוך נשמר בנפרד, והתמונה נשארת בקובץ
+      await set(ref(db, `website/site_pics/${id}`), { title, desc });
+    } else await update(ref(db, `website/rentals/${id}`), patch);
+    Object.assign(r, patch);
     try {   // העותק המקומי של מי שפרסם מהמכשיר הזה
       const loc = JSON.parse(localStorage.getItem('bw_local_listings') || '[]') || [], l = loc.find(x => x && x.id === id);
       if (l) { Object.assign(l, { title, summary: desc, body: desc }); localStorage.setItem('bw_local_listings', JSON.stringify(loc)); }

@@ -1,0 +1,133 @@
+/* שכבת ליטוש: קריאות והתאמה למחשב ולנייד.
+   הכול בתוך @layer בכוונה: כלל עם !important בתוך שכבה גובר על כל !important שמחוץ לשכבה,
+   ולכן אין צורך בשרשראות #_#_#_ כדי לנצח את הכללים הישנים. תיקוני עיצוב חדשים — להוסיף כאן. */
+@layer polish {
+  :root { --p-bg: #1b1714; --p-card: #252019; --p-line: #453c32; --p-text: #f1ece4; --p-soft: #c4b8a7; --p-gold: #e6c36a; --p-ink: #1b1714; }
+
+  /* ===== מחשב: האתר הוצג ב-75% והטקסט היה קטן מדי ===== */
+  @media (min-width: 901px) and (max-width: 1999px) {
+    :root { --page-zoom: .9 !important; }
+    body { zoom: .9 !important; }
+  }
+
+  /* ===== כפתורי זהב: טקסט כהה (היה בהיר על בהיר) ===== */
+  .sp-go, .rn-go, .ms-btn { color: var(--p-ink) !important; -webkit-text-fill-color: var(--p-ink) !important; font-size: 15px !important; font-weight: 700 !important; }
+  #m-sheet .ms-btn { background: var(--p-gold) !important; }
+  .sp-badge:not(.soft) { color: var(--p-ink) !important; -webkit-text-fill-color: var(--p-ink) !important; }
+
+  /* ===== חלון עוגיות: שורה קצרה במקום חצי מסך ===== */
+  #cookie-card { background: var(--p-card) !important; color: var(--p-text) !important; border: 1px solid var(--p-line) !important; border-radius: 16px !important; padding: 14px 16px !important; box-sizing: border-box !important; max-height: 70vh !important; overflow: auto !important; }
+  #cookie-card h3 { display: none !important; }
+  #cookie-card p { color: var(--p-text) !important; font-size: 14px !important; line-height: 1.5 !important; margin: 0 !important; }
+  #cookie-card p a { color: var(--p-gold) !important; }
+  #cookie-card:not(.ck-open) .ck-row { display: none !important; }
+  #cookie-card .ck-row { color: var(--p-text) !important; min-height: 40px !important; }
+  #cookie-card .ck-row span { color: var(--p-text) !important; }
+  #cookie-card .ck-sw { background: #5b5146 !important; opacity: 1 !important; }
+  #cookie-card .ck-sw::after { background: #fff !important; }
+  #cookie-card .ck-sw[aria-checked="true"] { background: #4f9a63 !important; }
+  #cookie-card .ck-btns { display: grid !important; grid-template-columns: 1fr 1fr 1fr !important; gap: 8px !important; margin-top: 12px !important; }
+  #cookie-card .ck-btn { width: 100% !important; min-width: 0 !important; height: 44px !important; padding: 0 6px !important; border-radius: 12px !important; font-size: 14px !important; font-weight: 700 !important; background: transparent !important; color: var(--p-text) !important; -webkit-text-fill-color: var(--p-text) !important; border: 1px solid #6b5f51 !important; }
+  @media (max-width: 900px) { #cookie-card { inset-inline: 10px !important; width: auto !important; max-width: none !important; } }
+
+  /* ===== חלון כניסה: התוכן היה רחב מהחלון ונחתך ===== */
+  #auth-modal .au-card { grid-template-columns: minmax(0, 1fr) !important; width: min(440px, calc(100% - 24px)) !important; padding: 20px !important; box-sizing: border-box !important; }
+  #auth-modal .au-wel-body { width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin: 0 !important; padding: 28px 12px 12px !important; box-sizing: border-box !important; }
+  #auth-modal .au-form, #auth-modal .au-social, #auth-modal .au-submit { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
+  #auth-modal .au-login-line { display: flex !important; justify-content: center !important; gap: 6px !important; }
+  #auth-modal .au-link { min-height: 32px !important; }
+  #auth-modal .au-terms { font-size: 13px !important; }
+
+  /* ===== פרסום מודעה: חלון עם כותרת, במרכז, וכפתור פרסום בולט ===== */
+  .mkpub-xmode .mkpub-xcard { gap: 12px !important; }
+  .mkpub-xmode .mkpub-xtop { display: flex !important; align-items: center !important; gap: 12px !important; border-bottom: 1px solid var(--p-line) !important; }
+  .mkpub-xmode .mkpub-xtop::after { content: 'מודעה חדשה'; order: -1; font-size: 20px; font-weight: 700; color: var(--p-text); margin-inline-end: auto; }
+  .mkpub-xmode .mkpub-xwho { display: none !important; }
+  .mkpub-xmode .mkpub-xclose { width: 44px !important; height: 44px !important; flex: none !important; }
+  .mkpub-xmode #mkpub-title, .mkpub-xmode #mkpub-desc { width: 100% !important; box-sizing: border-box !important; padding: 12px 14px !important; border: 1px solid var(--p-line) !important; border-radius: 12px !important; margin: 0 0 10px !important; font-size: 17px !important; color: var(--p-text) !important; }
+  .mkpub-xmode #mkpub-title::placeholder, .mkpub-xmode #mkpub-desc::placeholder { color: #a99c8b !important; opacity: 1 !important; }
+  .mkpub-xmode #mkpub-go { background: var(--p-gold) !important; color: var(--p-ink) !important; -webkit-text-fill-color: var(--p-ink) !important; min-height: 46px !important; min-width: 120px !important; border-radius: 12px !important; font-size: 16px !important; font-weight: 700 !important; }
+  @media (min-width: 901px) {
+    #mkpub-modal.mkpub-xmode { align-items: center !important; background: rgba(12, 10, 8, .72) !important; }
+    .mkpub-xmode .mkpub-xcard { width: min(720px, 92%) !important; max-width: 720px !important; height: auto !important; min-height: 0 !important; max-height: 88% !important; margin: auto !important; border-radius: 20px !important; border: 1px solid var(--p-line) !important; }
+    .mkpub-xmode #mkpub-desc { min-height: 180px !important; height: 180px !important; }
+  }
+
+  /* ===== חיבור עוזר חכם: היה טקסט בהיר על רקע בהיר ===== */
+  #bwl-mcp-pop .bwl-mcp-card { background: var(--p-card) !important; border: 1px solid var(--p-line) !important; }
+  #bwl-mcp-pop :is(h2, p, li, b, code, .bwl-mcp-x) { color: var(--p-text) !important; -webkit-text-fill-color: var(--p-text) !important; }
+  #bwl-mcp-pop .bwl-mcp-note { color: var(--p-soft) !important; -webkit-text-fill-color: var(--p-soft) !important; }
+  #bwl-mcp-pop .bwl-mcp-url { background: var(--p-bg) !important; }
+  #bwl-mcp-pop :is(.bwl-mcp-copy, .bwl-mcp-open) { background: var(--p-gold) !important; color: var(--p-ink) !important; -webkit-text-fill-color: var(--p-ink) !important; }
+
+  /* ===== פגישות: שורה "ממתינה לך" הייתה לבנה עם טקסט לבן ===== */
+  .dls-grid .dls-sq.turn { background: #2e2719 !important; }
+  .dls-grid .dls-sq { padding: 14px !important; min-height: 76px !important; height: auto !important; align-items: center !important; }
+  .dls-grid .dls-tx b { font-size: 16px !important; color: var(--p-text) !important; }
+  .dls-grid .dls-tx small { font-size: 14px !important; line-height: 1.5 !important; color: var(--p-soft) !important; white-space: normal !important; }
+  .dls-grid .dls-st { font-size: 13px !important; }
+  .dls-grid .mt-cal :is(small, b) { color: var(--p-ink) !important; }
+  .dls-grid .mt-cal i { color: var(--p-ink) !important; }
+  .dls-grid .dls-acts { gap: 10px !important; margin-top: 8px !important; }
+  .dls-grid .dls-b { width: auto !important; min-width: 44px !important; height: 40px !important; min-height: 40px !important; max-height: none !important; padding: 0 12px !important; border-radius: 12px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important; color: var(--p-ink) !important; }
+  .dls-grid .dls-b .dls-bl { display: inline !important; position: static !important; width: auto !important; height: auto !important; clip: auto !important; clip-path: none !important; opacity: 1 !important; font-size: 13px !important; font-weight: 700 !important; color: inherit !important; }
+  .dls-note { font-size: 14px !important; line-height: 1.6 !important; color: var(--p-soft) !important; white-space: normal !important; max-width: 60ch !important; margin-inline: auto !important; padding: 0 16px !important; }
+
+  /* ===== עריכת פרופיל: ורוד -> זהב, שדות עם שוליים, כפתור תמונה קריא ===== */
+  #m-sheet .ped { padding: 4px 18px 10px !important; }
+  #m-sheet .ped-av { background: linear-gradient(135deg, #e6c36a, #9a7429) !important; color: var(--p-ink) !important; box-shadow: none !important; }
+  #m-sheet .ped-pick, #m-sheet .ped-pick :is(span, svg) { color: var(--p-ink) !important; -webkit-text-fill-color: var(--p-ink) !important; }
+  #m-sheet .ped :is(input, textarea) { box-sizing: border-box !important; max-width: 100% !important; }
+
+  /* ===== מודעה ===== */
+  .mk-watch .mk-title { font-size: 22px !important; line-height: 1.3 !important; }
+  .mk-watch .mk-pill-btn { min-height: 44px !important; font-size: 14px !important; }
+  .mk-watch .mk-pill-btn span { font-size: 14px !important; }
+  .mk-watch .mk-lower p { font-size: 16px !important; line-height: 1.6 !important; }
+
+  /* ===== מנוי: ה-X עלה על הכותרת ===== */
+  .sp-card > .sp-x { position: absolute !important; top: 10px !important; inset-inline-end: 10px !important; inset-inline-start: auto !important; width: 44px !important; height: 44px !important; margin: 0 !important; background: transparent !important; z-index: 2 !important; }
+  .sp-card > h2 { padding-inline: 0 52px !important; margin-top: 4px !important; font-size: 22px !important; }
+
+  /* ===== שיחות ===== */
+  #dm-conv-list:empty::before { content: 'עדיין אין שיחות. היכנסו לפרופיל או למודעה ולחצו על סמל ההודעה כדי להתחיל.'; display: block; padding: 48px 24px; text-align: center; color: var(--p-soft); font-size: 15px; line-height: 1.6; }
+
+  /* ===== נייד: אזורי לחיצה וטקסט קריא ===== */
+  @media (max-width: 900px) {
+    .mt-tabs { gap: 4px !important; }
+    .mt-tabs > button { font-size: 16px !important; min-height: 44px !important; padding: 8px 10px !important; }
+    .mfb .mfb-pills { gap: 8px !important; padding: 4px !important; }
+    .mfb .mfb-pill { min-height: 44px !important; padding: 0 12px !important; font-size: 15px !important; color: var(--p-soft) !important; align-items: center !important; }
+    .mfb .mfb-pill.on { color: var(--p-text) !important; }
+    .mk-watch .mk-pill-btn { padding-inline: 12px !important; }
+    .mk-watch .mk-head small, .mk-watch .mk-head b { font-size: 13px !important; }
+  }
+}
+@layer polish { .mk-modedit { display: block !important; color: var(--p-soft) !important; font-size: 13px !important; margin-top: 6px !important; } }
+@layer polish {
+  #m-sheet .ped-save { background: var(--p-gold) !important; color: var(--p-ink) !important; -webkit-text-fill-color: var(--p-ink) !important; font-size: 16px !important; font-weight: 700 !important; }
+  .mk-watch .mk-prof-row { display: flex !important; justify-content: space-between !important; gap: 16px !important; padding: 10px 0 !important; border-top: 1px solid var(--p-line) !important; font-size: 15px !important; line-height: 1.5 !important; }
+  .mk-watch .mk-prof-row > span { flex: none !important; color: var(--p-soft) !important; }
+  .mk-watch .mk-prof-row > b { text-align: end !important; }
+  .mk-watch .mk-stock-mng { display: none !important; }
+  .fbs .fbs-sc { display: none !important; }
+  #bw-lnav .bwl-who b { white-space: nowrap !important; }
+  #bwl-mcp-pop h2 { padding-inline-end: 44px !important; }
+  #bwl-mcp-pop .bwl-mcp-x { width: 44px !important; height: 44px !important; top: 8px !important; inset-inline-end: 8px !important; }
+}
+@layer polish {
+  .fbs .fbs-h:has(+ .fbs-group > .fbs-sc:only-child), .fbs .fbs-group:has(> .fbs-sc:only-child), .fbs .fbs-group:has(> .fbs-sc:only-child) + .fbs-sep { display: none !important; }
+  #bwl-mcp-pop .bwl-mcp-x { position: absolute !important; margin: 0 !important; top: 8px !important; left: 8px !important; right: auto !important; }
+  #bwl-mcp-pop h2 { padding-inline-end: 44px !important; margin-top: 6px !important; }
+  /* טאבלט: רק ארבע הלשוניות הראשיות, כמו במחשב ובנייד */
+  @media (min-width: 769px) and (max-width: 1100px) {
+    .lib-desk-nav > :is([data-t="other"], [data-t="other2"], [data-t="mgmt"], [data-t="fab"], [data-t="dist"]) { display: none !important; }
+    .lib-desk-nav { justify-content: center !important; flex-wrap: wrap !important; }
+    #hdr-bug-btn, #header-lang-btn { display: none !important; }
+  }
+  @media (max-width: 900px) {
+    #auth-modal .au-card { width: 100% !important; max-width: 100% !important; }
+    .mfb .mfb-pill[aria-pressed="true"] { color: var(--p-gold) !important; box-shadow: inset 0 -2px 0 var(--p-gold) !important; }
+  }
+}
+@layer polish { .mt-apv[hidden] { display: none !important; } }
