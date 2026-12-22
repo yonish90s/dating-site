@@ -116,8 +116,7 @@
     { id: 'search', ic: 'search', he: 'חיפוש', go: function () { call('openSiteSearch'); } },
     { id: 'msg', ic: 'msg', he: 'הודעות', go: function () { call('openMessages'); } },
     { id: 'saved', ic: 'saved', he: 'שמורים', go: function () { call('openFavoritesPage'); } },
-    { id: 'me', ic: 'user', he: 'הפרופיל שלי', go: function () { clickNav(['Personal', 'אישי']); } },
-    { id: 'tools', ic: 'gear', he: 'כלי ניהול', admin: true, go: function () { call('mgmtOpen', 'store'); } }
+    { id: 'me', ic: 'user', he: 'הפרופיל שלי', go: function () { clickNav(['Personal', 'אישי']); } }
   ];
 
   function build() {
@@ -135,12 +134,9 @@
     // שורת החלפת השפה הוסרה: האתר כולו בעברית
     if (SHOW_MCP_ROW) html += '<button type="button" class="bwl-row bwl-mcp" data-act="mcp" aria-label="חיבור לעוזר חכם"><span class="bwl-ic">' + svg('access') + '</span><span>חיבור לעוזר חכם</span></button>';
     html += '<div class="bwl-acct-row">' +
-      '<button type="button" class="bwl-row bwl-acct" data-act="acct" aria-label="חשבון"><span class="bwl-av">' + silhouette + '</span><span class="bwl-who"><b>החשבון שלי</b><small>הגדרות ויציאה</small></span></button>' +
+      '<button type="button" class="bwl-row bwl-acct" data-act="acct" aria-label="חשבון"><span class="bwl-av">' + silhouette + '</span><span class="bwl-who"><b>החשבון שלי</b><small>הגדרות</small></span></button>' +
       '<button type="button" class="bwl-toggle" data-act="close" aria-label="סגירת התפריט" title="סגירת התפריט">‹</button></div>';
     nav.innerHTML = html;
-    // כלי הניהול (הזמנות, מלאי, מכירות) מוצגים רק למנהל האתר
-    var adm = function () { var on = document.documentElement.classList.contains('is-admin'); nav.querySelectorAll('[data-admin]').forEach(function (b) { b.hidden = !on; b.style.setProperty('display', on ? '' : 'none', on ? '' : 'important'); }); };
-    adm(); new MutationObserver(adm).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     nav.addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b) return;
@@ -148,7 +144,7 @@
       if (b.dataset.act === 'lang') { var nl = langNow() === 'en' ? 'he' : 'en'; try { localStorage.setItem('user_language', nl); localStorage.setItem('user_language_chosen', '1'); } catch (err) {} location.reload(); return; }
       if (b.dataset.act === 'close') { setClosed(!document.documentElement.classList.contains('bwl-closed')); return; }
       if (b.dataset.act === 'mcp') { mcpInfoOpen(); return; }
-      if (b.dataset.act === 'acct') { e.stopPropagation(); call('bufAcctPopToggle'); return; }
+      if (b.dataset.act === 'acct') { e.stopPropagation(); if (typeof window.accountOpen === 'function') window.accountOpen(); else call('bufAcctPopToggle'); return; }
       for (var k = 0; k < ITEMS.length; k++) { if (ITEMS[k].id === b.dataset.id) { ITEMS[k].go(); return; } }
     });
     document.body.appendChild(nav);

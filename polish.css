@@ -151,3 +151,42 @@
     #chat-admin-controls { left: auto !important; right: 20px !important; bottom: 150px !important; }
   }
 }
+@layer polish {
+  /* עמודים מהאתר הקודם שלא קשורים להיכרויות: הוסרו מהלשוניות בכל גודל מסך */
+  :is(.lib-desk-nav, .mt-tabs, .dsk-mt-tabs) :is([data-t="other"], [data-t="other2"], [data-t="mgmt"], [data-t="fab"], [data-t="dist"], .mt-other-tab, .mt-other2-tab) { display: none !important; }
+  .ad-credit { display: block !important; font-size: 13px !important; color: var(--p-soft) !important; margin-top: 6px !important; }
+  .ad-credit a { color: var(--p-gold) !important; text-decoration: underline !important; }
+}
+@layer polish {
+  .ad-credit a { display: inline !important; margin-inline-start: 4px !important; }
+  /* ===== מסמכים (תנאים, פרטיות): היו צמודים לקצה והלשוניות נחתכו ===== */
+  #legal-modal .legal-card { box-sizing: border-box !important; padding: 20px !important; max-width: 760px !important; }
+  #legal-modal .legal-x { position: absolute !important; top: 12px !important; left: 12px !important; right: auto !important; width: 44px !important; height: 44px !important; margin: 0 !important; }
+  #legal-modal .legal-card > h2 { padding-inline-end: 56px !important; font-size: 24px !important; }
+  #legal-modal .legal-tabs { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; overflow: visible !important; height: auto !important; max-height: none !important; padding: 12px 0 !important; }
+  #legal-modal .legal-tab { min-height: 38px !important; height: auto !important; padding: 6px 14px !important; font-size: 14px !important; line-height: 1.4 !important; flex: none !important; }
+  #legal-modal .legal-tab.on { background: var(--p-gold) !important; color: var(--p-ink) !important; -webkit-text-fill-color: var(--p-ink) !important; }
+  #legal-modal .legal-body { padding: 8px 0 20px !important; }
+  #legal-modal .legal-body :is(p, li) { font-size: 16px !important; line-height: 1.65 !important; }
+  #legal-modal .legal-body h3 { font-size: 18px !important; margin: 22px 0 6px !important; }
+  #legal-modal .legal-body a { margin-inline: 3px !important; }
+}
+@layer polish {
+  /* ===== נייד: שורות הפיד קטנות ב-70% (131px -> 39px): הכול בשורה אחת ===== */
+  @media (max-width: 900px) {
+    .fdl-row { display: flex !important; align-items: center !important; gap: 10px !important; height: 39px !important; min-height: 0 !important; max-height: 39px !important; padding: 0 12px !important; margin: 0 !important; box-sizing: border-box !important; overflow: hidden !important; }
+    .fdl-row .fdl-tx { display: flex !important; flex-direction: row !important; align-items: baseline !important; gap: 8px !important; flex: 1 1 auto !important; min-width: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
+    .fdl-row .fdl-tx b { font-size: 14.5px !important; line-height: 1.3 !important; margin: 0 !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+    .fdl-row .fdl-tx small, .fdl-row .ad-credit { font-size: 12px !important; line-height: 1.3 !important; margin: 0 !important; white-space: nowrap !important; flex: none !important; display: inline !important; }
+  }
+}
+@layer polish {
+  .fdl-row .fdl-when { display: none !important; }
+  /* נייד: בכל שורה רק כותרת, תאריך וקרדיט (אם יש) */
+  @media (max-width: 900px) {
+    .fdl-row > :not(.fdl-tx), .fdl-row .fdl-tx .fdl-by { display: none !important; }
+    .fdl-row .fdl-when { display: inline !important; }
+    .fdl-row .fdl-tx b { flex: 0 1 auto !important; }
+    .fdl-row .ad-credit { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; margin-inline-start: auto !important; }
+  }
+}

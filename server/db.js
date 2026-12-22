@@ -9,6 +9,7 @@ import { splitPath, joinPath, ancestors, isAncestorOrSelf, normalize, getIn, set
 import { extractMedia } from './media.js';
 import { initVerifyTables, handleVerify } from './verify.js';
 import { initAgentTables, handleAgents } from './agents.js';
+import { handleAccount } from './account.js';
 import { AuthError, ID_TOKEN_TTL, newUid, signJwt, verifyJwt, hashPassword, checkPassword, newRefreshToken, newSecret, verifyGoogleIdToken, validEmail } from './auth.js';
 
 const RULES = compileRules(RULES_JSON);
@@ -476,6 +477,11 @@ export class SiteDB extends DurableObject {
     if (p === '/t' || p.startsWith('/api/v1/') || p.startsWith('/crm/')) { // סוכני AI, CRM ומעקב (server/agents.js)
       try { return await handleAgents(this, request, p, bearer); }
       catch (e) { return json({ error: { code: 'internal', message: String(e.message || e) } }, 500); }
+    }
+
+    if (p.startsWith('/account/')) { // הגדרות חשבון: שינוי שם, סיסמה, הורדת מידע, מחיקה (server/account.js)
+      try { return await handleAccount(this, request, p, bearer); }
+      catch (e) { return json({ error: { code: e.code || 'account/internal', message: String(e.message || e) } }, e.status || 500); }
     }
 
     if (p.startsWith('/verify/')) {

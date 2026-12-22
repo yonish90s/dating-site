@@ -39,7 +39,7 @@ export function partnerAdHTML(a) {
       <div class="pa-body"><h3 class="pa-title">${esc(a.title)}</h3>${a.text ? `<p class="pa-text">${esc(a.text)}</p>` : ''}</div>
     </a>
     <a class="pa-credit" href="${esc(link)}" target="_blank" rel="noopener sponsored">
-      ${credit ? `<img src="${esc(credit)}" alt="">` : ''}<span>באדיבות ${esc(a.partner || host(link))}</span>
+      ${credit ? `<img src="${esc(credit)}" alt="">` : ''}<span>קרדיט: ${esc(a.partner || host(link))} ↗</span>
     </a>
   </article>`;
 }
@@ -51,6 +51,17 @@ export async function renderPartnerAds(el) {
   try { ads = await loadPartnerAds(); } catch (e) {}
   el.innerHTML = ads.length ? `<div class="pa-grid">${ads.map(partnerAdHTML).join('')}</div>` : (el.dataset.empty === 'hide' ? '' : '<div class="pa-empty">אין כרגע מודעות שותפים</div>');
 }
+
+// עמוד הקרדיטים: תמונות באתר שיש להן קרדיט (tools/publish-photos.py, חלון העריכה של המנהל)
+async function renderCredits(el) {
+  const j = u => fetch(u, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  const [pics, text, rent] = await Promise.all([j('/site-photos/index.json'), j('/db/website/site_pics.json'), j('/db/website/rentals.json')]);
+  const all = (Array.isArray(pics) ? pics : []).map(p => ({ img: '/site-photos/' + p.file, ...p, ...((text && !text.error && text[p.id]) || {}) }))
+    .concat(Object.values(rent && !rent.error ? rent : {}).filter(r => r && r.site));
+  const list = all.filter(p => p.credit || p.creditUrl);
+  el.innerHTML = list.length ? `<ul>${list.map(p => { const u = p.creditUrl ? safeUrl(p.creditUrl) : '', n = esc(p.credit || host(u)); return `<li><img src="${esc(safeUrl(p.img))}" alt=""><span>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>` : n}<small>${esc(p.title)}</small></span></li>`; }).join('')}</ul>` : '<div class="pa-empty">עדיין אין תמונות עם קרדיט</div>';
+}
+const cr = document.getElementById('credits'); if (cr) renderCredits(cr);
 
 window.renderPartnerAds = renderPartnerAds;
 // גם אזורים שנוספים לעמוד אחר כך (למשל תוכן עמוד שהמנהל עורך) מתמלאים לבד

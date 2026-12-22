@@ -3,6 +3,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8">
+<script src="./age-gate.js?v=1"></script>
 <style id="polish-order">@layer polish, warmfix; /* ראשונה ברשימת השכבות — לכן ה-!important שלה גובר על הכול (polish.css) */</style>
 <script id="warm-theme">/* עיצוב חם בכל האתר (כמו מסך השיחה) — אותה המרה כמו tools/warm_theme.py, לעיצובים שהקוד מוסיף בזמן ריצה */
 (function(){var A=[[0,[27,23,20]],[51,[56,49,44]],[163,[165,153,140]],[221,[213,203,190]],[255,[241,236,228]]];
@@ -60,7 +61,7 @@ document.addEventListener('DOMContentLoaded',function(){walk(document.documentEl
   <link rel="modulepreload" href="/fb/firebase-app.js">
   <link rel="modulepreload" href="/fb/firebase-auth.js?v=5">
   <link rel="modulepreload" href="/fb/firebase-database.js">
-  <link rel="modulepreload" href="./script.min.js?v=2702">
+  <link rel="modulepreload" href="./script.min.js?v=2703">
   <!-- interact.js לגרירה ושינוי גודל (בדחייה); localforage נטענת אסינכרונית כדי לא לעכב את עליית האתר במובייל -->
   <script defer src="https://cdn.jsdelivr.net/npm/interactjs@1.10.28/dist/interact.min.js"></script>
   <script async src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
@@ -1321,7 +1322,7 @@ button, a, [role="button"], input, select, textarea, .mk-sg, .st-item, .lib-card
   <link rel="stylesheet" href="./mobile-touch.css?v=6">
   <link rel="stylesheet" href="./card-head.css?v=39">
   <link rel="stylesheet" href="./viewer.css?v=4">
-  <link rel="stylesheet" href="./polish.css?v=2">
+  <link rel="stylesheet" href="./polish.css?v=3">
   <script>
     // קישור ישיר לפריט (#p/…, #s/…, #n/…) — מסמנים מיד, כדי שהכתובת לא תימחק לפני שהפריט נפתח
     window.__deepLinkOpening = /^#[psn]\//.test(location.hash || '');
@@ -2473,7 +2474,7 @@ html.theme-dark .pl-bar { background: #312a26; }
       maybeShowCookieBanner();
     });
   </script>
-<script src="./lnav.js?v=81" defer></script>
+<script src="./lnav.js?v=82" defer></script>
 <script src="./dist-sort.js?v=2" defer></script>
 <script src="./people-tab.js?v=1" defer></script>
 <!-- מודאל הוספת פוסט חדשות מ-X -->
@@ -2558,12 +2559,13 @@ html.theme-dark .pl-bar { background: #312a26; }
     </ul>
     <p>ההצטרפות חינם. נרשמים בכמה שניות עם Google או עם אימייל.</p>
   </section>
-  <script type="module" src="./script.min.js?v=2702" onerror="window.__bootError && window.__bootError('module')"></script>
+  <script type="module" src="./script.min.js?v=2703" onerror="window.__bootError && window.__bootError('module')"></script>
   <script type="module" src="./viewer.js?v=9"></script>
   <script defer src="./a11y.js?v=1"></script>
   <script defer src="./perf-offscreen.js?v=1"></script>
   <!-- אימות פנים (server/verify.js) ומודעות שותפים עם קרדיט -->
   <script type="module" src="./face-verify.js?v=3"></script>
-  <script type="module" src="./partner-ads.js?v=1"></script>
+  <script type="module" src="./partner-ads.js?v=2"></script>
+  <script type="module" src="./account.js?v=1"></script>
 </body>
 </html>

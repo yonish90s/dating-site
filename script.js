@@ -29438,7 +29438,7 @@ const SITE_LEGAL = {
   a11yName: '',     // רכז/ת הנגישות
   a11yPhone: '',
   a11yEmail: '',
-  updated: '8.12.2026'
+  updated: '23.12.2026'
 };
 function legalContactHTML(name, phone, email) {
   const rows = [name && `<li>שם: ${escHtml(name)}</li>`, phone && `<li>טלפון: <a href="tel:${escHtml(phone)}">${escHtml(phone)}</a></li>`,
@@ -29453,10 +29453,18 @@ function legalBizHTML() {
 const LEGAL_DOCS = {
   terms: { title: 'תנאי שימוש', html: () => `
     <p>השימוש באתר מהווה הסכמה לתנאים אלה. התנאים מנוסחים בלשון זכר מטעמי נוחות בלבד ומיועדים לכל המגדרים.</p>
+    <h3>גיל 18 ומעלה בלבד</h3>
+    <p>Dirty Secret הוא אתר היכרויות למבוגרים. הכניסה והשימוש מותרים רק למי שמלאו לו 18, ובכניסה לאתר אתם מצהירים על כך. חשבון של מי שטרם מלאו לו 18 יימחק. אם נתקלתם בקטין באתר, <a href="#" onclick="event.preventDefault(); openLegal('report')">דווחו לנו מיד</a>.</p>
     <h3>1. שימוש באתר ותוכן הולם</h3>
-    <p>האתר מיועד לשיתוף פרויקטים, רעיונות למוצרים, הדפסות 3D, מסחר יד 2 וקהילה. אסור בהחלט להעלות תוכן מיני, פורנוגרפי, פוגעני, בלתי חוקי, או תוכן שצולם או מופץ ללא הסכמת המצולמים. תוכן מפר יוסר מיד ויועבר לרשויות לפי הצורך.</p>
+    <p>האתר מיועד להיכרויות: פרופיל, מודעות היכרות, שיחות ופגישות. צריך להשתמש בפרטים ובתמונות שלכם בלבד, ולא להתחזות לאדם אחר. אסור בהחלט להעלות תוכן פורנוגרפי, פוגעני או בלתי חוקי, להציע שירותי מין בתשלום, או לפרסם תוכן שצולם או מופץ ללא הסכמת המצולמים. תוכן מפר יוסר ויועבר לרשויות לפי הצורך.</p>
+    <h3>פגישות ובטיחות</h3>
+    <p>האתר אינו בודק את עברם של המשתמשים. מומלץ להיפגש בפעם הראשונה במקום ציבורי, לעדכן אדם קרוב, ולא להעביר כסף או פרטי תשלום למי שהכרתם כאן.</p>
+    <h3>מחיקת החשבון</h3>
+    <p>אפשר למחוק את החשבון בכל רגע ב<a href="#" onclick="event.preventDefault(); closeLegal(); window.accountOpen && accountOpen('del')">הגדרות החשבון</a>. המחיקה מיידית וסופית.</p>
     <h3>2. תוכן גולשים</h3>
-    <p>המעלה תוכן מצהיר שהוא בעל הזכויות בו או שיש לו רשות לפרסמו, ושהתוכן אינו פוגע בפרטיות, אינו מהווה לשון הרע ואינו מפר זכויות יוצרים. המעלה נותן לאתר רשות להציג את התוכן באתר, וניתן לבקש את הסרתו בכל עת. האחריות לתוכן היא של מי שפרסם אותו.</p>
+    <p>המעלה תוכן מצהיר שהוא בעל הזכויות בו או שיש לו רשות לפרסמו, ושהתוכן אינו פוגע בפרטיות, אינו מהווה לשון הרע ואינו מפר זכויות יוצרים. המעלה נותן לאתר רשות להציג את התוכן באתר, וניתן לבקש את הסרתו בכל עת. האחריות לתוכן היא של מי שפרסם אותו. צוות האתר רשאי לערוך כותרת או מלל של מודעה, ובמודעה כזו מופיע "נערך על ידי צוות האתר".</p>
+    <h3>קרדיטים ותוכן מאתרים אחרים</h3>
+    <p>תמונות ומודעות שמקורן באתרים אחרים מוצגות עם קרדיט וקישור למקור, ומרוכזות בעמוד <a href="/partners.html">קרדיטים ושותפים</a>. בעלי זכויות שמבקשים תיקון או הסרה מוזמנים <a href="#" onclick="event.preventDefault(); openLegal('report')">לפנות אלינו</a>.</p>
     <h3>3. אסור</h3>
     <ul><li>הטרדה, איומים, הסתה, גזענות או לשון הרע.</li><li>פרסום פרטים אישיים של אחרים ללא הסכמתם.</li><li>ספאם ופרסום מסחרי ללא הסכמה (חוק התקשורת, סעיף 30א).</li><li>התחזות, הונאה, או ניסיון לפגוע באבטחת האתר.</li></ul>
     <p>האתר רשאי להסיר תוכן ולחסום משתמשים שמפרים את התנאים.</p>
@@ -29472,7 +29480,11 @@ const LEGAL_DOCS = {
     <h3>איזה מידע נאסף ולמה</h3>
     <ul>
       <li><b>חשבון:</b> שם, אימייל (בהתחברות עם גוגל), שם משתמש, ופרטים שתבחרו להוסיף לפרופיל — לצורך ניהול החשבון והצגת הפרופיל.</li>
+      <li><b>מה גלוי לאחרים:</b> כל מה שמוסיפים לפרופיל (שם, תמונה, גיל, עיר, "על עצמי" ודרכי קשר) ולמודעות גלוי לגולשים. אל תוסיפו פרט שאינכם רוצים שיראו.</li>
       <li><b>תוכן שהעליתם:</b> תמונות, טקסטים, תגובות והודעות — כדי להציג ולשמור אותם.</li>
+      <li><b>אישור גיל:</b> המועד שבו אישרתם שמלאו לכם 18.</li>
+      <li><b>אימות פנים (רשות):</b> תמונות מהסריקה נשמרות בתיקייה פרטית שרק מנהל האתר רואה, ונמחקות אחרי שהוא מאשר או דוחה את הבקשה.</li>
+      <li><b>צפיות ופניות:</b> כמה פעמים נצפתה מודעה, ומי פנה דרכה, כדי להציג נתונים למפרסם ולמנהל.</li>
       <li><b>מיקום:</b> רק אם הפעלתם מיקום, בקירוב של כ-1 ק״מ, כדי להציג מרחק. ניתן לכבות בכל רגע.</li>
       <li><b>העדפות בדפדפן:</b> תצוגה, שפה, נגישות, פריטים שמורים והיסטוריית צפייה — נשמרות במכשיר שלכם בלבד, ומשמשות גם להמלצות על גלריות.</li>
       <li><b>סטטיסטיקה:</b> ספירת ביקורים ופעולות באופן אנונימי — רק אם אישרתם עוגיות.</li>
@@ -29485,7 +29497,7 @@ const LEGAL_DOCS = {
     <p>עוגיות חיוניות לתפעול האתר פועלות תמיד. עוגיות סטטיסטיקה פועלות רק אחרי שלחצתם "מאשר/ת", ואפשר לשנות את הבחירה <a href="#" onclick="event.preventDefault(); closeLegal(); try{localStorage.removeItem('cookie_consent')}catch(e){}; maybeShowCookieBanner()">כאן</a>.</p>
     <h3>הזכויות שלכם</h3>
     <ul><li>לעיין במידע שנשמר עליכם (סעיף 13 לחוק).</li><li>לבקש לתקן או למחוק מידע (סעיף 14).</li><li>לבקש להסיר אתכם מדיוור (סעיף 17ו).</li></ul>
-    <p>נענה לבקשה תוך 30 יום. לפנייה:</p>${legalContactHTML('', SITE_LEGAL.phone, SITE_LEGAL.email)}
+    <p>את רוב הפעולות אפשר לעשות לבד ומיד ב<a href="#" onclick="event.preventDefault(); closeLegal(); window.accountOpen && accountOpen()">הגדרות החשבון</a>: שינוי שם, הורדת המידע ומחיקת החשבון. במחיקה נמחקים החשבון, הפרופיל, המודעות, התגובות, ההודעות ששלחתם ותמונות האימות. נשמרים רק קבלות על תשלומים ודיווחים על תוכן. לכל בקשה אחרת נענה תוך 30 יום. לפנייה:</p>${legalContactHTML('', SITE_LEGAL.phone, SITE_LEGAL.email)}
     <h3>אבטחה ושמירה</h3>
     <p>הגישה למידע מוגבלת בכללי אבטחה, החיבור לאתר מוצפן (HTTPS), ומידע נשמר רק כל עוד הוא נחוץ או עד שתבקשו למחוק. אירוע אבטחה חמור ידווח לרשות להגנת הפרטיות כנדרש.</p>
     <p class="legal-upd">עודכן לאחרונה: ${SITE_LEGAL.updated}</p>` },
@@ -29516,11 +29528,14 @@ const LEGAL_DOCS = {
   mydata: { title: 'המידע שלי', html: () => `
     <p>לפי חוק הגנת הפרטיות מותר לכם לראות את המידע שנשמר עליכם ולבקש למחוק אותו.</p>
     <h3>הורדת המידע שלי</h3>
-    <p>קובץ עם כל מה שהאתר שמר במכשיר הזה ופרטי הפרופיל שלכם.</p>
-    <p><button type="button" class="legal-btn" onclick="legalExportMyData()">הורדת קובץ המידע</button></p>
+    <p>קובץ עם כל מה ששמור עליכם בשרת. צריך להיות מחוברים.</p>
+    <p><button type="button" class="legal-btn" onclick="closeLegal(); accountOpen('data')">הורדת המידע</button></p>
+    <h3>מה ששמור במכשיר הזה</h3>
+    <p>העדפות, פריטים שמורים והיסטוריית צפייה בדפדפן.</p>
+    <p><button type="button" class="legal-btn ghost" onclick="legalExportMyData()">הורדת מידע מהמכשיר</button></p>
     <h3>מחיקת החשבון והמידע</h3>
-    <p>שלחו בקשה ונמחק את החשבון, הפרופיל והתוכן שהעליתם תוך 30 יום. המידע שבמכשיר הזה יימחק מיד.</p>
-    <p><button type="button" class="legal-btn ghost" onclick="legalRequestDelete()">בקשת מחיקה</button></p>` },
+    <p>המחיקה מתבצעת מיד, ואי אפשר לבטל אותה.</p>
+    <p><button type="button" class="legal-btn ghost" onclick="closeLegal(); accountOpen('del')">מחיקת החשבון</button></p>` },
   report: { title: 'דיווח והסרת תוכן', html: () => `
     <p>נתקלתם בתוכן פוגעני, תוכן שמפר את הפרטיות שלכם, תמונה שלכם שפורסמה ללא הסכמה, לשון הרע או הפרת זכויות יוצרים? דווחו לנו ונטפל בהקדם.</p>
     <ul><li>קישור לתוכן או תיאור שלו.</li><li>מה הבעיה (ובהפרת זכויות יוצרים — מי בעל הזכויות).</li><li>דרך ליצור איתכם קשר.</li></ul>
@@ -29664,6 +29679,7 @@ html.theme-dark .md-pill{background:#161616!important;color:#fff!important;borde
 .home-pager .hp-gap{color:#a3a3a3!important;padding:0 2px!important}
 .fdl-row .fdl-th{width:78px!important;height:104px!important;min-width:78px!important;flex:none!important;background:#0d0d0d!important;border-radius:14px!important;overflow:hidden!important}
 .fdl-row .fdl-th img{width:100%!important;height:100%!important;object-fit:contain!important}
+@media (max-width:900px){.fdl-row .fdl-th{width:32px!important;height:32px!important;min-width:32px!important;border-radius:8px!important}.fdl-row .fdl-th img{object-fit:cover!important}}
 .mt-dls-n{display:none!important}
 .prf-list .prf-acc.prf-static{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:10px 12px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding:14px 16px!important;margin:0!important;grid-template-columns:none!important}
 .prf-list .prf-static .prf-acc-l{flex:1 1 auto!important}
@@ -38427,7 +38443,7 @@ function fdListRowHTML(r) {
   const thumb = src ? `<img src="${escHtml(src)}" alt="" loading="lazy" decoding="async">` : (typeof rentThumb === 'function' ? rentThumb(r) : '');
   return `<div class="fdl-row" role="button" tabindex="0" data-id="${escHtml(r.id)}" data-uid="${escHtml(r.uid || '')}" onclick="rentOpen('${artEsc(r.id)}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}">
     <span class="fdl-th">${thumb}</span>
-    <span class="fdl-tx"><b>${escHtml(title)}</b><small>${escHtml(who)}</small></span>
+    <span class="fdl-tx"><b>${escHtml(title)}</b><small class="fdl-by">${escHtml(who)}</small>${when ? `<small class="fdl-when">${when}</small>` : ''}${adCreditHTML(r)}</span>
     ${priceNum > 0 ? `<span class="fdl-pr">₪${priceNum.toLocaleString('he-IL', { maximumFractionDigits: 2 })}</span>` : ''}
     ${fdActsHTML(r, false)}
   </div>`;
@@ -38478,7 +38494,7 @@ function twPostHTML(r) {
       ${fdActsHTML(r, true)}
     </header>
     ${isMobCard ? actsHTML : ''}
-    <div class="tw-text"><b>${escHtml(mainTitle)}</b>${subMetaTxt ? `<small class="tw-sub-meta">${escHtml(subMetaTxt)}</small>` : ''}${descHTML}</div>
+    <div class="tw-text"><b>${escHtml(mainTitle)}</b>${subMetaTxt ? `<small class="tw-sub-meta">${escHtml(subMetaTxt)}</small>` : ''}${descHTML}${adCreditHTML(r)}</div>
     ${media}
     ${isMobCard ? '' : actsHTML}
   </article>`;
@@ -40989,7 +41005,7 @@ function rentDetailHTML(r) {
         <div class="mk-sep"></div>
         <div class="mk-lower" hidden>
           <div class="mk-accs">
-            <details class="mp-acc mk-det-open" open><summary onclick="event.preventDefault()">פרטים</summary>${short ? `<p>${escHtml(short)}</p>` : ''}${r.modEdit ? '<small class="mk-modedit">נערך על ידי צוות האתר</small>' : ''}${(r.specs || []).filter(Boolean).length ? `<ul>${r.specs.filter(Boolean).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>` : ''}${(() => { const h = mkDetailsProfileHTML(r.uid, !short && !(r.specs || []).filter(Boolean).length); setTimeout(() => mkLoadSellerProfiles(), 0); return h; })()}</details>
+            <details class="mp-acc mk-det-open" open><summary onclick="event.preventDefault()">פרטים</summary>${short ? `<p>${escHtml(short)}</p>` : ''}${adCreditHTML(r)}${r.modEdit ? '<small class="mk-modedit">נערך על ידי צוות האתר</small>' : ''}${(r.specs || []).filter(Boolean).length ? `<ul>${r.specs.filter(Boolean).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>` : ''}${(() => { const h = mkDetailsProfileHTML(r.uid, !short && !(r.specs || []).filter(Boolean).length); setTimeout(() => mkLoadSellerProfiles(), 0); return h; })()}</details>
             ${r.site ? '' : (() => {
               const sc = (typeof DEMO_SELLER_CONTACT !== 'undefined' && DEMO_SELLER_CONTACT[owner]) || {};
               const pinSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 1 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
@@ -41458,6 +41474,13 @@ window.rentAdminDelete = rentAdminDelete;
 // עריכת מודעה: בעל המודעה משנה כותרת ומלל; המנהל יכול לערוך כל מודעה (השרת אוכף את שניהם).
 // כשהמנהל עורך מודעה של אדם אחר היא מסומנת modEdit, ומוצג בה "נערך על ידי צוות האתר"
 // ============================================================
+// קרדיט למקור התמונה: שם האתר, ואם יש כתובת — קישור אליו. המנהל ממלא אותו בחלון העריכה
+function adCreditHTML(r) {
+  const name = String((r && r.credit) || '').trim(), url = r && r.creditUrl ? mktLinkUrl(r.creditUrl) : '';
+  if (!name && !url) return '';
+  const label = escHtml(name || mktLinkHost(url));
+  return `<span class="ad-credit" onclick="event.stopPropagation()">קרדיט: ${url ? `<a href="${escHtml(url)}" target="_blank" rel="noopener">${label}</a>` : label}</span>`;
+}
 function adCanEdit(r) { return !!r && (rentData || []).some(x => x && x.id === r.id) && (mktIsMine(r) || isAdmin()); }
 function adEditOpen(id) {
   const r = (rentData || []).find(x => x && x.id === id);
@@ -41465,6 +41488,8 @@ function adEditOpen(id) {
   openMSheet('עריכת מודעה', `<div class="rn-form">
       <label>כותרת<input id="aded-title" maxlength="80" value="${escHtml(r.title || '')}"></label>
       <label>מלל<textarea id="aded-desc" maxlength="${r.kind === 'used' ? 5000 : 600}" rows="7">${escHtml(r.desc || '')}</textarea></label>
+      ${r.site && isAdmin() ? `<label>קרדיט: שם האתר או הצלם (לא חובה)<input id="aded-credit" maxlength="80" value="${escHtml(r.credit || '')}"></label>
+      <label>קישור למקור (לא חובה)<input id="aded-credit-url" type="url" dir="ltr" maxlength="400" placeholder="https://" value="${escHtml(r.creditUrl || '')}"></label>` : ''}
     </div>`, `<button type="button" class="ms-btn rn-go" onclick="adEditSave('${artEsc(id)}', this)">שמירה</button>`);
 }
 async function adEditSave(id, btn) {
@@ -41474,8 +41499,14 @@ async function adEditSave(id, btn) {
   try {
     const r = (rentData || []).find(x => x && x.id === id); if (!r) throw new Error('listing gone');
     const patch = mktIsMine(r) || r.site ? { title, desc } : { title, desc, modEdit: Date.now() };
+    const cr = document.getElementById('aded-credit');
+    if (cr) {
+      const urlTxt = document.getElementById('aded-credit-url').value.trim(), url = urlTxt ? mktLinkUrl(urlTxt) : '';
+      if (urlTxt && !url) { btn.disabled = false; btn.textContent = 'שמירה'; showCopyToast('הקישור למקור לא תקין'); return; }
+      Object.assign(patch, { credit: cr.value.trim(), creditUrl: url });
+    }
     if (r.pic) {   // תמונה מתיקיית photos: הטקסט הערוך נשמר בנפרד, והתמונה נשארת בקובץ
-      await set(ref(db, `website/site_pics/${id}`), { title, desc });
+      await set(ref(db, `website/site_pics/${id}`), patch);
     } else await update(ref(db, `website/rentals/${id}`), patch);
     Object.assign(r, patch);
     try {   // העותק המקומי של מי שפרסם מהמכשיר הזה

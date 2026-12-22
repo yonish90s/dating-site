@@ -65,6 +65,7 @@ export default {
     const url = new URL(request.url);
     const p = url.pathname;
 
+    if (p.startsWith('/account/')) return dbStub(env).fetch(request); // הגדרות חשבון (server/account.js)
     if (p.startsWith('/verify/')) return dbStub(env).fetch(request); // אימות פנים (server/verify.js)
     if (p === '/t' || p.startsWith('/api/v1/') || p.startsWith('/crm/')) return dbStub(env).fetch(request); // סוכנים, CRM, מעקב (server/agents.js)
 
