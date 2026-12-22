@@ -182,11 +182,17 @@
 }
 @layer polish {
   .fdl-row .fdl-when { display: none !important; }
-  /* נייד: בכל שורה רק כותרת, תאריך וקרדיט (אם יש) */
+  /* נייד: בכל שורה רק ריבוע תמונה, כותרת, תאריך וקרדיט (אם יש) */
   @media (max-width: 900px) {
-    .fdl-row > :not(.fdl-tx), .fdl-row .fdl-tx .fdl-by { display: none !important; }
+    .fdl-row > :not(.fdl-tx):not(.fdl-th), .fdl-row .fdl-tx .fdl-by { display: none !important; }
     .fdl-row .fdl-when { display: inline !important; }
     .fdl-row .fdl-tx b { flex: 0 1 auto !important; }
     .fdl-row .ad-credit { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; margin-inline-start: auto !important; }
+  }
+}
+@layer polish {
+  @media (max-width: 900px) {
+    .fdl-row .fdl-th { display: block !important; box-sizing: border-box !important; width: 32px !important; height: 32px !important; min-width: 32px !important; flex: none !important; border-radius: 7px !important; overflow: hidden !important; }
+    .fdl-row .fdl-th > * { width: 100% !important; height: 100% !important; object-fit: cover !important; display: block !important; }
   }
 }
