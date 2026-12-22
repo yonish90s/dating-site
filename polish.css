@@ -131,3 +131,23 @@
   }
 }
 @layer polish { .mt-apv[hidden] { display: none !important; } }
+@layer polish {
+  /* ===== חלון צר במחשב (901–1100): תיבת החיפוש איבדה את העיצוב ===== */
+  @media (min-width: 901px) {
+    form.hdr-search { align-items: center !important; gap: 8px !important; border-radius: 999px !important; padding: 0 16px 0 8px !important; min-height: 46px !important; box-sizing: border-box !important; border: 1px solid var(--p-line) !important; }
+    form.hdr-search input { flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+    form.hdr-search .hdr-search-go { order: -1 !important; display: grid !important; place-items: center !important; width: 34px !important; height: 34px !important; padding: 0 !important; border: 0 !important; background: transparent !important; color: var(--p-text) !important; flex: none !important; }
+    form.hdr-search .hdr-search-go svg { width: 20px !important; height: 20px !important; display: block !important; }
+    form.hdr-search .hdr-search-x { display: none !important; width: 32px !important; height: 32px !important; border: 0 !important; background: transparent !important; color: var(--p-text) !important; }
+    form.hdr-search.has-q .hdr-search-x { display: grid !important; place-items: center !important; }
+  }
+  @media (min-width: 901px) and (max-width: 1100px) { body.buf-rail-on { padding-left: 0 !important; } }
+  .mk-btn.primary { display: inline-flex !important; align-items: center !important; min-height: 46px !important; padding: 0 22px !important; border: 0 !important; border-radius: 12px !important; background: var(--p-gold) !important; color: var(--p-ink) !important; -webkit-text-fill-color: var(--p-ink) !important; font-size: 16px !important; font-weight: 700 !important; }
+
+  /* ===== מנהל: הכלים הצפים כיסו את "מודעה חדשה" ואת "החשבון שלי" — עוברים לפינה הימנית התחתונה ===== */
+  @media (min-width: 901px) {
+    #floating-toolbar.minimized { top: auto !important; bottom: 20px !important; left: auto !important; right: 20px !important; }
+    #site-text-edit-btn { left: auto !important; right: 150px !important; bottom: 20px !important; }
+    #chat-admin-controls { left: auto !important; right: 20px !important; bottom: 150px !important; }
+  }
+}
