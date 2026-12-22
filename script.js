@@ -34340,9 +34340,8 @@ function mTabsActive() {
 Object.assign(UI_EN, { 'להכיר': 'Meet', 'זוגיות': 'your match', 'אנשים אמיתיים': 'real people', 'חברים': 'new friends' });
 function lvHeroHTML() {
   return `<section class="lv-hero" aria-label="שאלה ופרסום מהיר">
-    <h1 class="lv-hero-t">להכיר<br><span class="lv-rot" aria-label="זוגיות, אנשים אמיתיים, חברים"><span aria-hidden="true">זוגיות</span><span aria-hidden="true">אנשים אמיתיים</span><span aria-hidden="true">חברים</span></span></h1>
-    <p class="lv-hero-s">מכירים אנשים אמיתיים, משוחחים, שואלים את העוזר החכם או מעלים פרופיל היכרות בשנייה.</p>
-    <form class="lv-ask" onsubmit="event.preventDefault(); lvHeroSubmit();">
+    <h1 class="lv-hero-t">מאגר תמונות להיכרות מהירה</h1>
+        <form class="lv-ask" onsubmit="event.preventDefault(); lvHeroSubmit();">
       <input id="lv-ask-in" class="lv-ask-in" type="text" placeholder="פרסום מהיר: בשורה הראשונה הכותרת, ואחריה הפרטים..." autocomplete="off">
       <div id="lv-q-thumbs" class="lv-q-thumbs" hidden></div>
       <div class="lv-q-row">
