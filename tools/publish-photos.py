@@ -2,7 +2,7 @@
 """מפרסם באתר את התמונות שבתיקיית photos, בלי כניסה לעמוד המנהל.
 
 שימוש:  python3 tools/publish-photos.py <תיקיית תמונות> [titles.json]
-titles.json (לא חובה): {"שם-קובץ.png": {"title": "...", "desc": "...", "credit": "שם האתר", "creditUrl": "https://..."}}
+titles.json (לא חובה): {"שם-קובץ.png": {"title": "...", "desc": "...", "city": "עיר", "credit": "שם האתר", "creditUrl": "https://..."}}
 
 כל תמונה מוקטנת ל-WebP ונשמרת ב-site-photos/, ונרשמת ב-site-photos/index.json. אחרי הפרסום (push) היא מופיעה באתר.
 תמונה שכבר פורסמה מזוהה לפי התוכן ולא תעלה פעמיים. מיועד לתמונות כלליות, לא לפרופילים של אנשים.
@@ -35,6 +35,7 @@ def main():
         img.save(os.path.join(OUT, pid + '.webp'), 'WEBP', quality=84)
         t = titles.get(name, {})
         items.insert(0, {'id': pid, 'file': pid + '.webp', 'title': (t.get('title') or 'תמונה').strip()[:80], 'desc': (t.get('desc') or '').strip()[:1000],
+                         **({'city': t['city'].strip()[:60]} if t.get('city') else {}),
                          **({'credit': t['credit'].strip()[:80]} if t.get('credit') else {}), **({'creditUrl': t['creditUrl'].strip()[:400]} if t.get('creditUrl') else {}), 't': now + n})
         added += 1
         print('נוסף:', name)

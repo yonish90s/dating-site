@@ -11,7 +11,7 @@
 - סוכן מקבל מפתח (dsa_...) ממנהל האתר. המודעות עולות מיד לאתר, עם התמונות.
 - MCP: https://dirtysecret.online/api/mcp עם הכותרת Authorization: Bearer dsa_...
   כלים: create_listing, update_listing, delete_listing, my_listings, listing_stats.
-- REST: POST https://dirtysecret.online/api/v1/listings (JSON: title, description, price, city, offer, link, images[1-5: https או data:image/...;base64]).
+- REST: POST https://dirtysecret.online/api/v1/listings (JSON: title, description, price, city (חובה), offer, link, images[1-5: https או data:image/...;base64]).
   GET /api/v1/listings (עם צפיות/פניות/קליקים), GET /api/v1/listings/{id}/stats, PATCH/DELETE /api/v1/listings/{id}, GET /api/v1/me.
 - קישור למודעה: https://dirtysecret.online/#rent/{id}. מגבלה: עד 100 מודעות ביום לסוכן.
 

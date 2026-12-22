@@ -43,6 +43,7 @@ const CSS = `@layer acct{
 #acct .ac-links{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
 #acct :focus-visible{outline:3px solid #e6c36a!important;outline-offset:2px!important}
 #site-foot{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:4px 18px!important;padding:26px 14px 34px!important;margin-top:40px!important;border-top:1px solid #3b332b!important;direction:rtl!important}
+@media(max-width:900px){#site-foot{display:none!important}}
 #site-foot :is(a,button){background:none!important;border:0!important;color:#c4b8a7!important;-webkit-text-fill-color:#c4b8a7!important;font:inherit!important;font-size:14px!important;min-height:40px!important;padding:0 4px!important;cursor:pointer!important;text-decoration:none!important;display:inline-flex!important;align-items:center!important}
 #site-foot :is(a,button):hover{text-decoration:underline!important}
 #site-foot span{color:#c4b8a7!important;font-size:14px!important;display:inline-flex!important;align-items:center!important}
@@ -115,6 +116,13 @@ function open(section) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('acct')) close(); });
 window.accountOpen = open;
+function docs() {
+  close(); last = document.activeElement;
+  const d = document.createElement('div'); d.id = 'acct';
+  d.innerHTML = '<div class="ac-card" role="dialog" aria-modal="true" aria-labelledby="ac-h"><div class="ac-top"><h2 id="ac-h">מסמכים ונגישות</h2><button type="button" class="ac-x" data-x aria-label="סגירה">✕</button></div><div style="display:grid;gap:10px;padding:14px 0">' + [['terms', 'תנאי שימוש'], ['privacy', 'פרטיות'], ['report', 'דיווח על תוכן'], ['a11y', 'נגישות'], ['', 'קרדיטים ושותפים']].map(([k, t]) => `<button type="button" class="ac-b" data-l="${k}">${t}</button>`).join('') + '</div></div>';
+  d.addEventListener('click', e => { const l = e.target.closest('[data-l]'); if (l) { if (l.dataset.l) legal(l.dataset.l); else location.href = '/partners.html'; } else if (e.target === d || e.target.closest('[data-x]')) close(); });
+  document.body.append(d); d.querySelector('[data-x]').focus();
+}
 
 // ---------- כניסות: תפריט הנייד, עמוד "אישי" ושורה בתחתית האתר ----------
 function foot() {
@@ -134,6 +142,10 @@ function foot() {
     const tx = [...r.querySelectorAll('*')].reverse().find(x => !x.children.length && x.textContent.trim()); if (tx) tx.textContent = 'הגדרות חשבון';
     const sv = r.querySelector('svg'); if (sv) sv.innerHTML = '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>';
     r.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); open(); }); side.parentElement.append(r);
+    const r2 = r.cloneNode(true); r2.classList.replace('ac-row', 'ac-docs');   // בנייד השורה התחתונה מוסתרת, ולכן המסמכים כאן
+    const t2 = [...r2.querySelectorAll('*')].reverse().find(x => !x.children.length && x.textContent.trim()); if (t2) t2.textContent = 'תנאים, פרטיות ונגישות';
+    const s2 = r2.querySelector('svg'); if (s2) s2.innerHTML = '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>';
+    r2.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); docs(); }); side.parentElement.append(r2);
   }
 }
 let q = 0; const tick = () => { if (!q) q = requestAnimationFrame(() => { q = 0; foot(); }); };

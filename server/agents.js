@@ -85,7 +85,7 @@ function listingFields(body, partial) {
     if (!(p >= 0 && p <= 10000000)) throw new Error('price must be a number 0-10,000,000');
     f.price = p; f.priceTxt = String(p);
   }
-  if (body.city !== undefined) f.city = str(body.city, 60);
+  if (!partial || body.city !== undefined) { f.city = str(body.city, 60); if (f.city.length < 2) throw new Error('city is required (2-60 chars)'); }
   if (body.offer !== undefined) { const o = str(body.offer, 20); f.offer = OFFERS.includes(o) ? o : 'מכירה'; }
   if (body.link !== undefined) { const l = str(body.link, 400); if (l && !/^https:\/\//.test(l)) throw new Error('link must start with https://'); f.link = l; }
   if (body.business_name !== undefined) f.bizName = str(body.business_name, 60);

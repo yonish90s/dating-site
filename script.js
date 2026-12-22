@@ -36995,6 +36995,11 @@ function uploadMarkToday() {
 try { onAuthStateChanged(auth, async u => { uploadDayDB = ''; if (!u) return; try { uploadDayDB = (await get(ref(db, `website/upload_day/${u.uid}`))).val() || ''; } catch (e) {} }); } catch (e) {}
 // חלון "פרסום מודעה": תמונות, כותרת ומחיר. עובר באותו מסלול כמו ההעלאה בשיחה (אישור מנהל, מודעה אחת ביום)
 let mkPub = { images: [] };
+// עיר: שדה חובה בכל מודעה. רשימה להשלמה, ואפשר לכתוב גם יישוב שלא מופיע בה; העיר האחרונה נזכרת במכשיר
+const AD_CITIES = 'אופקים,אור יהודה,אור עקיבא,אילת,אלעד,אריאל,אשדוד,אשקלון,באקה אל-גרבייה,באר יעקב,באר שבע,בית שאן,בית שמש,ביתר עילית,בני ברק,בת ים,גבעת שמואל,גבעתיים,גדרה,גן יבנה,דימונה,הוד השרון,הרצליה,זכרון יעקב,חדרה,חולון,חיפה,טבריה,טייבה,טירה,טירת כרמל,טמרה,יבנה,יהוד-מונוסון,יקנעם עילית,ירושלים,כפר יונה,כפר סבא,כפר קאסם,כרמיאל,לוד,מגדל העמק,מודיעין-מכבים-רעות,מודיעין עילית,מעלה אדומים,מעלות-תרשיחא,נהריה,נוף הגליל,נס ציונה,נצרת,נשר,נתיבות,נתניה,סח׳נין,עכו,עפולה,ערד,פרדס חנה-כרכור,פתח תקווה,צפת,קריית אונו,קריית אתא,קריית ביאליק,קריית גת,קריית ים,קריית מוצקין,קריית מלאכי,קריית שמונה,ראש העין,ראשון לציון,רהט,רחובות,רמלה,רמת גן,רמת השרון,רעננה,שדרות,שוהם,שפרעם,תל אביב'.split(',');
+function adCitiesHTML() { return `<datalist id="ad-cities">${AD_CITIES.map(c => `<option value="${c}"></option>`).join('')}</datalist>`; }
+function adCityLast() { try { return localStorage.getItem('bw_ad_city') || ''; } catch (e) { return ''; } }
+function adCityClean(v) { const c = String(v || '').trim().replace(/\s+/g, ' '); return c.length <= 40 && /^\p{L}[\p{L}\p{M}\s'"׳״.\-–]+$/u.test(c) ? c : ''; }
 function mkPubOpen() {
   if (uploadBlockedNow()) return;
   mkPub = { images: [], type: 'sale', pk: 'site', communityId: null, scheduled: false, pdfData: '', pdfName: '', videoFileData: '', videoFileName: '' };
@@ -37015,6 +37020,7 @@ function mkPubOpen() {
     <div class="mkpub-xcompose">
       <input id="mkpub-title" class="mkpub-xtitle" maxlength="80" placeholder="כותרת המודעה…" oninput="mkPubAuto()">
       <textarea id="mkpub-desc" class="mkpub-xbody" oninput="mkPubAuto()" rows="6" maxlength="5000" placeholder="ספרו על עצמכם ואת מי הייתם רוצים להכיר…"></textarea>
+      <input id="mkpub-city" class="mkpub-xtitle mkpub-xcity" maxlength="40" list="ad-cities" autocomplete="address-level2" required aria-required="true" aria-label="עיר (חובה)" placeholder="עיר (חובה)" value="${escHtml(adCityLast())}">${adCitiesHTML()}
       <div class="mkpub-imgs" id="mkpub-imgs" hidden></div>
       <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="mkpub-gen-btn" onclick="mkPubAiFromImg()">✨ מלא פרטים אוטומטית מהתמונה (AI)</button><button type="button" class="mkpub-gen-btn" onclick="mkPubEditInAi()">🎨 ערוך תמונה בצ׳אט AI</button></div>
     </div>
@@ -37673,6 +37679,9 @@ async function mkPubSend() {
   if (!mkPub.images.length) return fail(((document.getElementById('mkpub-video') || {}).value || '').trim() ? 'מודעה עם קישור לסרטון חייבת גם תמונה — התמונה מוצגת בלוח המודעות, והסרטון מתנגן כשנכנסים למודעה' : 'צריך להעלות לפחות תמונה אחת');
   if (title.length < 2) return fail('צריך לכתוב כותרת למודעה', titleEl);
   if (title.length > MKPUB_TITLE_MAX) return fail(`הכותרת ארוכה מדי — עד ${MKPUB_TITLE_MAX} תווים`, titleEl);
+  const cityEl = document.getElementById('mkpub-city'), city = adCityClean(cityEl && cityEl.value);
+  if (!city) return fail(cityEl && cityEl.value.trim() ? 'שם העיר לא תקין' : 'צריך לכתוב עיר', cityEl);
+  try { localStorage.setItem('bw_ad_city', city); } catch (e) {}
   const priceTxt = document.getElementById('mkpub-price').value;
   if (priceTxt !== '' && !(price >= 0)) return fail('המחיר לא תקין');
   const proj = mkPub.type === 'proj', biz = mkPub.type === 'biz';
@@ -37706,7 +37715,7 @@ async function mkPubSend() {
   // משתמשים במסלול הפרסום הקיים: ממלאים את נתוני השיחה ומפרסמים מאחורי הקלעים
   qpEnsureModal();
   document.getElementById('qp-messages').innerHTML = '';
-  qpData = { title, images: mkPub.images.slice(0, 5), summary: desc, communityId: mkPub.communityId || null, type: 'photo', pageSection: 'secondhand', isProduct: true, tags: {}, tagIndex: 0, price: priceTxt === '' ? '' : String(price), offerType: proj ? 'פרויקט' : biz ? 'עסק' : 'מכירה', region: '', stock, publishAt,
+  qpData = { title, images: mkPub.images.slice(0, 5), summary: desc, communityId: mkPub.communityId || null, type: 'photo', pageSection: 'secondhand', isProduct: true, tags: {}, tagIndex: 0, price: priceTxt === '' ? '' : String(price), offerType: proj ? 'פרויקט' : biz ? 'עסק' : 'מכירה', region: city, stock, publishAt,
     link: proj || biz ? link : '', bizName, video: videoHv ? videoTxt.slice(0, 400) : '', projectKind: proj ? mkPub.pk : '', projectArea: proj ? area : '',
     pdfData: mkPub.pdfData || '', pdfName: mkPub.pdfName || '', videoFile: mkPub.videoFileData || '', videoFileName: mkPub.videoFileName || '', lockCode, photoSource };
   { const a = mkPubAutoCalc(); qpData.dept = a.dept; qpData.hashtags = a.tags; }
@@ -37732,7 +37741,7 @@ async function mkPubSend() {
 Object.assign(window, { mkPubOpen, mkPubClose, mkPubAdd, mkPubDel, mkPubSend, mkPubType, mkPubKind, mkPubImgs, mkPubRenderImgs: mkPubImgs });
 function mktPublish(sec) {
   // לשונית העלאה: נפתח רק חלון השיחה, והעמוד מאחוריו נשאר כמו שהוא
-  if (sec === 'used') { window.__qpSection = 'secondhand'; try { openQuickPublish(); } finally { window.__qpSection = ''; } return; }
+  if (sec === 'used') { mkPubOpen(); return; }
   rentPublishOpen(sec === 'store' ? 'storage' : '');
 }
 const rentMin = r => r.unit === 'kg' ? (Number(r.min) || 0.1) : 1;   // כמות ביחידות תמיד מ-1 (עד 10)
@@ -38443,7 +38452,7 @@ function fdListRowHTML(r) {
   const thumb = src ? `<img src="${escHtml(src)}" alt="" loading="lazy" decoding="async">` : (typeof rentThumb === 'function' ? rentThumb(r) : '');
   return `<div class="fdl-row" role="button" tabindex="0" data-id="${escHtml(r.id)}" data-uid="${escHtml(r.uid || '')}" onclick="rentOpen('${artEsc(r.id)}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}">
     <span class="fdl-th">${thumb}</span>
-    <span class="fdl-tx"><b>${escHtml(title)}</b><small class="fdl-by">${escHtml(who)}</small>${when ? `<small class="fdl-when">${when}</small>` : ''}${adCreditHTML(r)}</span>
+    <span class="fdl-tx"><b>${escHtml(title)}</b><small class="fdl-by">${escHtml(who)}</small>${when ? `<small class="fdl-when">${when}</small>` : ''}${adCreditHTML(r)}${r.city ? `<small class="fdl-city">${escHtml(r.city)}</small>` : ''}</span>
     ${priceNum > 0 ? `<span class="fdl-pr">₪${priceNum.toLocaleString('he-IL', { maximumFractionDigits: 2 })}</span>` : ''}
     ${fdActsHTML(r, false)}
   </div>`;
@@ -39469,7 +39478,7 @@ function dlsMeetSqHTML(o, me, demo, myTurn) {
   return `<div class="dls-sq dls-meet${myTurn ? ' turn' : ''}" data-oid="${escHtml(o.id || '')}" role="button" tabindex="0" onclick="dealDetailOpen('${artEsc(o.id || '')}', ${demo ? 'true' : 'false'})">
     <span class="dls-img">${cal}</span>
     <span class="dls-mid">
-      <span class="dls-tx"><b>${escHtml(o.title || 'הצעה להיפגש')}${demo ? ' <em class="ofc-demo-tag">דוגמה</em>' : ''}</b><small>${mine ? 'הצעת ל' : 'הצעה מ'}${escHtml(other)} · ${escHtml(meetFmt(o.meetAt))}${o.place ? '<br>📍 ' + escHtml(o.place) : ''}</small></span>
+      <span class="dls-tx"><b>${escHtml(o.title || 'הצעה להיפגש')}</b><small title="${escHtml([meetFmt(o.meetAt), o.place].filter(Boolean).join(' · '))}">${escHtml([other, o.meetAt ? ofxTime(o.meetAt) : ''].filter(Boolean).join(' · '))}${o.place ? `<span class="dls-pl"> · ${escHtml(o.place)}</span>` : ''}</small></span>
       ${btns}
     </span>
     <span class="dls-meta"><em class="dls-st ${st[1]}">${st[0]}</em></span>
@@ -41488,6 +41497,7 @@ function adEditOpen(id) {
   openMSheet('עריכת מודעה', `<div class="rn-form">
       <label>כותרת<input id="aded-title" maxlength="80" value="${escHtml(r.title || '')}"></label>
       <label>מלל<textarea id="aded-desc" maxlength="${r.kind === 'used' ? 5000 : 600}" rows="7">${escHtml(r.desc || '')}</textarea></label>
+      <label>עיר${r.site ? ' (לא חובה)' : ''}<input id="aded-city" maxlength="${r.kind === 'used' ? 40 : 30}" list="ad-cities" value="${escHtml(r.city || '')}"></label>${adCitiesHTML()}
       ${r.site && isAdmin() ? `<label>קרדיט: שם האתר או הצלם (לא חובה)<input id="aded-credit" maxlength="80" value="${escHtml(r.credit || '')}"></label>
       <label>קישור למקור (לא חובה)<input id="aded-credit-url" type="url" dir="ltr" maxlength="400" placeholder="https://" value="${escHtml(r.creditUrl || '')}"></label>` : ''}
     </div>`, `<button type="button" class="ms-btn rn-go" onclick="adEditSave('${artEsc(id)}', this)">שמירה</button>`);
@@ -41495,10 +41505,12 @@ function adEditOpen(id) {
 async function adEditSave(id, btn) {
   const title = document.getElementById('aded-title').value.trim(), desc = document.getElementById('aded-desc').value.trim();
   if (title.length < 2) { showCopyToast('צריך לכתוב כותרת'); return; }
+  const cityTxt = document.getElementById('aded-city').value.trim(), city = adCityClean(cityTxt), cur = (rentData || []).find(x => x && x.id === id);
+  if (cityTxt ? !city : !(cur && cur.site)) { showCopyToast(cityTxt ? 'שם העיר לא תקין' : 'צריך לכתוב עיר'); return; }
   btn.disabled = true; btn.textContent = 'שומר…';
   try {
     const r = (rentData || []).find(x => x && x.id === id); if (!r) throw new Error('listing gone');
-    const patch = mktIsMine(r) || r.site ? { title, desc } : { title, desc, modEdit: Date.now() };
+    const patch = mktIsMine(r) || r.site ? { title, desc, city } : { title, desc, city, modEdit: Date.now() };
     const cr = document.getElementById('aded-credit');
     if (cr) {
       const urlTxt = document.getElementById('aded-credit-url').value.trim(), url = urlTxt ? mktLinkUrl(urlTxt) : '';
@@ -41554,7 +41566,8 @@ async function sitePicsPick(inp) {
       <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
         <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" class="sp-on" style="width:auto"${p.was ? '' : ' checked'}><span class="sp-st">${p.was ? 'כבר הועלתה' : 'להעלות'}</span></label>
         <input class="sp-title" maxlength="80" placeholder="כותרת" aria-label="כותרת"><textarea class="sp-desc" maxlength="1000" rows="2" placeholder="מלל (לא חובה)" aria-label="מלל"></textarea>
-      </div></div>`).join('') : '<p>לא נמצאו תמונות בתיקייה (PNG, JPG, WEBP או GIF).</p>';
+        <input class="sp-city" maxlength="40" list="ad-cities" placeholder="עיר (לא חובה)" aria-label="עיר">
+      </div></div>`).join('') + adCitiesHTML() : '<p>לא נמצאו תמונות בתיקייה (PNG, JPG, WEBP או GIF).</p>';
   document.getElementById('sp-go').disabled = !sitePics.length;
 }
 async function sitePicsPublish(btn) {
@@ -41575,7 +41588,7 @@ async function sitePicsPublish(btn) {
       if (!/^data:image\//.test(img) || img.length > 2900000) throw new Error('image too large or unreadable');
       const id = 'ph' + Date.now() + n;
       await set(ref(db, `website/rentals/${id}`), { kind: 'used', offer: 'תמונה', site: true, uid: u.uid, owner: SITE_ITEM_OWNER,
-        title: row.querySelector('.sp-title').value.trim(), desc: row.querySelector('.sp-desc').value.trim(), price: 0, city: '', t: Date.now(), img, images: [img] });
+        title: row.querySelector('.sp-title').value.trim(), desc: row.querySelector('.sp-desc').value.trim(), price: 0, city: adCityClean(row.querySelector('.sp-city').value), t: Date.now(), img, images: [img] });
       n++; st.textContent = '✓ פורסמה'; row.querySelector('.sp-on').checked = false;
       try { localStorage.setItem(SITE_PICS_KEY, JSON.stringify([...new Set(sitePicsDone().concat(p.h))].slice(-2000))); } catch (e) {}
     } catch (e) { bad++; st.textContent = '✗ נכשלה'; console.error('site pic upload failed:', p.f.name, e); }

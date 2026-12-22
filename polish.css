@@ -44,7 +44,8 @@
   .mkpub-xmode .mkpub-xtop::after { content: 'מודעה חדשה'; order: -1; font-size: 20px; font-weight: 700; color: var(--p-text); margin-inline-end: auto; }
   .mkpub-xmode .mkpub-xwho { display: none !important; }
   .mkpub-xmode .mkpub-xclose { width: 44px !important; height: 44px !important; flex: none !important; }
-  .mkpub-xmode #mkpub-title, .mkpub-xmode #mkpub-desc { width: 100% !important; box-sizing: border-box !important; padding: 12px 14px !important; border: 1px solid var(--p-line) !important; border-radius: 12px !important; margin: 0 0 10px !important; font-size: 17px !important; color: var(--p-text) !important; }
+  .mkpub-xmode #mkpub-title, .mkpub-xmode #mkpub-city, .mkpub-xmode #mkpub-desc { width: 100% !important; box-sizing: border-box !important; padding: 12px 14px !important; border: 1px solid var(--p-line) !important; border-radius: 12px !important; margin: 0 0 10px !important; font-size: 17px !important; color: var(--p-text) !important; }
+  .mkpub-xmode #mkpub-city::placeholder { color: #a99c8b !important; opacity: 1 !important; }
   .mkpub-xmode #mkpub-title::placeholder, .mkpub-xmode #mkpub-desc::placeholder { color: #a99c8b !important; opacity: 1 !important; }
   .mkpub-xmode #mkpub-go { background: var(--p-gold) !important; color: var(--p-ink) !important; -webkit-text-fill-color: var(--p-ink) !important; min-height: 46px !important; min-width: 120px !important; border-radius: 12px !important; font-size: 16px !important; font-weight: 700 !important; }
   @media (min-width: 901px) {
@@ -187,7 +188,7 @@
     .fdl-row > :not(.fdl-tx):not(.fdl-th), .fdl-row .fdl-tx .fdl-by { display: none !important; }
     .fdl-row .fdl-when { display: inline !important; }
     .fdl-row .fdl-tx b { flex: 0 1 auto !important; }
-    .fdl-row .ad-credit { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; margin-inline-start: auto !important; }
+    .fdl-row .ad-credit { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; }
   }
 }
 @layer polish {
@@ -195,4 +196,53 @@
     .fdl-row .fdl-th { display: block !important; box-sizing: border-box !important; width: 32px !important; height: 32px !important; min-width: 32px !important; flex: none !important; border-radius: 7px !important; overflow: hidden !important; }
     .fdl-row .fdl-th > * { width: 100% !important; height: 100% !important; object-fit: cover !important; display: block !important; }
   }
+}
+@layer polish {
+  .fdl-row .fdl-city { display: none !important; }
+  .mkpub-xmode #mkpub-city { font-size: 16px !important; font-weight: 600 !important; }
+  /* נייד: העיר בקצה השמאלי של השורה */
+  @media (max-width: 900px) {
+    .fdl-row .fdl-tx .fdl-city { display: block !important; margin-inline-start: auto !important; padding-inline-start: 6px !important; max-width: 40% !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  }
+}
+@layer polish {
+  /* הוסרו לבקשת בעל האתר: "מומלץ" (מיון) ו"אנשים" */
+  .mfb .mfb-pill[onclick*="'sort'"], .mfb .mfb-pill.mfb-people { display: none !important; }
+
+  /* ===== פגישות: כל הצעה בשורה אחת — תאריך, כותרת, עם מי ומתי, ובקצה כפתורים קטנים או מצב. כל הפרטים בלחיצה ===== */
+  .dls-grid .dls-sq.dls-meet { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 10px !important; height: 52px !important; min-height: 0 !important; max-height: 52px !important; padding: 0 12px !important; box-sizing: border-box !important; overflow: hidden !important; }
+  .dls-meet .dls-img { position: static !important; flex: none !important; width: 36px !important; height: 36px !important; min-width: 36px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 9px !important; box-shadow: none !important; background: #3a3124 !important; overflow: hidden !important; display: block !important; }
+  .dls-meet .mt-cal { position: static !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 1px !important; width: 36px !important; height: 36px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 9px !important; background: transparent !important; box-shadow: none !important; }
+  .dls-meet .mt-cal :is(small, i) { display: none !important; }
+  .dls-meet .mt-cal b, .dls-grid .dls-meet .mt-cal b { position: static !important; margin: 0 !important; font-size: 15px !important; line-height: 1 !important; font-weight: 800 !important; color: var(--p-text) !important; }
+  .dls-meet .mt-cal em { display: block !important; position: static !important; margin: 0 !important; padding: 0 !important; background: none !important; font-size: 10px !important; line-height: 1 !important; font-style: normal !important; color: var(--p-gold) !important; }
+  .dls-meet .dls-mid { display: flex !important; flex-direction: row !important; align-items: center !important; gap: 8px !important; flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
+  .dls-meet .dls-tx { display: flex !important; flex-direction: row !important; align-items: baseline !important; gap: 8px !important; flex: 1 1 auto !important; min-width: 0 !important; margin: 0 !important; overflow: hidden !important; }
+  .dls-grid .dls-meet .dls-tx b { flex: 0 1 auto !important; min-width: 0 !important; margin: 0 !important; font-size: 15px !important; line-height: 1.4 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  .dls-grid .dls-meet .dls-tx small { flex: 0 2 auto !important; min-width: 0 !important; margin: 0 !important; font-size: 13px !important; line-height: 1.4 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  .dls-meet .dls-acts { display: flex !important; flex-direction: row !important; flex: none !important; width: auto !important; gap: 6px !important; margin: 0 !important; padding: 0 !important; }
+  .dls-grid .dls-meet .dls-b { width: 34px !important; min-width: 34px !important; height: 34px !important; min-height: 34px !important; padding: 0 !important; border-radius: 50% !important; border: 1px solid var(--p-line) !important; background: transparent !important; box-shadow: none !important; color: var(--p-soft) !important; }
+  .dls-grid .dls-meet .dls-b.ok { background: var(--p-gold) !important; border-color: var(--p-gold) !important; color: #1b1712 !important; }
+  .dls-grid .dls-meet .dls-b svg { width: 16px !important; height: 16px !important; margin: 0 !important; stroke: currentColor !important; }
+  .dls-grid .dls-meet .dls-b .dls-bl { display: none !important; }
+  .dls-meet .dls-meta { position: static !important; flex: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
+  .dls-meet.turn .dls-meta { display: none !important; }
+  .dls-grid .dls-meet .dls-st { position: static !important; padding: 0 !important; background: none !important; font-size: 13px !important; color: var(--p-gold) !important; white-space: nowrap !important; }
+}
+@layer polish {
+  .dls-grid .dls-meet :is(.dls-img, .dls-mid, .dls-tx, .dls-acts, .dls-meta) { align-self: center !important; }
+  @media (max-width: 900px) {
+    #site-foot { display: none !important; }
+    .dls-grid .dls-meet .dls-tx b { flex-shrink: 1 !important; }
+    .dls-grid .dls-meet .dls-tx small { flex-shrink: 1000 !important; }
+    .dls-meet .dls-pl { display: none !important; }
+  }
+}
+@layer polish {
+  /* הכותרת "מאגר תמונות להיכרות מהירה" הוסרה */
+  .lv-hero .lv-hero-t { display: none !important; }
+  @media (max-width: 900px) { .lv-hero { display: none !important; } .site-top { margin-block: 0 !important; padding-block: 0 !important; min-height: 0 !important; } }
+  .dls-meet:not(.turn) .dls-meta { display: flex !important; align-items: center !important; }
+  .dls-grid .dls-meet .dls-st { align-self: center !important; }
+  .dls-grid .dls-sq.dls-meet { border-color: var(--p-line) !important; }
 }
