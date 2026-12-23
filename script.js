@@ -29677,9 +29677,9 @@ html.theme-dark .md-pill{background:#161616!important;color:#fff!important;borde
 .home-pager .hp-b.on{background:#fff!important;color:#000!important;border-color:#fff!important}
 .home-pager .hp-b:disabled{opacity:.3!important;cursor:default!important}
 .home-pager .hp-gap{color:#a3a3a3!important;padding:0 2px!important}
-.fdl-row:not(.fdl-pic) .fdl-th{width:78px!important;height:104px!important;min-width:78px!important;flex:none!important;background:#0d0d0d!important;border-radius:14px!important;overflow:hidden!important}
-.fdl-row:not(.fdl-pic) .fdl-th img{width:100%!important;height:100%!important;object-fit:contain!important}
-@media (max-width:900px){.fdl-row:not(.fdl-pic) .fdl-th{width:32px!important;height:32px!important;min-width:32px!important;border-radius:8px!important}.fdl-row .fdl-th img{object-fit:cover!important}}
+.fdl-row .fdl-th{width:78px!important;height:104px!important;min-width:78px!important;flex:none!important;background:#0d0d0d!important;border-radius:14px!important;overflow:hidden!important}
+.fdl-row .fdl-th img{width:100%!important;height:100%!important;object-fit:contain!important}
+@media (max-width:900px){.fdl-row .fdl-th{width:32px!important;height:32px!important;min-width:32px!important;border-radius:8px!important}.fdl-row .fdl-th img{object-fit:cover!important}}
 .mt-dls-n{display:none!important}
 .prf-list .prf-acc.prf-static{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:10px 12px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding:14px 16px!important;margin:0!important;grid-template-columns:none!important}
 .prf-list .prf-static .prf-acc-l{flex:1 1 auto!important}
@@ -38450,7 +38450,7 @@ function fdListRowHTML(r) {
   const kmTxt = kmN === Infinity ? '' : kmN < 1 ? 'פחות מק״מ ממך' : Math.round(kmN) + ' ק״מ ממך';
   const who = [mktWho(r), kmTxt || when].filter(Boolean).join(' · ');
   const thumb = src ? `<img src="${escHtml(src)}" alt="" loading="lazy" decoding="async">` : (typeof rentThumb === 'function' ? rentThumb(r) : '');
-  return `<div class="fdl-row${r.site ? ' fdl-pic' : ''}" role="button" tabindex="0" data-id="${escHtml(r.id)}" data-uid="${escHtml(r.uid || '')}" onclick="rentOpen('${artEsc(r.id)}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}">
+  return `<div class="fdl-row" role="button" tabindex="0" data-id="${escHtml(r.id)}" data-uid="${escHtml(r.uid || '')}" onclick="rentOpen('${artEsc(r.id)}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}">
     <span class="fdl-th">${thumb}</span>
     <span class="fdl-tx"><b>${escHtml(title)}</b><small class="fdl-by">${escHtml(who)}</small>${when ? `<small class="fdl-when">${when}</small>` : ''}${adCreditHTML(r)}${r.city ? `<small class="fdl-city">${escHtml(r.city)}</small>` : ''}</span>
     ${priceNum > 0 ? `<span class="fdl-pr">₪${priceNum.toLocaleString('he-IL', { maximumFractionDigits: 2 })}</span>` : ''}

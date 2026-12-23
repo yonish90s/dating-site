@@ -246,19 +246,3 @@
   .dls-grid .dls-meet .dls-st { align-self: center !important; }
   .dls-grid .dls-sq.dls-meet { border-color: var(--p-line) !important; }
 }
-@layer polish {
-  /* ===== נייד: תמונות האתר במסך הבית ככריכות, כמו בעמוד הקומיקס; מודעות של גולשים נשארות שורות קטנות מתחתיהן ===== */
-  @media (max-width: 900px) {
-    .tw-feed-list:has(> .fdl-pic) { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 0 14px !important; }
-    .tw-feed-list:has(> .fdl-pic) > * { grid-column: 1 / -1 !important; min-width: 0 !important; }
-    .tw-feed-list > .fdl-row.fdl-pic { grid-column: auto !important; order: -1 !important; }
-    .fdl-row.fdl-pic { display: block !important; height: auto !important; max-height: none !important; padding: 8px 0 14px !important; border: 0 !important; background: none !important; overflow: visible !important; }
-    .fdl-row.fdl-pic .fdl-th { display: block !important; width: 100% !important; height: auto !important; min-width: 0 !important; aspect-ratio: 3 / 4 !important; border: 0 !important; border-radius: 14px !important; }
-    .fdl-row.fdl-pic .fdl-th > * { width: 100% !important; height: 100% !important; object-fit: cover !important; }
-    .fdl-row.fdl-pic .fdl-tx { display: flex !important; flex-flow: row wrap !important; gap: 0 8px !important; margin-top: 9px !important; }
-    .fdl-row.fdl-pic .fdl-tx b { flex: 1 0 100% !important; font-size: 16px !important; line-height: 1.35 !important; white-space: normal !important; }
-    .fdl-row.fdl-pic .fdl-tx small, .fdl-row.fdl-pic .ad-credit { font-size: 13px !important; line-height: 1.4 !important; }
-    .fdl-row.fdl-pic .fdl-tx .fdl-city { margin: 0 !important; padding: 0 !important; max-width: none !important; }
-    .fdl-row.fdl-pic .ad-credit { flex: 1 0 100% !important; }
-  }
-}
