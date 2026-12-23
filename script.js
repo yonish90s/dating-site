@@ -41395,9 +41395,13 @@ function rentFitImg() {
     pg.style.removeProperty('--gal-w');
     return;
   }
-  const ratio = 3 / 4, maxW = pg.clientWidth;
-  const w = Math.floor(maxW);
-  const h = Math.floor(w / ratio);
+  // נייד: הגובה לפי התמונה עצמה (הגבוהה מביניהן), בלי שטח ריק מעליה ומתחתיה
+  const pics = [...box.querySelectorAll('.mp-slide img, :scope > img')];
+  pics.forEach(i => { if (!i.naturalWidth && !i._fit) { i._fit = 1; i.addEventListener('load', rentFitImg, { once: true }); } });
+  const rs = pics.filter(i => i.naturalWidth).map(i => i.naturalWidth / i.naturalHeight);
+  const ratio = rs.length && !hv ? Math.max(9 / 16, Math.min(...rs)) : 3 / 4;
+  const w = Math.floor(box.parentElement.clientWidth || pg.clientWidth);
+  const h = Math.round(w / ratio);
   box.style.setProperty('width', '100%', 'important');
   box.style.setProperty('height', h + 'px', 'important');
   const th = pg.querySelector('.mk-vthumbs'); if (th) th.style.setProperty('height', h + 'px', 'important');

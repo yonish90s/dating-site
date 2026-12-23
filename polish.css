@@ -246,3 +246,12 @@
   .dls-grid .dls-meet .dls-st { align-self: center !important; }
   .dls-grid .dls-sq.dls-meet { border-color: var(--p-line) !important; }
 }
+@layer polish {
+  /* נייד, עמוד מודעה: התמונה לכל רוחב המסך, בלי מסגרת ובלי פינות */
+  @media (max-width: 900px) {
+    .mk-pg .rn-det-gal.mp-gal { width: 100vw !important; max-width: 100vw !important; margin-inline: calc(50% - 50vw) !important; padding-inline: 0 !important; }
+    .mk-pg .rn-det-gal .mp-img { border: 0 !important; border-radius: 0 !important; background: none !important; padding: 0 !important; margin: 0 !important; max-height: none !important; min-height: 0 !important; }
+    .mk-pg .rn-det-gal .mp-img :is(.mp-slides, .mp-slide, img) { border-radius: 0 !important; background: none !important; }
+    .mk-pg .rn-det-gal .mk-galacts { width: calc(100vw - 24px) !important; max-width: none !important; box-sizing: border-box !important; margin-inline: 12px !important; padding-inline: 0 !important; }
+  }
+}

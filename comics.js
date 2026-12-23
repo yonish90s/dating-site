@@ -43,14 +43,12 @@ const CSS = `@layer comics{
 #cx-r.ad .cx-pgs{max-width:none!important}
 #cx-r.ad .cx-pg{overflow-x:auto!important;overflow-y:hidden!important;text-align:center!important;margin:0 0 6px!important;background:#0d0b0a!important;scrollbar-width:none!important}
 #cx-r.ad .cx-pgs img{width:auto!important;max-width:100%!important;max-height:calc(100svh - 56px)!important;margin:0 auto!important;background:none!important}
-#cx-r.ad .cx-pg.one{display:flex!important;align-items:center!important;min-height:calc(76svh - 56px)!important}
 #cx-r.ad h2{font-size:24px!important;font-weight:800!important;line-height:1.3!important;color:#f1ece4!important;margin:0 0 4px!important}
 #cx-r.ad .cx-meta{color:#b9ad9c!important;font-size:15px!important;margin:0 0 14px!important}
 #cx-r.ad .cx-end{text-align:right!important;padding-top:20px!important}
 #cx-r.ad .cx-end p.cx-d{white-space:pre-wrap!important;line-height:1.65!important}
 #cx-r.ad .cx-acts{justify-content:flex-start!important;margin-top:18px!important}
-@media(max-width:900px){#cx-r.ad .cx-pgs img{width:100%!important;height:auto!important;max-height:none!important}
-#cx-r.ad .cx-pg.wide{direction:ltr!important}#cx-r.ad .cx-pg.wide img{width:auto!important;max-width:none!important;height:var(--h)!important}}
+@media(max-width:900px){#cx-r.ad .cx-pgs img{width:100%!important;height:auto!important;max-height:none!important}}
 #cx-r .cx-end{max-width:720px!important;margin:0 auto!important;padding:28px 16px 60px!important;text-align:center!important;color:#f1ece4!important}
 #cx-r .cx-end p{margin:0 0 16px!important;font-size:17px!important;color:#f1ece4!important}
 #cx-r .cx-acts{display:flex!important;gap:10px!important;justify-content:center!important;flex-wrap:wrap!important}
@@ -141,13 +139,11 @@ function readAd(id) {
   const c = window.adViewData && window.adViewData(id, true); if (!c) return false;
   const ids = [...new Set([...document.querySelectorAll('.tw-feed-list [data-id]')].map(e => e.dataset.id))].filter(x => x !== id && window.adViewData(x));
   const all = [...new Set([...document.querySelectorAll('.tw-feed-list [data-id]')].map(e => e.dataset.id))], at = all.indexOf(id), nx = all.slice(at + 1).concat(all.slice(0, Math.max(0, at))).find(x => ids.includes(x)), nc = nx && window.adViewData(nx), n = c.images.length;
-  const r = show(c, n, `<div class="cx-pgs">${c.images.map((u, k) => `<div class="cx-pg${n === 1 ? ' one' : ''}"><img src="${esc(u)}" alt="${esc(c.title)}${n > 1 ? `, תמונה ${k + 1} מתוך ${n}` : ''}" ${k > 1 ? 'loading="lazy"' : ''} decoding="async"></div>`).join('')}</div>
+  show(c, n, `<div class="cx-pgs">${c.images.map((u, k) => `<div class="cx-pg"><img src="${esc(u)}" alt="${esc(c.title)}${n > 1 ? `, תמונה ${k + 1} מתוך ${n}` : ''}" ${k > 1 ? 'loading="lazy"' : ''} decoding="async"></div>`).join('')}</div>
     <div class="cx-end"><h2>${esc(c.title)}</h2><p class="cx-meta">${[c.site ? '' : c.owner, c.city, c.when].filter(Boolean).map(esc).join(' · ')}${c.price ? ' · ' + c.price : ''}</p>${c.desc ? `<p class="cx-d">${esc(c.desc)}</p>` : ''}${c.credit || ''}${c.modEdit ? '<p class="cx-meta">נערך על ידי צוות האתר</p>' : ''}
     <div class="cx-acts">${!c.site && !c.mine ? '<button type="button" class="cx-b" data-msg>שליחת הודעה</button>' : ''}${nc ? `<button type="button" class="cx-b${c.site || c.mine ? '' : ' g'}" data-next>הבא: ${esc(nc.title)}</button>` : ''}${c.canEdit ? '<button type="button" class="cx-b g" data-ed>עריכה</button>' : ''}<button type="button" class="cx-b g" data-page>לעמוד המלא</button>${c.mine ? '' : '<button type="button" class="cx-b g" data-rep>דיווח</button>'}</div></div>`,
   { next: () => readAd(nx), msg: () => after(() => window.messageUploader(c.id, c.title, c.uid, c.owner)), ed: () => after(() => window.adEditOpen(c.id)), page: () => after(() => pageOpen(c.id)), rep: () => after(() => window.postReportOpen(c.id, c.title)) });
-  r.classList.add('ad');
-  // תמונה רחבה מאוד: בנייד מוצגת גדולה וגוללים אותה לצדדים
-  r.querySelectorAll('.cx-pg img').forEach(im => { const f = () => { if (im.naturalWidth > im.naturalHeight * 1.5) { const p = im.parentElement; p.classList.add('wide'); p.style.setProperty('--h', Math.min(innerHeight * .66, im.naturalHeight * 1.25) + 'px'); p.scrollLeft = (p.scrollWidth - p.clientWidth) / 2; } }; if (im.complete && im.naturalWidth) f(); else im.addEventListener('load', f); });
+  document.getElementById('cx-r').classList.add('ad');
   return true;
 }
 if (typeof pageOpen === 'function') window.rentOpen = id => { if (!readAd(id)) pageOpen(id); };
