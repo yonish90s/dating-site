@@ -319,6 +319,7 @@
     var img = e.target.closest('.tw-post .tw-media > img, .tw-post .tw-strip img');
     if (!img) return;
     var card = img.closest('.tw-post');
+    if (window.adViewData && window.adViewData(card.dataset.id)) return;   // נפתחת בתצוגת המסך המלא של comics.js, דרך rentOpen של הכרטיס
     if (card.querySelector('.mk-lock-badge')) return;   // נעולה ל-VIP — הלחיצה פותחת את מסך הנעילה כרגיל
     var strip = img.closest('.tw-strip');
     if (strip && strip._swipedAt && Date.now() - strip._swipedAt < 280) return;
