@@ -1,0 +1,21 @@
+// בדיקות לאחסון הנכסים: ADMIN=<מייל מנהל בסביבת הבדיקה> node test/desk-files.test.mjs
+const BASE = process.env.BASE || 'http://127.0.0.1:8787', ADMIN = process.env.ADMIN || 'boss@example.com';
+let fails = 0;
+const ok = (c, n, x) => { console.log((c ? '✓ ' : '✗ ') + n + (c ? '' : ' ' + JSON.stringify(x ?? ''))); if (!c) fails++; };
+const auth = async (email) => { const b = JSON.stringify({ email, password: 'secret123' }), h = { 'content-type': 'application/json' }; let r = await fetch(BASE + '/auth/signup', { method: 'POST', headers: h, body: b }); if (!r.ok) r = await fetch(BASE + '/auth/signin', { method: 'POST', headers: h, body: b }); return r.json(); };
+const call = (path, method, token, body) => fetch(BASE + '/desk-files/' + path, { method, headers: token ? { authorization: 'Bearer ' + token } : {}, body });
+const a = await auth(ADMIN), u = await auth(`u${Date.now()}@example.com`), T = a.idToken, id = 'testfile' + Date.now().toString(36);
+ok(!!T, 'admin signed in', a);
+ok((await call('index', 'GET')).status === 401, 'no login → 401');
+for (const [p, m] of [['index', 'GET'], ['index', 'PUT'], ['f/' + id, 'GET'], ['f/' + id, 'PUT'], ['f/' + id, 'DELETE']]) ok((await call(p, m, u.idToken, m === 'PUT' ? '{}' : undefined)).status === 403, `member ${m} ${p} → 403`);
+const bytes = new Uint8Array(3 * 1048576).map((_, i) => i * 7);
+ok((await call('f/' + id, 'PUT', T, bytes)).status === 200, 'admin uploads 3MB');
+let r = await call('f/' + id, 'GET', T); const back = new Uint8Array(await r.arrayBuffer());
+ok(back.length === bytes.length && back.every((x, i) => x === bytes[i]), 'same bytes back');
+ok(r.headers.get('content-disposition') === 'attachment' && /no-store/.test(r.headers.get('cache-control')), 'served as private download');
+ok((await call('index', 'PUT', T, '{"u":1')).status === 400, 'broken list rejected');
+ok((await call('index', 'PUT', T, '{"u":1,"p":[],"f":[]}')).status === 200 && (await (await call('index', 'GET', T)).json()).u === 1, 'list saved');
+ok((await fetch(`${BASE}/media/desk/${a.user.uid}/f/${id}`)).status === 404, 'not public under /media');
+for (const p of ['f/../index', 'f/UPPER123', 'f/x', '']) ok((await call(p, 'DELETE', T)).status === 404, 'bad path ' + p);
+ok((await call('f/' + id, 'DELETE', T)).status === 200 && (await call('f/' + id, 'GET', T)).status === 404, 'delete');
+console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0);

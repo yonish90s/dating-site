@@ -54,7 +54,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
 .stamp small{display:block;font-weight:400}
 .phs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.phs div{position:relative}.phs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block}.phs .x{position:absolute;top:3px;inset-inline-end:3px;background:#fff;border-radius:50%}
 .tabs{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));inset-inline:0;margin:auto;width:max-content;max-width:calc(100% - 20px);background:var(--ink);border-radius:20px;padding:6px;display:flex;gap:2px;z-index:8}
-.tabs button{color:#cfded8;padding:10px 16px;border-radius:15px;font-weight:500}.tabs button.on{background:var(--lime);color:var(--ink)}
+.tabs button{color:#cfded8;padding:10px 16px;border-radius:15px;font-weight:500}.tabs{overflow-x:auto;scrollbar-width:none}.tabs button{flex:none}.tabs button.on{background:var(--lime);color:var(--ink)}
 .days{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.days button{border-radius:13px;padding:7px 12px;text-align:center;flex:none;line-height:1.25;background:var(--bg)}.days button.on{background:var(--ink);color:#fff}
 .days small{display:block}
 .proj{border-radius:18px;padding:14px}.note{text-align:start;width:100%;padding:10px 12px;border-radius:13px}.note.on{background:var(--lime)}.note b{display:block}
@@ -200,10 +200,19 @@ V.nums = () => {
   <section class="c w s12"><h2>תשלומים <small>סימון בלבד, לא מעביר כסף</small></h2><div class="g">${S.bills.map((b, i) => `<div class="s4 c" style="min-height:0;background:var(--bg)"><h2>${esc(b.x)}${del('billDel', i)}</h2><div class="big">₪${fmt(b.v)}</div>${b.p ? `<div class="row sp"><b>שולם ב־${esc(b.p)}</b><button class="b l" data-a="unpay" data-i="${i}">ביטול</button></div>` : `<div class="pay" data-i="${i}"><span>החליקו לסימון ששולם</span><button data-a="pay" data-i="${i}" aria-label="סימון ששולם">←</button></div>`}</div>`).join('') || '<p class="empty s12">אין תשלומים פתוחים.</p>'}</div><form class="row end" data-f="bill"><input name="x" placeholder="על מה?" aria-label="על מה" required><input type="number" min="0" step="any" name="v" placeholder="סכום ₪" aria-label="סכום" required><button class="b">הוספה</button></form></section></div>`;
 };
 
-const TABS = { day: 'היום', trip: 'טיול', tasks: 'משימות', notes: 'פתקים', nums: 'מספרים' };
+// ---------- נכסים: פרויקטים וקבצים, באחסון פרטי בשרת (desk-assets.js) ----------
+V.assets = () => '';
+let asBox = null;
+function assets() {
+  if (!asBox || asBox.uid !== me.uid) { asBox = document.createElement('div'); asBox.uid = me.uid; const box = asBox, sh = box.attachShadow({ mode: 'open' });
+    import('/desk-assets.js?v=1').then(m => m.mount(sh, { T: h => h, he: () => true, esc, day: t => new Date(t).toLocaleDateString('he-IL', { day: 'numeric', month: 'short' }), user: me })).catch(e => { console.error(e); asBox = null; box.textContent = 'המסך לא נטען. רעננו את העמוד.'; }); }
+  if (asBox.parentNode !== $('#m')) $('#m').replaceChildren(asBox);
+}
+const TABS = { day: 'היום', trip: 'טיול', tasks: 'משימות', notes: 'פתקים', nums: 'מספרים', assets: 'נכסים' };
 function render() {
   if (!me) return;
   $('#tabs').innerHTML = Object.entries(TABS).map(([k, l]) => `<button data-a="tab" data-i="${k}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''}>${l}</button>`).join('');
+  if (tab === 'assets') return assets();
   $('#m').innerHTML = V[tab](); tick();
 }
 // ציור שלא נובע מלחיצה: ממתין לסיום לחיצה, ושומר על השדה שמקלידים בו
@@ -270,7 +279,7 @@ let unsub = null;
 $('#login').onclick = () => { location.href = '/auth/google/start?back=' + encodeURIComponent(location.pathname); };
 onAuthStateChanged(auth, u => {
   if (unsub) { unsub(); unsub = null; }
-  const ok = u && !u.isAnonymous && u.email === OWNER; me = ok ? u : null;
+  const ok = u && !u.isAnonymous && u.email === OWNER; if (!ok) asBox = null; me = ok ? u : null;
   $('#gate').hidden = !!ok; $('#app').hidden = !ok || true;
   if (!ok) { $('#gmsg').textContent = u && !u.isAnonymous ? 'העמוד הזה פרטי. החשבון המחובר לא מורשה.' : 'העמוד הזה פרטי. התחברו כדי להיכנס.'; $('#login').hidden = false; S = blank(); return; }
   let first = true;

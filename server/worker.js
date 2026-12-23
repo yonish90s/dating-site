@@ -67,6 +67,7 @@ export default {
 
     if (p.startsWith('/account/')) return dbStub(env).fetch(request); // הגדרות חשבון (server/account.js)
     if (p.startsWith('/verify/')) return dbStub(env).fetch(request); // אימות פנים (server/verify.js)
+    if (p.startsWith('/desk-files/')) return dbStub(env).fetch(request); // הנכסים הפרטיים של המנהל (server/desk-files.js)
     if (p === '/t' || p.startsWith('/api/v1/') || p.startsWith('/crm/')) return dbStub(env).fetch(request); // סוכנים, CRM, מעקב (server/agents.js)
 
     if (p.startsWith('/db/') || p.startsWith('/auth/')) {
