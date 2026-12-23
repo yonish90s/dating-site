@@ -132,17 +132,18 @@ function read(id) {
   { next: () => read(next.id), ed: () => form(c), del: () => del(c) });
 }
 
-// ---------- מודעה על כל המסך, באותו קורא. הכפתור "לעמוד המלא" פותח את העמוד הרגיל (ביקורות, שמירה ועוד) ----------
+// ---------- מודעה על כל המסך, באותו קורא. מודעה עם סרטון/קובץ/עסק נפתחת בעמוד הרגיל ----------
 const pageOpen = window.rentOpen;
 const after = fn => { shut(); setTimeout(fn, 120); };   // קודם נסגרת התצוגה וההיסטוריה חוזרת, ואז נפתח החלון הבא
 function readAd(id) {
   const c = window.adViewData && window.adViewData(id, true); if (!c) return false;
   const ids = [...new Set([...document.querySelectorAll('.tw-feed-list [data-id]')].map(e => e.dataset.id))].filter(x => x !== id && window.adViewData(x));
   const all = [...new Set([...document.querySelectorAll('.tw-feed-list [data-id]')].map(e => e.dataset.id))], at = all.indexOf(id), nx = all.slice(at + 1).concat(all.slice(0, Math.max(0, at))).find(x => ids.includes(x)), nc = nx && window.adViewData(nx), n = c.images.length;
+  const sv = window.adSaved(c.id);
   show(c, n, `<div class="cx-pgs">${c.images.map((u, k) => `<div class="cx-pg"><img src="${esc(u)}" alt="${esc(c.title)}${n > 1 ? `, תמונה ${k + 1} מתוך ${n}` : ''}" ${k > 1 ? 'loading="lazy"' : ''} decoding="async"></div>`).join('')}</div>
     <div class="cx-end"><h2>${esc(c.title)}</h2><p class="cx-meta">${[c.site ? '' : c.owner, c.city, c.when].filter(Boolean).map(esc).join(' · ')}${c.price ? ' · ' + c.price : ''}</p>${c.desc ? `<p class="cx-d">${esc(c.desc)}</p>` : ''}${c.credit || ''}${c.modEdit ? '<p class="cx-meta">נערך על ידי צוות האתר</p>' : ''}
-    <div class="cx-acts">${!c.site && !c.mine ? '<button type="button" class="cx-b" data-msg>שליחת הודעה</button>' : ''}${nc ? `<button type="button" class="cx-b${c.site || c.mine ? '' : ' g'}" data-next>הבא: ${esc(nc.title)}</button>` : ''}${c.canEdit ? '<button type="button" class="cx-b g" data-ed>עריכה</button>' : ''}<button type="button" class="cx-b g" data-page>לעמוד המלא</button>${c.mine ? '' : '<button type="button" class="cx-b g" data-rep>דיווח</button>'}</div></div>`,
-  { next: () => readAd(nx), msg: () => after(() => window.messageUploader(c.id, c.title, c.uid, c.owner)), ed: () => after(() => window.adEditOpen(c.id)), page: () => after(() => pageOpen(c.id)), rep: () => after(() => window.postReportOpen(c.id, c.title)) });
+    <div class="cx-acts">${!c.site && !c.mine ? '<button type="button" class="cx-b" data-msg>שליחת הודעה</button>' : ''}${nc ? `<button type="button" class="cx-b${c.site || c.mine ? '' : ' g'}" data-next>הבא: ${esc(nc.title)}</button>` : ''}${c.canEdit ? '<button type="button" class="cx-b g" data-ed>עריכה</button>' : ''}<button type="button" class="cx-b g" data-save aria-pressed="${sv}">${sv ? 'נשמר ✓' : 'שמירה'}</button>${admin() && !c.mine ? '<button type="button" class="cx-b d" data-adel>מחיקה</button>' : ''}${c.mine ? '' : '<button type="button" class="cx-b g" data-rep>דיווח</button>'}</div></div>`,
+  { next: () => readAd(nx), msg: () => after(() => window.messageUploader(c.id, c.title, c.uid, c.owner)), ed: () => after(() => window.adEditOpen(c.id)), save: () => { const on = window.adSaveToggle(c.id), b = document.querySelector('#cx-r [data-save]'); b.textContent = on ? 'נשמר ✓' : 'שמירה'; b.setAttribute('aria-pressed', on); }, adel: () => after(() => window.rentAdminDelete(c.id)), rep: () => after(() => window.postReportOpen(c.id, c.title)) });
   document.getElementById('cx-r').classList.add('ad');
   return true;
 }

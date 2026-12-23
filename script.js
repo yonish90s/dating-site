@@ -26938,9 +26938,8 @@ function shopListHTML() {
     'Special VIP badge on your profile and in the market',
     'Ad-free browsing and unlimited listing views'
   ] : [
-    'גישה מלאה למדריכי PDF, סרטונים וקבצי 3D',
-    'קידום מודעות, דוחות מכירות, הוצאות ורווח',
-    'תג VIP מיוחד בפרופיל ובשוק',
+    'קידום המודעות שלך',
+    'תג VIP מיוחד בפרופיל ובמודעות',
     'גלישה ללא פרסומות וצפייה במודעות ללא הגבלה'
   ];
   // מבנה אחיד לכל התשלומים באתר (כמו חלון Plus): כותרת, מה כלול, שני כרטיסי מסלול — בסגול של האתר
@@ -41503,6 +41502,16 @@ function adViewData(id, seen) {
   return { id: r.id, title: r.title || '', desc: String(r.desc || '').trim(), city: r.city || '', when: r.t ? new Date(r.t).toLocaleDateString('he-IL') : '', owner: mktWho(r) || '', uid: r.uid || '', site: !!r.site, mine: mktIsMine(r), price: Number(r.price) > 0 ? rentPriceShort(r) : '', images, credit: adCreditHTML(r), modEdit: !!r.modEdit, canEdit: adCanEdit(r) };
 }
 window.adViewData = adViewData;
+const adIsSaved = r => !!(r.shId ? typeof photoIsSavedLocal === 'function' && photoIsSavedLocal(r.shId) : rentMarked('save', r.id));
+function adSaved(id) { const r = rentFind(id); return !!r && adIsSaved(r); }
+function adSaveToggle(id) {
+  const r = rentFind(id); if (!r) return false;
+  const was = adIsSaved(r);
+  mkCountBump('sv_' + rentCommentsKey(r), was ? -1 : 1);
+  if (r.shId) photoToggleSave(r.shId); else rentMark(null, 'save', r.id);
+  return !was;
+}
+Object.assign(window, { adSaved, adSaveToggle });
 function adCanEdit(r) { return !!r && (rentData || []).some(x => x && x.id === r.id) && (mktIsMine(r) || isAdmin()); }
 function adEditOpen(id) {
   const r = (rentData || []).find(x => x && x.id === id);

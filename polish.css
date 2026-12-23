@@ -255,3 +255,10 @@
     .mk-pg .rn-det-gal .mk-galacts { width: calc(100vw - 24px) !important; max-width: none !important; box-sizing: border-box !important; margin-inline: 12px !important; padding-inline: 0 !important; }
   }
 }
+@layer polish {
+  /* דירוג וביקורות "על העסקה" הם שריד מאתר מכירות; באתר היכרויות לא מדרגים אנשים */
+  .mk-rate, .mk-reviews, .mk-pill-rev { display: none !important; }
+}
+@layer polish {
+  .tw-feed-list > .home-pager { grid-column: 1 / -1 !important; width: 100% !important; display: flex !important; flex-wrap: nowrap !important; justify-content: center !important; }
+}

@@ -48,6 +48,12 @@ const CSS = `@layer acct{
 #site-foot :is(a,button):hover{text-decoration:underline!important}
 #site-foot span{color:#c4b8a7!important;font-size:14px!important;display:inline-flex!important;align-items:center!important}
 #home-partners{padding:28px 12px 0!important}#home-partners:has([data-partner-ads]:empty){display:none!important}
+#home-cta{margin:34px auto 10px!important;padding:26px 18px!important;max-width:560px!important;text-align:center!important;border:1px solid #3b332b!important;border-radius:20px!important;background:#221e1a!important;direction:rtl!important;box-sizing:border-box!important}
+#home-cta[hidden]{display:none!important}
+#home-cta h2{font-size:20px!important;font-weight:800!important;color:#f1ece4!important;margin:0 0 6px!important}
+#home-cta p{font-size:15px!important;line-height:1.55!important;color:#c4b8a7!important;margin:0 0 16px!important}
+:is(#home-cta,.rn-empty) .ac-b{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:46px!important;padding:0 24px!important;border:0!important;border-radius:12px!important;background:#e6c068!important;color:#1b1712!important;-webkit-text-fill-color:#1b1712!important;font:inherit!important;font-size:16px!important;font-weight:700!important;cursor:pointer!important}
+.rn-empty .ac-go{display:flex!important;margin:18px auto 0!important}
 #home-partners h2{font-size:19px!important;color:#f1ece4!important;margin:0 0 14px!important;text-align:right!important}
 @media(max-width:600px){#acct{padding:0!important;align-items:flex-end!important}#acct .ac-card{border-radius:20px 20px 0 0!important;max-height:94%!important;padding:0 16px 20px!important}}
 }`;
@@ -135,7 +141,12 @@ function foot() {
   }
   let h = document.getElementById('home-partners');
   if (!h) { h = document.createElement('section'); h.id = 'home-partners'; h.innerHTML = '<h2>מאתרים שותפים</h2><div data-partner-ads data-empty="hide"></div>'; }
-  if (m.lastElementChild !== f) m.append(h, f);
+  // מסך ריק: תמיד יש צעד הבא. בבית: הזמנה לפרסם, אחרי הרשימה
+  let c = document.getElementById('home-cta');
+  if (!c) { c = document.createElement('section'); c.id = 'home-cta'; c.innerHTML = '<h2>רוצים להכיר?</h2><p>ספרו על עצמכם בכמה מילים, הוסיפו תמונה, וחכו להודעה.</p><button type="button" class="ac-b">פרסום מודעה</button>'; c.querySelector('button').addEventListener('click', () => window.mkPubOpen && window.mkPubOpen()); }
+  const isHome = !!m.querySelector('.lib-page'); if (c.hidden === isHome) c.hidden = !isHome;
+  m.querySelectorAll('.fd-page .rn-empty, .svd-page .rn-empty').forEach(e => { if (e.querySelector('.ac-b')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'ac-b ac-go'; b.textContent = 'למודעות באתר'; b.addEventListener('click', () => window.mtTab && window.mtTab('home')); e.append(b); });
+  if (m.lastElementChild !== f) m.append(c, h, f);
   const side = document.querySelector('.fbs .fbs-row:not(.fbs-me)');
   if (side && !document.querySelector('.fbs .ac-row')) {
     const r = side.cloneNode(true); r.classList.add('ac-row'); r.removeAttribute('onclick');
