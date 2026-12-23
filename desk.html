@@ -16,7 +16,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 input,select,textarea{border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 11px;width:100%;min-width:0;color:var(--ink)}
-main,.top{max-width:1240px;margin:auto;padding:0 18px}
+main,.top{max-width:1240px;margin:auto;padding:0 18px}main.wide{max-width:1760px}
 .top{display:flex;align-items:center;gap:14px;padding-top:20px;padding-bottom:16px}
 .top h1{font-size:22px;font-weight:900}
 .top .find{margin-inline-start:auto;max-width:300px;position:relative;flex:1}
@@ -205,12 +205,12 @@ V.assets = () => '';
 let asBox = null;
 function assets() {
   if (!asBox || asBox.uid !== me.uid) { asBox = document.createElement('div'); asBox.uid = me.uid; const box = asBox, sh = box.attachShadow({ mode: 'open' });
-    import('/desk-assets.js?v=1').then(m => m.mount(sh, { T: h => h, he: () => true, esc, day: t => new Date(t).toLocaleDateString('he-IL', { day: 'numeric', month: 'short' }), user: me })).catch(e => { console.error(e); asBox = null; box.textContent = 'המסך לא נטען. רעננו את העמוד.'; }); }
+    import('/desk-assets.js?v=3').then(m => m.mount(sh, { T: h => h, he: () => true, esc, day: t => new Date(t).toLocaleDateString('he-IL', { day: 'numeric', month: 'short' }), user: me })).catch(e => { console.error(e); asBox = null; box.textContent = 'המסך לא נטען. רעננו את העמוד.'; }); }
   if (asBox.parentNode !== $('#m')) $('#m').replaceChildren(asBox);
 }
 const TABS = { day: 'היום', trip: 'טיול', tasks: 'משימות', notes: 'פתקים', nums: 'מספרים', assets: 'נכסים' };
 function render() {
-  if (!me) return;
+  if (!me) return; $('#m').closest('main').classList.toggle('wide', tab === 'assets');
   $('#tabs').innerHTML = Object.entries(TABS).map(([k, l]) => `<button data-a="tab" data-i="${k}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''}>${l}</button>`).join('');
   if (tab === 'assets') return assets();
   $('#m').innerHTML = V[tab](); tick();
